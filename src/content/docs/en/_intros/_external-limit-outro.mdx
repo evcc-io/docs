@@ -44,20 +44,31 @@ The system operator is responsible for proper operation and must keep the log fo
 ## Controlling Additional Consumers \{#additional-consumers\}
 
 In addition to charging points, other controllable consumers can also be integrated into German § 14a load management.
-This applies e.g. to heat pumps or battery storage systems that are connected via EEBus or configured as meters with an additional relay output.
+This applies e.g. to heat pumps that are connected via EEBus or SG Ready, and to meters with an EEBus interface (LPC use case) or a switching output.
 
 The control takes into account the current power consumption of all controllable consumers.
-This automatically includes all charging points and all meters with corresponding switching outputs or EEBus interface with LPC use case as other consumers.
-
 First, all other consumers are dimmed.
 The remaining power is then distributed to the active charging points.
-Due to flat dimming of other consumers, the available charging power for active charging points can in exceptional cases even be higher than in normal state.
-If throttling the charging points including dimming all other consumers is not sufficient, charging processes at charging points are interrupted.
+If throttling the charging points is not sufficient, charging processes at charging points are interrupted.
 
-:::note[Availability]
-Currently, only one dimmable meter (EEBus consumer) exists.
-This feature is being expanded and compatible meters will be marked in the [device documentation](/en/meters).
-:::
+### Power While Dimmed \{#dimpower\}
+
+By default, other consumers are dimmed to 0 W while the limit is active.
+Some heat pumps reject this value or stop completely.
+In the advanced settings of the device you can therefore assign a **Max. consumption (dimmed)** (`dimpower`) that the device keeps while dimmed.
+Charging points get whatever remains of the consumption limit.
+
+- **EEBus devices** receive this value as their consumption limit.
+  A value above 0 W is also written as failsafe limit, which the device applies on its own if the connection to evcc is lost.
+  With 0 W, the manufacturer's failsafe default stays in place.
+- **SG Ready and relays** only receive the dim signal.
+  Here the value declares how much the device still consumes in dim mode, so that it is reserved from the consumption limit.
+- **Negative values** exempt a device that is not subject to dimming.
+  It is never dimmed and not counted towards the sum.
+
+The sum across all devices must not exceed the current consumption limit.
+If it does, all devices are dimmed to 0 W again and an error is logged.
+A device switched via SG Ready or relay can't enforce a value, so it keeps its own residual consumption in this case.
 
 ## Further Information \{#further-information\}
 
