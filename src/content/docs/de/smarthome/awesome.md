@@ -18,6 +18,7 @@ Alle werden von ihren Autoren unabhängig entwickelt und sind nicht Teil von evc
 - [mafeko/ladegast](https://github.com/mafeko/ladegast): Lass Gäste mit einem persönlichen Link und einer PIN an deiner Wallbox laden. Sie wechseln den Lademodus und sehen ihre eigenen Ladevorgänge und Kosten, deine evcc-Instanz bleibt dabei privat.
 - [mobilewhatelse/viertelstunden-waechter](https://github.com/mobilewhatelse/viertelstunden-waechter): Home-Assistant-Integration, die den höchsten Viertelstunden-Netzbezug für leistungsbasierte Netztarife unter einem Limit hält. Sie setzt nur eine Obergrenze am Ladepunkt, sodass deine evcc-Instanz darunter weiter regelt.
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): Rundes Display mit Drehknopf neben der Wallbox (ESP32-C3), das PV- und Ladeleistung, Ladestände und aktive Phasen zeigt und die Lademodi umschaltet. Es läuft als ESPHome-Paket für Home Assistant oder als eigenständige Firmware, die direkt mit evcc kommuniziert.
+- [jmerhar/evcc-smart-limit](https://github.com/jmerhar/evcc-smart-limit): setzt das Preislimit des Ladepunkts auf den Preis der günstigsten Stunden aus der vergangenen Woche und der Prognose, abgestimmt auf die Energie, die das Auto noch braucht. Gedacht für unregelmäßig geladene Autos ohne Ladeplan oder Abfahrtszeit.
 
 Fehlt ein Projekt?
 [Bearbeite diese Seite](https://github.com/evcc-io/docs/edit/main/src/content/docs/en/smarthome/awesome.md), um es zu ergänzen.
