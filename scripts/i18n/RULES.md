@@ -96,11 +96,22 @@ The one exception is a localised version that already exists in the locale folde
 
 - One sentence per line, mirroring the English line structure wherever the language allows.
 - Never merge or split paragraphs, never reorder sections, list items or sentences across lines.
+- An English sentence stays one sentence: do not split it into two or join two into one.
 - Headings use sentence case unless the style sheet says otherwise.
 - No em-dashes or en-dashes as sentence connectors.
 - Never introduce `{`, `}` or `<` in MDX prose, they break the MDX parser.
   Never put a straight `"` inside a prop value.
 - Keep the original markup inside a line (bold, links, inline code) around the matching words of the translation.
+
+## Wording
+
+- Keep the statement of each sentence: who does what, and what is claimed.
+  "There is no reason to buy the fastest board" stays advice about buying and does not become a verdict on the board ("the fastest board is not worth it").
+- A freer rendering is welcome when it reads more naturally and says the same thing.
+  An idiom or a shortened paraphrase that shifts the statement is not.
+- Do not make evcc the subject of a sentence whose English does not name it.
+  Addressing the reader is fine wherever the style sheet's form of address fits, also when the English sentence is impersonal ("There is no need to buy" may become "you do not need to buy").
+- Read each finished sentence on its own: if a native technical writer would not write it that way, rephrase it within these rules.
 
 ## Do Not
 
