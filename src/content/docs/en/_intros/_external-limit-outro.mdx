@@ -1,15 +1,14 @@
 ## How It Works \{#how-it-works\}
 
-In normal operation, evcc charges without external power limitation.
+In normal operation, evcc charges without any external limits on power consumption, feed-in power or generated power.
 The charging points operate with their normal configuration and are coordinated by additional [Load Management](/en/features/loadmanagement) restrictions if applicable.
 
 When the grid operator sends a reduction signal:
 
 1. **FNN control box**: The W4 contact is closed, evcc activates the configured consumption limit
 2. **EEBus**: The control box digitally transmits the calculated total limit
-3. **Relay**: The contact is closed, evcc activates the configured power limit
+3. **Relay**: A contact is closed, evcc activates the configured power limit
 
-The limit caps the top-level [Load Management](/en/features/loadmanagement) circuit; all charging points assigned to circuits are reduced accordingly.
 If total consumption is too high, charging processes can also be stopped.
 The control affects all modes (Smart, Fast).
 
@@ -36,28 +35,40 @@ Each entry contains:
 
 This documentation can be provided to the grid operator upon request to verify compliance with control requests.
 
-:::note[Responsibility (German regulations § 14a, § 9)]
-The qualified electrician must verify after installation that the external limit is working as expected.
-The system operator is responsible for proper operation and must keep the log for at least 2 years.
+:::note[Responsibility (German regulations § 14a EnWG, § 9 EEG)]
+A qualified electrician must verify after installation that the external control is working as expected.
+The owner of the facility is responsible for its proper operation.
+It is recommended that the log be kept for at least two years so that, in the event of a dispute, it can be used to prove that the control actions were received and effectively applied.
 :::
 
 ## Controlling Additional Consumers \{#additional-consumers\}
 
-In addition to charging points, other controllable consumers can also be integrated into German § 14a load management.
-This applies e.g. to heat pumps or battery storage systems that are connected via EEBus or configured as meters with an additional relay output.
+In addition to charging points, other controllable loads can also be integrated into the external limitation of power consumption.
+This applies e.g. to heat pumps that are connected via EEBus or SG Ready, and to meters with an EEBus interface (LPC use case) or a switching output.
 
 The control takes into account the current power consumption of all controllable consumers.
-This automatically includes all charging points and all meters with corresponding switching outputs or EEBus interface with LPC use case as other consumers.
-
-First, all other consumers are dimmed.
+First, all consumers are dimmed.
 The remaining power is then distributed to the active charging points.
-Due to flat dimming of other consumers, the available charging power for active charging points can in exceptional cases even be higher than in normal state.
-If throttling the charging points including dimming all other consumers is not sufficient, charging processes at charging points are interrupted.
+If throttling the charging points is not sufficient, charging processes at charging points are interrupted.
 
-:::note[Availability]
-Currently, only one dimmable meter (EEBus consumer) exists.
-This feature is being expanded and compatible meters will be marked in the [device documentation](/en/meters).
-:::
+### Power While Dimmed \{#dimpower\}
+
+By default, the loads are dimmed to 0 W or are assumed to switch off completely whilst the limit is active.
+Some heat pumps do not allow this at all or would switch off completely, which, however, is not the desired or expected behaviour in most cases.
+In the advanced settings of the device you can therefore assign a **Max. consumption (dimmed)** (`dimpower`) that the device keeps while dimmed.
+Charging points are automatically provided with any unused power within the overall consumption limit.
+
+- **EEBus devices** receive this value as their consumption limit.
+  A value above 0 W is also written as failsafe limit, which the device applies on its own if the connection to evcc is lost.
+  With 0 W, the manufacturer's failsafe default stays in place.
+- **SG Ready and relays** only receive the dim signal.
+  The value indicates the maximum power that the device can and is permitted to consume whilst dimmed, so that this amount is deducted from the total consumption limit.
+- **Negative values** exempt a device that is not subject to dimming.
+  It is never dimmed and not counted towards the sum. This can be used to specifically designate devices as non-controllable consumption units.
+
+The sum across all devices must not exceed the total consumption limit.
+If it does, all devices are dimmed to 0 W again and an error is logged.
+A device switched via SG Ready or relay can't enforce a value, so it keeps its own residual consumption in this case.
 
 ## Further Information \{#further-information\}
 
