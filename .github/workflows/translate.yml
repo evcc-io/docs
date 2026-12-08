@@ -1,9 +1,9 @@
 name: translate
 
 # Translates English changes into every other locale and pushes them to main as a follow-up commit.
-# main requires the Build check and accepts no direct push from the workflow token, and pushes made
-# with that token trigger no workflows. The commit is therefore built on a branch, merged through a
-# pull request, and the deployment is started explicitly.
+# The translation lands through a pull request that merges itself once the Build check has passed.
+# The pull request is opened with a GitHub App token: with the workflow token its checks would wait
+# for a maintainer's approval and the merge would trigger no deployment.
 
 permissions: {}
 
@@ -24,9 +24,7 @@ jobs:
     name: Translate
     runs-on: depot-ubuntu-24.04-arm
     permissions:
-      contents: write # push the translation commit
-      actions: write # start the build and the deployment
-      pull-requests: write # merge the translation commit into main
+      contents: read # the translation is pushed with the app token
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -34,7 +32,7 @@ jobs:
           ref: main
           # translatedFrom stamps point at blobs of earlier commits
           fetch-depth: 0
-          # git gets the token through gh, only in the steps that push
+          # git gets the app token through gh, only in the Publish step
           persist-credentials: false
       - name: Prepare
         uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
@@ -65,10 +63,17 @@ jobs:
         env:
           AZURE_FOUNDRY_KEY: ${{ secrets.AZURE_FOUNDRY_KEY }}
         run: node scripts/i18n/translate.mjs all
-      - name: Commit
-        id: commit
+      - name: App token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.TRANSLATE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TRANSLATE_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Publish
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           git add src/content/docs src/content/i18n
           if git diff --cached --quiet; then
@@ -80,35 +85,10 @@ jobs:
             commit -q -m "Update translations"
           gh auth setup-git
           git push --force origin HEAD:refs/heads/i18n/auto
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - name: Build
-        if: steps.commit.outputs.sha
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SHA: ${{ steps.commit.outputs.sha }}
-        run: |
-          gh workflow run build.yml --ref i18n/auto
-          for _ in $(seq 30); do
-            run=$(gh run list --workflow build.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')
-            [ -n "$run" ] && break
-            sleep 5
-          done
-          gh run watch "$run" --exit-status
-      - name: Publish
-        if: steps.commit.outputs.sha
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          # an open pull request from an earlier run that could not be merged is reused
+          # a pull request left open by an earlier run is reused
           gh pr create --base main --head i18n/auto --title "Update translations" \
             --body "Automatic translation of the English changes on \`main\`, created by the translate workflow." || true
-          # if the merge keeps failing, the pull request stays open for a manual merge
-          for _ in $(seq 6); do
-            gh pr merge i18n/auto --squash --delete-branch && merged=1 && break
-            sleep 10
-          done
-          [ -n "$merged" ]
-          gh workflow run build_deploy.yml --ref main
+          gh pr merge i18n/auto --auto --squash
       - name: Report failed pages
         if: steps.translate.outcome == 'failure'
         run: |
