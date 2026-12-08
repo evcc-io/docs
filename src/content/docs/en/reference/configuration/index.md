@@ -32,6 +32,26 @@ It is located either in the same directory as evcc itself, or on POSIX (e.g. Lin
 
 Non-standard paths can be specified at startup: `evcc -c /path/to/evcc.yaml`
 
+### Environment Variables {#env}
+
+Single values can also be set as environment variables instead of in the file.
+The name is `EVCC_` followed by the key in uppercase, with nested keys joined by an underscore, e.g. `EVCC_LOG`, `EVCC_NETWORK_PORT` or `EVCC_SPONSORTOKEN`.
+
+For example, take the following settings in `evcc.yaml`:
+
+```yaml
+log: debug
+network:
+  port: 80
+```
+
+As environment variables they look like this:
+
+```sh
+EVCC_LOG=debug
+EVCC_NETWORK_PORT=80
+```
+
 ### Structure
 
 The configuration file contains multiple sections.
