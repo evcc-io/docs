@@ -2,18 +2,9 @@
 // Usage: node scripts/i18n/status.mjs <lang> [--json] [--check]
 // Lists missing / outdated / current / orphaned pages of a locale and the chrome dictionary parity.
 // --check also runs check-page on every current page. Exit 1 if anything is not current.
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkPage } from "./check-page.mjs";
-import {
-  DOCS,
-  I18N,
-  blobHash,
-  flatten,
-  listPages,
-  readJson,
-  splitFrontmatter,
-} from "./lib.mjs";
+import { I18N, flatten, listPages, pageStatus, readJson } from "./lib.mjs";
 
 const args = process.argv.slice(2);
 const lang = args.find((a) => !a.startsWith("--"));
@@ -23,23 +14,7 @@ if (!lang) {
 }
 
 const en = listPages("en");
-const target = new Set(listPages(lang));
-const res = { lang, missing: [], outdated: [], current: [], orphaned: [] };
-for (const rel of en) {
-  if (!target.has(rel)) {
-    res.missing.push(rel);
-    continue;
-  }
-  const { data } = splitFrontmatter(
-    readFileSync(join(DOCS, lang, rel), "utf8"),
-  );
-  const hash = blobHash(readFileSync(join(DOCS, "en", rel)));
-  (String(data.translatedFrom ?? "") === hash
-    ? res.current
-    : res.outdated
-  ).push(rel);
-}
-res.orphaned = [...target].filter((rel) => !en.includes(rel));
+const res = { lang, ...pageStatus(lang) };
 
 const enDict = readJson(join(I18N, "en.json"));
 const dict = readJson(join(I18N, `${lang}.json`));

@@ -64,6 +64,29 @@ export function listPages(lang, root = DOCS) {
     .sort();
 }
 
+// pages of a locale by state: missing, outdated (translatedFrom differs from the en blob), current, orphaned
+export function pageStatus(lang) {
+  const en = listPages("en");
+  const target = new Set(listPages(lang));
+  const res = { missing: [], outdated: [], current: [], orphaned: [] };
+  for (const rel of en) {
+    if (!target.has(rel)) {
+      res.missing.push(rel);
+      continue;
+    }
+    const { data } = splitFrontmatter(
+      readFileSync(join(DOCS, lang, rel), "utf8"),
+    );
+    const hash = blobHash(readFileSync(join(DOCS, "en", rel)));
+    (String(data.translatedFrom ?? "") === hash
+      ? res.current
+      : res.outdated
+    ).push(rel);
+  }
+  res.orphaned = [...target].filter((rel) => !en.includes(rel));
+  return res;
+}
+
 export function splitFrontmatter(text) {
   const m = text.match(/^---\n([\s\S]*?)\n---\n?/);
   if (!m) return { data: {}, raw: "", body: text, offset: 0 };

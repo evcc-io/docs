@@ -1,14 +1,26 @@
 ---
 name: translate
-description: Translate docs, blog and website into a locale, or bring an existing locale up to date (status → batches → translate-locale workflow with Opus 5.5 agents)
+description: Translate docs, blog and website into a new locale, regenerate localised screenshots or rerun translations after a rule change (status → batches → translate-locale workflow with Opus 5.5 agents). Routine updates after English edits run in CI, not here
 ---
 
 # Translate a locale
 
 Usage: `/translate <lang|all> [--diff] [--light] [--phase core|blog|site|blog+site|all] [--commit] [--worktree]`
 
+Routine updates need no skill run: after an English change lands on `main`, the `translate` workflow (`.github/workflows/translate.yml`, script `scripts/i18n/translate.mjs`) translates the changed lines into every locale and pushes an "Update translations" commit.
+Do not run this skill for ordinary English edits and do not add locale files to a pull request.
+
+Use this skill for what the workflow does not cover:
+
+- a new locale, or a locale that needs its pages translated again as a whole
+- localised UI screenshots (`--phase core`, full mode)
+- the website (`--phase site`)
+- a rerun of existing pages after a change to `scripts/i18n/RULES.md`, a style sheet or the glossary
+
+To see the automatic translation of a page before the merge, run `node --env-file-if-exists=.env scripts/i18n/translate.mjs [<lang>…] --only <en-relative path>` (needs `AZURE_FOUNDRY_KEY` in `.env`) and discard the result afterwards.
+
 The pipeline translates from English only (`src/content/docs/en`), reviews every batch with independent agents and verifies with `scripts/i18n/*`.
-Translated locales are never edited by hand; rerun this skill after English changes.
+Translated locales are never edited by hand.
 
 Two modes:
 

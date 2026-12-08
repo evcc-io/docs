@@ -1,0 +1,111 @@
+name: translate
+
+# Translates English changes into every other locale and pushes them to main as a follow-up commit.
+# main requires the Build check, and pushes made with the workflow token trigger no workflows, so the
+# commit is built on a branch first and the deployment is started explicitly.
+
+permissions: {}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/content/docs/en/**
+      - src/content/i18n/en.json
+  workflow_dispatch:
+
+concurrency:
+  group: translate
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    name: Translate
+    runs-on: depot-ubuntu-24.04-arm
+    permissions:
+      contents: write # push the translation commit
+      actions: write # start the build and the deployment
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: main
+          # translatedFrom stamps point at blobs of earlier commits
+          fetch-depth: 0
+          # git gets the token through gh, only in the steps that push
+          persist-credentials: false
+      - name: Prepare
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version-file: ".node-version"
+          cache: "npm"
+      - name: Install
+        run: npm ci
+      - name: Checkout glossary and UI strings
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: evcc-io/evcc
+          path: .evcc
+          sparse-checkout: i18n
+          persist-credentials: false
+      - name: Refresh terms
+        # current glossary and UI strings for the prompt; the refreshed files are not committed
+        env:
+          EVCC_ROOT: ${{ github.workspace }}/.evcc
+        run: |
+          for lang in $(node -p 'Object.keys(require("./src/locales.json")).filter((l) => l !== "en").join(" ")'); do
+            node scripts/i18n/terms.mjs "$lang"
+          done
+      - name: Translate
+        id: translate
+        # pages that fail keep their previous content; the rest is still published
+        continue-on-error: true
+        env:
+          AZURE_FOUNDRY_KEY: ${{ secrets.AZURE_FOUNDRY_KEY }}
+        run: node scripts/i18n/translate.mjs all
+      - name: Commit
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add src/content/docs src/content/i18n
+          if git diff --cached --quiet; then
+            echo "Nothing to translate."
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Update translations"
+          gh auth setup-git
+          git push --force origin HEAD:refs/heads/i18n/auto
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Build
+        if: steps.commit.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          gh workflow run build.yml --ref i18n/auto
+          for _ in $(seq 30); do
+            run=$(gh run list --workflow build.yml --commit "$SHA" --json databaseId --jq '.[0].databaseId')
+            [ -n "$run" ] && break
+            sleep 5
+          done
+          gh run watch "$run" --exit-status
+      - name: Publish
+        if: steps.commit.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push origin HEAD:main
+          gh workflow run build_deploy.yml --ref main
+      - name: Clean up
+        if: always() && steps.commit.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: git push origin --delete i18n/auto
+      - name: Report failed pages
+        if: steps.translate.outcome == 'failure'
+        run: |
+          echo "::error::Some pages could not be translated, see the summary of the Translate step."
+          exit 1
