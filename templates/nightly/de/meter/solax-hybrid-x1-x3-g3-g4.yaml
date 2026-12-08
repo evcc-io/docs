@@ -4,6 +4,7 @@ product:
   brand: Solax
   description: Hybrid X1/X3 G3/G4
 capabilities: ["battery-control"]
+protocols: [modbus]
 render:
   - usage: grid
     default: |
@@ -79,6 +80,7 @@ render:
       host:  # Hostname
       port: 502 # Port
       mppt3: false # Dritter PV-Eingang, Der Wechselrichter hat einen dritten PV-Eingang (MPPT3) (optional)
+      gen6: # Gen6 Wechselrichter, X1-VAST und X3-HYB G4 PRO, diese zählen die PV-Energie in Wh. (optional)
     advanced: |
       type: template
       template: solax
@@ -103,6 +105,7 @@ render:
       host:  # Hostname
       port: 502 # Port
       mppt3: false # Dritter PV-Eingang, Der Wechselrichter hat einen dritten PV-Eingang (MPPT3) (optional)
+      gen6: # Gen6 Wechselrichter, X1-VAST und X3-HYB G4 PRO, diese zählen die PV-Energie in Wh. (optional)
       maxacpower: 0 # Maximale AC Leistung des Hybrid-Wechselrichters (W), optional
   - usage: battery
     default: |
@@ -131,7 +134,7 @@ render:
       mppt3: false # Dritter PV-Eingang, Der Wechselrichter hat einen dritten PV-Eingang (MPPT3) (optional)
       capacity: 50 # Akkukapazität (kWh), optional
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer und für Netzladen genutzt. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
     advanced: |
       type: template
       template: solax
@@ -158,10 +161,10 @@ render:
       mppt3: false # Dritter PV-Eingang, Der Wechselrichter hat einen dritten PV-Eingang (MPPT3) (optional)
       capacity: 50 # Akkukapazität (kWh), optional
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer und für Netzladen genutzt. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
       storageunit: 1 # Nummer des Batteriespeichers, optional
-      maxchargepower: # Maximale Ladeleistung (W), Für erzwungenes Laden des Speichers. (optional)
-      maxdischargepower: # Maximale Entladeleistung (W), Maximale Entladeleistung des Speichers. (optional)
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen. (optional)
+      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. (optional)
       defaultmode: 0 # Standardmodus für die aktive Batteriesteuerung, Wechselrichter fällt nach einem Laden des Speichers oder Unterbinden der Entladung zurück auf diesen Modus. (optional)
 params:
   - name: modbus
@@ -180,6 +183,15 @@ params:
     unit:
     description: Dritter PV-Eingang
     help: Der Wechselrichter hat einen dritten PV-Eingang (MPPT3)
+    advanced: false
+    optional: true
+  - name: gen6
+    example:
+    default:
+    choice: []
+    unit:
+    description: Gen6 Wechselrichter
+    help: X1-VAST und X3-HYB G4 PRO, diese zählen die PV-Energie in Wh.
     advanced: false
     optional: true
   - name: capacity
@@ -206,7 +218,7 @@ params:
     choice: []
     unit: '%'
     description: Maximaler Ladestand
-    help: Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer und für Netzladen genutzt.
+    help: Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen.
     advanced: false
     optional: true
   - name: maxacpower
@@ -233,7 +245,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Für erzwungenes Laden des Speichers.
+    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -242,7 +254,7 @@ params:
     choice: []
     unit: W
     description: Maximale Entladeleistung
-    help: Maximale Entladeleistung des Speichers.
+    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
     advanced: true
     optional: true
   - name: defaultmode

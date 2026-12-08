@@ -7,7 +7,7 @@ sidebar:
 
 _Meters_ (current measurement devices) is a list of devices in the house that can measure power and energy consumption, solar generation, or home battery usage. A `meter` defines a point of energy measurement and can be a physical device (e.g., a meter at the grid connection point), a solar inverter (AC or DC in the case of hybrid inverters), or a battery inverter.
 
-Chargers may have an integrated meter or it can be externally connected. If a charger has an internal current measurement device, no entry for it needs to be created in `meters`. If the charger doesn't have such a meter, evcc will use the meter configured here and assigned to the charger under [`meters`](/en/reference/configuration/loadpoints#meter) in the charging point configuration, or assume that the charging power set is actually being used.
+Chargers may have an integrated meter or it can be externally connected. If a charger has an internal current measurement device, no entry for it needs to be created in `meters`. If the charger doesn't have such a meter, evcc will use the meter configured here and assigned to the charger under [`meter`](/en/reference/configuration/loadpoints#meter) in the charging point configuration, or assume that the charging power set is actually being used.
 
 evcc uses a consistent sign convention for power and current values (`power`, `powers`, `currents`):
 
@@ -45,7 +45,7 @@ Below, the various parameters are explained.
 
 ### `name`
 
-A short designation of the meter. The value is used when referencing the device in the configuration of the [site](/en/reference/configuration/site) or the [charger](/en/reference/configuration/loadpoints#meter).
+A short designation of the meter. The value is used when referencing the device in the configuration of the [site](/en/reference/configuration/site) or the [charging point](/en/reference/configuration/loadpoints#meter).
 
 **For example**:
 
@@ -222,10 +222,6 @@ usage: grid
 broker: 192.0.2.2
 ```
 
-:::note
-The `uri` and `password` parameters are only required for a `meter` device if multiple devices are configured.
-:::
-
 #### Required Parameters
 
 ##### `usage`
@@ -377,9 +373,11 @@ Standard implementation, in which individual values are defined via [plugins](/e
   returnenergy: # Energy in reverse direction (kWh)
     source: # Plugin Type
     ...
-  soc: # Battery SOC (%)
+  soc: # Charge level (%)
     source: # Plugin Type
     ...
+  minsoc: 10 # Minimum charge level (%)
+  maxsoc: 90 # Maximum charge level (%)
   capacity: # Optional Battery Capacity (kWh)
   currents: # Current (A) per phase
     - source: # Phase 1 Plugin Type
@@ -460,8 +458,30 @@ Plugin definition to return battery charge level in percentage (%).
 **For example**:
 
 ```yaml
-  soc: ... # Battery SOC (%)
+  soc: ... # Charge level (%)
     source: # Plugin Type
+    ...
+```
+
+---
+
+#### `minsoc` and `maxsoc`
+
+Lower and upper charge level of the battery in percent, as set on the battery system.
+Both only apply to batteries, i.e. together with `soc`.
+The [optimizer](/en/features/optimizer) keeps the planned charge level within these limits.
+Charging the battery from the grid stops at `maxsoc`, and discharging it to the grid stops at `minsoc`.
+With [`limitsoc`](/en/user-defined-devices#meter-write-attributes), the [battery modes](/en/user-defined-devices#battery-modes) are set through these limits: `normal` writes `minsoc`, `charge` writes `maxsoc` and `holddischarge` writes the current charge level, at least `minsoc`.
+The defaults are `0` and `100`.
+Instead of a fixed value, any [float plugin](/en/reference/plugins) can read the limits from the device.
+The plugin is read on every cycle, and a failed read keeps the last value.
+
+**For example**:
+
+```yaml
+  minsoc: 10 # Minimum charge level (%)
+  maxsoc: # read from the device instead of a fixed value
+    source: modbus
     ...
 ```
 
@@ -469,7 +489,19 @@ Plugin definition to return battery charge level in percentage (%).
 
 #### `capacity`
 
-Indication of battery capacity. Only useful when multiple batteries are present. Used to determine the overall charge level.
+Battery capacity in kWh.
+Used to determine the overall charge level of several batteries and by the [optimizer](/en/features/optimizer) to plan battery charging.
+Instead of a fixed value, any [float plugin](/en/reference/plugins) can read the capacity from the device.
+The plugin is read once after start and the value is kept from then on.
+Until the first successful read, the capacity counts as unknown.
+
+**For example**:
+
+```yaml
+  capacity: # read from the device instead of a fixed value
+    source: modbus
+    ...
+```
 
 ---
 
