@@ -3,7 +3,7 @@ title: "Konfigurace"
 description: "Přehled konfigurace pomocí souboru evcc.yaml vysvětluje, kde soubor najdete, jak je strukturovaný a které sekce popisují vaši lokalitu a zařízení."
 sidebar:
   order: 1
-translatedFrom: "7c938df548c1"
+translatedFrom: "9af47b9ff1e5"
 ---
 
 evcc lze konfigurovat dvěma způsoby:
@@ -32,6 +32,26 @@ Konfigurační soubor je ve formátu YAML a ve výchozím nastavení se jmenuje
 Nachází se buď ve stejném adresáři jako samotné evcc, nebo na systémech POSIX (např. Linux) v `/etc/evcc.yaml`.
 
 Při spuštění lze zadat nestandardní cestu: `evcc -c /path/to/evcc.yaml`
+
+### Proměnné prostředí {#env}
+
+Jednotlivé hodnoty lze místo v souboru nastavit pomocí proměnných prostředí.
+Název proměnné začíná předponou `EVCC_`, za níž následuje klíč velkými písmeny, přičemž vnořené klíče se spojují podtržítkem, např. `EVCC_LOG`, `EVCC_NETWORK_PORT` nebo `EVCC_SPONSORTOKEN`.
+
+Příkladem je následující nastavení v souboru `evcc.yaml`:
+
+```yaml
+log: debug
+network:
+  port: 80
+```
+
+Stejné nastavení pomocí proměnných prostředí vypadá takto:
+
+```sh
+EVCC_LOG=debug
+EVCC_NETWORK_PORT=80
+```
 
 ### Struktura
 

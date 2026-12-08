@@ -3,7 +3,7 @@ title: "Konfiguration"
 description: "Få overblik over den filbaserede konfiguration med evcc.yaml, hvor filen ligger, hvordan den er opbygget, og hvilke sektioner der beskriver dit anlæg og dine enheder."
 sidebar:
   order: 1
-translatedFrom: "7c938df548c1"
+translatedFrom: "9af47b9ff1e5"
 ---
 
 evcc kan konfigureres på to måder:
@@ -32,6 +32,26 @@ Konfigurationsfilen er skrevet i YAML-format og hedder som standard `evcc.yaml`.
 Den ligger enten i samme mappe som evcc selv eller på POSIX-systemer (f.eks. Linux) i `/etc/evcc.yaml`.
 
 Du kan angive en anden sti ved opstart: `evcc -c /path/to/evcc.yaml`
+
+### Miljøvariabler {#env}
+
+Du kan også angive enkelte værdier som miljøvariabler i stedet for i filen.
+Navnet består af `EVCC_` efterfulgt af nøglen med store bogstaver, og indlejrede nøgler adskilles med understreg, f.eks. `EVCC_LOG`, `EVCC_NETWORK_PORT` eller `EVCC_SPONSORTOKEN`.
+
+Tag f.eks. følgende indstillinger i `evcc.yaml`:
+
+```yaml
+log: debug
+network:
+  port: 80
+```
+
+Som miljøvariabler ser de sådan ud:
+
+```sh
+EVCC_LOG=debug
+EVCC_NETWORK_PORT=80
+```
 
 ### Opbygning
 

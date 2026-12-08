@@ -3,7 +3,7 @@ title: "Configuratie"
 description: "Overzicht van de configuratie via evcc.yaml: waar het bestand staat, hoe het is opgebouwd en welke secties uw locatie en apparaten beschrijven."
 sidebar:
   order: 1
-translatedFrom: "7c938df548c1"
+translatedFrom: "9af47b9ff1e5"
 ---
 
 evcc kan op twee manieren worden geconfigureerd:
@@ -32,6 +32,26 @@ Het configuratiebestand is in YAML-formaat geschreven en heet standaard `evcc.ya
 Het staat in dezelfde map als evcc zelf of, op POSIX-systemen (bijv. Linux), in `/etc/evcc.yaml`.
 
 Een afwijkend pad kunt u bij het starten opgeven: `evcc -c /path/to/evcc.yaml`
+
+### Omgevingsvariabelen {#env}
+
+Afzonderlijke waarden kunt u ook via omgevingsvariabelen instellen in plaats van in het bestand.
+De naam bestaat uit `EVCC_` gevolgd door de sleutel in hoofdletters, waarbij geneste sleutels met een laag streepje worden verbonden, bijv. `EVCC_LOG`, `EVCC_NETWORK_PORT` of `EVCC_SPONSORTOKEN`.
+
+Neem bijvoorbeeld de volgende instellingen in `evcc.yaml`:
+
+```yaml
+log: debug
+network:
+  port: 80
+```
+
+Als omgevingsvariabelen zien ze er als volgt uit:
+
+```sh
+EVCC_LOG=debug
+EVCC_NETWORK_PORT=80
+```
 
 ### Opbouw
 
