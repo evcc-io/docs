@@ -3,7 +3,7 @@ title: "Configuration"
 description: "Configurez evcc avec le fichier evcc.yaml et découvrez où il se trouve, comment il est structuré et quelles sections décrivent votre installation et vos appareils."
 sidebar:
   order: 1
-translatedFrom: "7c938df548c1"
+translatedFrom: "9af47b9ff1e5"
 ---
 
 evcc peut être configuré de deux manières :
@@ -32,6 +32,26 @@ Le fichier de configuration est écrit au format YAML et s’appelle par défaut
 Il se trouve soit dans le même répertoire qu’evcc lui-même, soit dans `/etc/evcc.yaml` sur les systèmes POSIX (p. ex. Linux).
 
 Un chemin différent peut être indiqué au démarrage : `evcc -c /path/to/evcc.yaml`
+
+### Variables d’environnement {#env}
+
+Vous pouvez aussi définir des valeurs individuelles à l’aide de variables d’environnement plutôt que dans le fichier.
+Le nom de la variable commence par `EVCC_`, suivi de la clé en majuscules, les clés imbriquées étant séparées par un tiret bas, p. ex. `EVCC_LOG`, `EVCC_NETWORK_PORT` ou `EVCC_SPONSORTOKEN`.
+
+Prenons par exemple les paramètres suivants dans `evcc.yaml` :
+
+```yaml
+log: debug
+network:
+  port: 80
+```
+
+Voici les variables d’environnement correspondantes :
+
+```sh
+EVCC_LOG=debug
+EVCC_NETWORK_PORT=80
+```
 
 ### Structure
 
