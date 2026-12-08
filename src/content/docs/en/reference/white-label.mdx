@@ -118,10 +118,11 @@ The header `X-Forwarded-Prefix: /ext` tells it where it is mounted, so it can bu
 Relative links work without changes.
 The original `Host` header is passed on, so origin checks keep working.
 
-The credentials of your evcc instance are not passed on: the `Authorization` header and the session cookie are removed.
-The web interface needs its own login based on a cookie or a form.
-Basic and bearer authentication do not work.
-Cookies it sets are limited to `/ext/`, so browsers reject cookies with the `__Host-` prefix.
+The web interface shares its origin with evcc, so cookies and headers pass unchanged in both directions, apart from the exceptions below.
+It receives the session cookie of the logged-in user and can check the login against the evcc API.
+Its own cookies and headers apply to the whole origin: it must not set a cookie named `auth` or use `Domain=`.
+The `Authorization` header is removed, since remote access uses it for its own credentials.
+A login of the web interface therefore has to be based on a cookie or a form, and it must not send a basic authentication challenge.
 
 Redirects to its own paths are moved below `/ext/`.
 Websocket connections are accepted from the evcc origin only.
@@ -136,7 +137,7 @@ Add a link back to `/` so users can return to evcc.
 
 :::caution
 The web interface shares its origin with evcc.
-Its pages can use the evcc API with the session of the logged-in user.
+It receives the session of the logged-in user and can use the evcc API with it.
 Only serve web interfaces you ship and maintain yourself.
 :::
 
