@@ -35,8 +35,8 @@ Abweichende Pfade können beim Start angegeben werden: `evcc -c /pfad/zur/evcc.y
 
 ### Umgebungsvariablen {#env}
 
-Einzelne Werte kannst du statt in der Datei auch als Umgebungsvariablen setzen.
-Der Name besteht aus `EVCC_` und dem Schlüssel in Großbuchstaben, wobei verschachtelte Schlüssel durch Unterstriche verbunden werden, z. B. `EVCC_LOG`, `EVCC_NETWORK_PORT` oder `EVCC_SPONSORTOKEN`.
+Einzelne Werte kannst du auch als Umgebungsvariablen setzen, statt sie in der Datei anzugeben.
+Der Name beginnt mit `EVCC_`, gefolgt vom Parameternamen in Großbuchstaben, wobei verschachtelte Parameternamen durch Unterstriche verbunden werden, z. B. `EVCC_LOG`, `EVCC_NETWORK_PORT` oder `EVCC_SPONSORTOKEN`.
 
 Nimm als Beispiel die folgenden Einstellungen in `evcc.yaml`:
 
