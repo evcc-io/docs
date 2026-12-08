@@ -1,3 +1,3 @@
-```text title="trial token, valid until 2026-12-08" wrap
-eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJldmNjLmlvIiwic3ViIjoidHJpYWwiLCJleHAiOjE3OTY3NTI4MDAsImlhdCI6MTc5NTg4ODgwMCwic3BlIjp0cnVlLCJzcmMiOiJtYSJ9.Jd_cTxGzBTsFgfISTf6IJhqLN_mLk9WAgNyEw430TDk
+```text title="trial token, valid until 2026-12-18" wrap
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJldmNjLmlvIiwic3ViIjoidHJpYWwiLCJleHAiOjE3OTc1OTg4MDAsImlhdCI6MTc5NjczNDgwMCwic3BlIjp0cnVlLCJzcmMiOiJtYSJ9.JnwzQ1Qbz7yFLhLEN_zlarwD9LfEvGokTuz3qW794xY
 ```

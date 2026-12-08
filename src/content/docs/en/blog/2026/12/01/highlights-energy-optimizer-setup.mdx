@@ -1,0 +1,171 @@
+---
+date: 2026-12-01
+title: "Highlights: Energy Page, Automatic Optimizer, Guided Setup"
+description: "Release highlights for evcc 0.317 to 0.320 from December 2026 with the new Energy page, automatic optimizer control, guided setup and load management in the UI."
+authors: [naltatis]
+tags: [release, highlights]
+prev: false
+next: false
+cover:
+  alt: "Highlights Banner"
+  image: "./highlights-energy-optimizer-setup.webp"
+---
+
+import Video from "@components/Video.astro";
+import onboardingVideo from "./onboarding.mp4";
+import onboardingPoster from "./onboarding.webp";
+import loadManagementVideo from "./load-management.mp4";
+import loadManagementPoster from "./load-management.webp";
+
+Since the [last highlights post](/en/blog/2026/09/25/highlights-smart-battery-solar-share) four feature releases have gone out: [0.317](https://github.com/evcc-io/evcc/releases/tag/0.317.0), [0.318](https://github.com/evcc-io/evcc/releases/tag/0.318.0), [0.319](https://github.com/evcc-io/evcc/releases/tag/0.319.0) and [0.320](https://github.com/evcc-io/evcc/releases/tag/0.320.0).
+This post covers all of them.
+The big topics: the new **Energy** page shows where your energy came from, where it went and what it cost, the optimizer can now take over control, new installations get a guided setup, and load management has moved from YAML into the UI.
+
+{/* excerpt */}
+
+## Energy Page \{#energy\}
+
+"Where did my energy go, and what did it cost?" is one of the questions we hear most often.
+So far the answer was the charging sessions list, the savings view, or your own InfluxDB and Grafana setup.
+The new [**Energy**](https://github.com/evcc-io/evcc/pull/33989) page answers it directly.
+
+You pick a day, month or year and get a summary at the top: how much solar energy was produced and where it went, where your consumption came from, self-sufficiency, grid cost, savings and CO₂ saved.
+Below the summary, an overview chart shows production and withdrawal over the selected period.
+Then there is one card each for the grid, solar, home battery, charging points and consumers, each with its own chart, totals and costs.
+The production card compares the yield with the solar forecast, and the consumption card breaks down the house consumption by consumer, including everything that isn't metered separately.
+
+![Energy page for a sunny day in September with summary, self-sufficiency, savings and the overview chart](./energy-page.webp)
+
+All numbers are based on the metered values over time, not on charging sessions.
+That is why they can differ slightly from the savings view for now.
+More on that in the [outlook](#outlook).
+
+The page started as an experimental feature in [0.317](https://github.com/evcc-io/evcc/releases/tag/0.317.0).
+With [0.320](https://github.com/evcc-io/evcc/pull/36578) it is available to everyone and has its own tab in the bottom bar, between **Forecast** and **Sessions**.
+On phones with a home battery, six tabs don't fit, so **Sessions** moves into the **More** menu.
+
+## Automatic Optimizer \{#optimizer\}
+
+In the last post we announced the next big step for the [optimizer](/en/features/optimizer): no longer just suggesting, but acting.
+With [0.318](https://github.com/evcc-io/evcc/pull/32881) **Automatic control** is here.
+You choose what the optimizer controls:
+
+- **Off:** The optimizer only suggests. Nothing is controlled.
+- **Home battery:** The optimizer decides when the home battery charges from the grid, holds its charge or runs normally.
+- **Home battery & charging points:** In addition, the optimizer starts and stops vehicle charging in **Smart** mode, replaces price and CO₂ limits and takes over charging plans.
+
+**Off** and **Fast** stay your decision.
+The optimizer plans around them and never overrides them.
+Heaters, switch sockets and vehicles with unknown battery capacity are not controlled either.
+While the optimizer is in control of a charging point, the strategy option of the charging plan is disabled, because the optimizer picks the time slots itself.
+
+![Optimizer settings with automatic control for home battery and charging points](./optimizer-automatic.webp)
+
+The releases since then have refined the behaviour in many places:
+
+- The optimizer [supports late charging](https://github.com/evcc-io/evcc/pull/36534), so a vehicle that should only be charged right before departure is not filled up hours earlier.
+- With [full power forecast from solar](https://github.com/evcc-io/evcc/pull/36540), vehicles follow the solar surplus instead of a fixed schedule.
+- A new [risk profile](https://github.com/evcc-io/evcc/pull/35923) makes the plan more cautious about forecast errors, e.g. less solar or more consumption than predicted. For now it can only be set via the API.
+- Sub-circuits, HEMS limits and circuit limits are taken into account when the optimizer plans grid import.
+
+The optimizer is still experimental and requires a [sponsor token](/en/sponsorship).
+If you want to try it: enable experimental features under **Configuration → Experimental**, open **Configuration → Optimizer** and start with **Home battery**.
+Once the battery behaviour looks right, switch to **Home battery & charging points**.
+Every report helps, especially plans that look implausible for your home.
+
+## Guided Setup \{#setup\}
+
+Getting started with evcc has become a lot easier over the last year, now that everything can be configured in the browser.
+But a fresh installation still started with an empty configuration page, and new users had to figure out on their own where to begin.
+We saw many of the same first-step questions in the forum again and again.
+
+With [0.318](https://github.com/evcc-io/evcc/pull/35126) a fresh installation starts with a **guided setup**.
+It walks you through the essentials step by step: administrator password, site with country and currency, home battery, solar system, grid meter and finally a charging point or heater.
+Each step uses the regular device dialogs, so everything you set up here is a normal device you can edit later.
+Anything that doesn't apply to your home can be skipped.
+
+After the setup, a **Your setup** card on the configuration page shows what is configured and what else might be useful, e.g. a dynamic tariff, a solar forecast or consumer meters.
+Suggestions you don't need can be dismissed.
+
+<Video
+  src={onboardingVideo}
+  poster={onboardingPoster}
+  autoplay
+  aspect="1 / 1"
+  title="Guided setup from the first start to the Your setup card"
+/>
+
+## Load Management in the UI \{#loadmanagement\}
+
+[Load management](/en/features/loadmanagement) was one of the last big areas that could only be configured via YAML.
+Thanks to [Maschga](https://github.com/Maschga), circuits are now [regular devices in the UI](https://github.com/evcc-io/evcc/pull/33077).
+You build the hierarchy right in the **Load Management** dialog: a main circuit for the grid connection, nested sub-circuits below it, each with its own power and current limits and an optional meter.
+Since [0.319](https://github.com/evcc-io/evcc/pull/35127) you also assign charging points and heaters to their circuit right there, by dragging or tapping.
+After a restart, the card on the configuration page shows the live state: power and current per circuit against its limits, with every charging point and heater listed under its circuit.
+
+<Video
+  src={loadManagementVideo}
+  poster={loadManagementPoster}
+  autoplay
+  aspect="1 / 1"
+  title="Assigning three charging points to the Home and Garage circuits via drag and drop"
+/>
+
+Two other YAML-only cases went the same way in [0.319](https://github.com/evcc-io/evcc/pull/35407): heat pumps controlled via **SG Ready relays** and **merged tariffs** can now be set up in the UI.
+Both consist of several devices, e.g. the two relay switch sockets of an SG Ready heat pump, and the dialog now lets you create and edit them from within the parent device.
+
+## Smaller Improvements
+
+- **Energy flow:** The consumer breakdown in the energy flow gets an [**Others** row](https://github.com/evcc-io/evcc/pull/35513) for everything that isn't metered separately, so the rows add up to the total consumption. Chargers and heaters are now [listed in separate groups](https://github.com/evcc-io/evcc/pull/36111).
+- **Documentation in seven languages:** Since the end of October the documentation is available in Dutch, French, Danish, Italian and Czech, next to English and German. English is the source, the other languages are translated with AI support and follow a [shared glossary](https://github.com/evcc-io/evcc/pull/34787) that the UI uses too. Links from the UI now [open the docs in your language](https://github.com/evcc-io/evcc/pull/35596). If you are a native speaker and stumble over odd wording, please tell us. Your feedback directly improves the translation process.
+- **Hardware pages:** The [hardware overview](/en/installation/hardware) compares the ways to run evcc at home, from a Raspberry Pi to ready-to-use devices from different vendors with evcc preinstalled, each with its own page. The new [buyer's guide](/en/buyers-guide) explains what to look for when you buy a charger, battery, meter or heat pump that should work well with evcc.
+- **App:** The [evcc app](/en/features/app) explains connection problems on the loading screen and reconnects more reliably. The widget keeps showing the last values with an offline indicator when your evcc instance can't be reached. External links open in an in-app browser.
+- **Packaging:** Older Debian and Ubuntu installations still loaded updates directly from Cloudsmith. The package now [switches the apt source to dl.evcc.io](https://github.com/evcc-io/evcc/pull/36657) automatically, nothing to do on your side.
+
+## Breaking Changes \{#breaking\}
+
+A few changes in these releases need attention:
+
+- **Reverse proxy:** Since [0.320](https://github.com/evcc-io/evcc/security/advisories/GHSA-whjp-9vmj-qjrc) your evcc instance rejects cross-origin API and websocket requests. If you run it behind a reverse proxy, the proxy must forward the original `Host` header, e.g. `ProxyPreserveHost On` for Apache or `proxy_set_header Host $host;` for nginx. Editing and deleting charging sessions now requires login.
+- **MQTT:** The MQTT client [switched to MQTT 5](https://github.com/evcc-io/evcc/pull/36610). Your broker must support it, for Mosquitto that means version 1.6 or newer.
+- **Battery modes:** The `hold` mode is [renamed to `holddischarge`](https://github.com/evcc-io/evcc/pull/36103). If you use custom battery devices or set the mode via the API, update the value.
+- **Curtailment:** Huawei and Sungrow iHM curtailment moved into separate [curtailment devices](/en/external-limit#curtailment-devices).
+- **Volvo:** Volvo is migrating its login service. You need a new application in the Volvo developer portal and have to [reconnect your evcc instance](https://github.com/evcc-io/evcc/pull/35845) before 31 January 2027.
+
+## New Device Support
+
+**Wallboxes:** Tuya chargers (local protocol), Grizzl-E Mini Connect, Mennekes Amtron 4Business 600, Rheidon PC200 Pro, Deye SUN-EVSE, FoxESS C-Series without phase switching, plus vehicle SoC and phase switching for Mennekes Amtron 4You/4Business
+
+**Switch Sockets:** Edimax, Niko, Tuya smart plugs, Shelly Plug M
+
+**Meters, Solar & Battery Systems:** CHINT DTSU666, Gossen Metrawatt ENERGYMID, Schneider MicroLogic, enecess ecoMain, Matismart MPM4000, whatwatt Go, Powerfox Poweropti (local API), Sonoff Pro-3PCT120, Roche Energy REL261, KACO NH3 hybrid, Solax X3 Hybrid G2, A-Tronix AX Plus, SENEC .Home V4, Tesla Powerwall via pypowerwall, DC values for SMA Speedwire, plus new battery modes for Sofar G3, Sungrow hybrid, SolarEdge hybrid, RCT, FoxESS, Anker SOLIX X1, Anker Solarbank Max AC and AlphaESS
+
+**Vehicles:** Hyundai, Kia and Genesis via the EU Data Act (Pleos), Porsche Connect with in-browser login thanks to [danielwoz](https://github.com/danielwoz), Vauxhall thanks to [armstma1](https://github.com/armstma1), Mazda 6e and CX-6e, charge start/stop for Hyundai/Kia Bluelink thanks to [aldasilva0](https://github.com/aldasilva0), BMW Neue Klasse
+
+**Heat Pumps & Heating:** Buderus and Bosch heat pumps via EEBus, target temperature for Stiebel Eltron WPM, water heater boost for LG ThinQ, temperature entity for Home Assistant heaters, demand predictor selection in the heater settings thanks to [daniel309](https://github.com/daniel309)
+
+**Tariffs:** Frank Energie, lekker, EDF Tempo, Localvolts (Australia), strømligning.dk, Primeo NetzDynamisch, Spotový Radar for Czechia and Slovakia, elpriser.org (40 European zones), Great Britain for Energy Price Forecast, Home Assistant solar forecast
+
+**Curtailment (§ 9 EEG):** Fronius Verto Plus, Huawei, Sungrow iHM, Sungrow hybrid
+
+**HEMS (§ 14a EnWG):** FNN templates for Modbus I/O modules, Shelly i3 and i4, and eHive One
+
+Of course, there have also been many bugfixes and improvements to existing integrations.
+Details can be found in the release notes for [0.317](https://github.com/evcc-io/evcc/releases/tag/0.317.0), [0.318](https://github.com/evcc-io/evcc/releases/tag/0.318.0), [0.319](https://github.com/evcc-io/evcc/releases/tag/0.319.0) and [0.320](https://github.com/evcc-io/evcc/releases/tag/0.320.0).
+
+## Outlook \{#outlook\}
+
+- **Configurable tabs:** With **Energy**, the bottom bar has become crowded. Next, you will be able to [choose which tabs it shows](https://github.com/evcc-io/evcc/issues/34764).
+- **Savings:** The savings view is still based on charging sessions. It will [move onto the time-based numbers](https://github.com/evcc-io/evcc/issues/36576) of the Energy page, so both show the same values.
+- **Optimizer:** The optimizer will learn more about your home, e.g. [active heating plans](https://github.com/evcc-io/evcc/pull/36742) and [demand forecasts for consumer meters](https://github.com/evcc-io/evcc/pull/36585). The goal is to get it out of experimental.
+
+---
+
+💚 Big thank you to everyone who moves the project forward: through code, ideas, testing, discussions and financial support, without which the project would not be possible in this form.
+
+The solar yield is low now, but the forecast for the next days is on the Forecast page and the summer numbers are on the Energy page. 😉
+We wish you a cosy December and happy holidays!
+
+**Best regards**<br />
+The evcc Team<br />
+Michael, Andi & Uli
