@@ -7,7 +7,7 @@ description: Translate docs, blog and website into a new locale, regenerate loca
 
 Usage: `/translate <lang|all> [--diff] [--light] [--phase core|blog|site|blog+site|all] [--commit] [--worktree]`
 
-Routine updates need no skill run: after an English change lands on `main`, the `translate` workflow (`.github/workflows/translate.yml`, script `scripts/i18n/translate.mjs`) translates the changed lines into every locale and pushes an "Update translations" commit.
+Routine updates need no skill run: after an English change lands on `main`, the `translate` workflow (`.github/workflows/translate.yml`, script `scripts/i18n/translate.mjs`) translates the changed lines into every locale and opens an "Update translations" pull request that merges itself once the build has passed.
 Do not run this skill for ordinary English edits and do not add locale files to a pull request.
 
 Use this skill for what the workflow does not cover:
