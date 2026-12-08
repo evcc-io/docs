@@ -1,8 +1,9 @@
 name: translate
 
 # Translates English changes into every other locale and pushes them to main as a follow-up commit.
-# main requires the Build check, and pushes made with the workflow token trigger no workflows, so the
-# commit is built on a branch first and the deployment is started explicitly.
+# main requires the Build check and accepts no direct push from the workflow token, and pushes made
+# with that token trigger no workflows. The commit is therefore built on a branch, merged through a
+# pull request, and the deployment is started explicitly.
 
 permissions: {}
 
@@ -25,6 +26,7 @@ jobs:
     permissions:
       contents: write # push the translation commit
       actions: write # start the build and the deployment
+      pull-requests: write # merge the translation commit into main
     steps:
       - name: Checkout
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -97,13 +99,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git push origin HEAD:main
+          # an open pull request from an earlier run that could not be merged is reused
+          gh pr create --base main --head i18n/auto --title "Update translations" \
+            --body "Automatic translation of the English changes on \`main\`, created by the translate workflow." || true
+          # if the merge keeps failing, the pull request stays open for a manual merge
+          for _ in $(seq 6); do
+            gh pr merge i18n/auto --squash --delete-branch && merged=1 && break
+            sleep 10
+          done
+          [ -n "$merged" ]
           gh workflow run build_deploy.yml --ref main
-      - name: Clean up
-        if: always() && steps.commit.outputs.sha
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: git push origin --delete i18n/auto
       - name: Report failed pages
         if: steps.translate.outcome == 'failure'
         run: |
