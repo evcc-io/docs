@@ -16,7 +16,7 @@ Paths starting with `../evcc/` refer to a local checkout of the main repository 
 /src/content/docs/<lang>       # Translated documentation, one folder per other locale (pipeline output, never edit by hand)
 /src/content/i18n/*.json       # UI strings for components, one dictionary per locale
 /src/locales.json              # Locale list (single source of truth)
-/scripts/i18n                  # Translation pipeline: checks, status, terms, style sheets
+/scripts/i18n                  # Translation pipeline: translator, checks, status, terms, style sheets
 /src/content/docs/{lang}/blog  # Blog posts per locale
 /src/pages/[lang]/...          # Auto-generated device list & detail pages
 /src/components                # Astro components (.astro)
@@ -49,7 +49,10 @@ The nightly/release toggle in the UI switches which collection is used at runtim
 ### Internationalization
 
 - **English is the default locale** (`defaultLocale: "en"` in `astro.config.mjs`) and the only hand-written one: edit `src/content/docs/en/` only.
-- Every other locale in `src/locales.json` is generated from English by the translation pipeline and stamped with `translatedFrom` in the frontmatter. Never edit them by hand: change the English page, then run `/translate all` to bring every other locale back in sync at once (`/translate <lang>` only to repair a single locale); `node scripts/i18n/status.mjs <lang>` lists what is missing or outdated.
+- Every other locale in `src/locales.json` is generated from English by the translation pipeline and stamped with `translatedFrom` in the frontmatter. Never edit them by hand and leave them out of pull requests: a pull request changes English only.
+- Translation is automatic. After a change to the English pages or to `src/content/i18n/en.json` lands on `main`, the `translate` workflow (`.github/workflows/translate.yml`) runs `scripts/i18n/translate.mjs`, which translates the changed lines into every locale, has each change reviewed and checked, and pushes an "Update translations" commit. Until that commit arrives, the other locales show the previous text. `node scripts/i18n/status.mjs <lang>` lists what is missing or outdated.
+- A wrong translation is fixed in the English sentence or in the rules (`scripts/i18n/RULES.md`, style sheet, glossary), followed by a rerun, never in the locale file.
+- The `/translate` skill is for what the workflow does not cover: a new locale, localised UI screenshots, the website (`../evcc.io`) and reruns of existing pages after a rule change.
 - The pipeline follows `scripts/i18n/RULES.md` (what is translated, what stays byte-identical, links, assets) and the per-language style sheets in `scripts/i18n/style/<lang>.md`; `en.md` holds the rules for the source text.
 - Device templates exist in English and German only; device pages in the other locales show English template data with translated UI chrome.
 - Custom UI strings live in `src/content/i18n/<lang>.json` and are read via `Astro.locals.t("key")`, not via `lang === "de" ? … : …` ternaries in components.
@@ -252,7 +255,7 @@ The frontmatter `description` becomes the `<meta name="description">` (search sn
 2. Maintain consistency with existing documentation style
 3. Use clear, concise language suitable for technical documentation
 4. Include code examples where appropriate
-5. **Edit English only** and regenerate all other locales at once with `/translate all` so they stay in sync
+5. **Edit English only**; the other locales are translated automatically after the merge
 6. Every new or reworked page gets a frontmatter `description` following "Page Descriptions" above; check it still fits after content changes
 7. Test changes locally with `npm run dev` (serves every locale at `/<lang>/...`)
 
@@ -276,7 +279,7 @@ Commit messages are the exception: no footer, and no `Co-Authored-By` trailer. N
 ## Common Tasks
 
 - Updating device docs: edit YAML in `/templates`, rebuild
-- Updating prose docs: edit the relevant `.md`/`.mdx` under `src/content/docs/en/`, then `/translate all` for the other locales
+- Updating prose docs: edit the relevant `.md`/`.mdx` under `src/content/docs/en/`; the other locales follow automatically after the merge
 - Adding a new sidebar entry: update `astro.config.mjs`
 - Adding a new component: drop a `.astro` file into `src/components/`, import via `@components/...`
 - Fixing issues: check both templates and rendered output (`npm run build`)

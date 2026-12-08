@@ -3,6 +3,7 @@
 These rules bind every agent and person who translates the English docs into another locale.
 They apply together with the style sheet `scripts/i18n/style/<lang>.md` and the terms file `scripts/i18n/terms/<lang>.md`.
 When the style sheet and these rules disagree, these rules win for structure and the style sheet wins for language.
+The automatic translator (`scripts/i18n/translate.mjs`) passes this file to the model as its instructions and runs the commands named here itself.
 
 ## Source and Target
 
