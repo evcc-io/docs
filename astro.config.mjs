@@ -64,6 +64,10 @@ export default defineConfig({
   build: {
     format: "directory",
   },
+  experimental: {
+    // renders the ~15,000 pages on all cores instead of one
+    parallelPrerender: true,
+  },
   vite: {
     server: {
       watch: {
