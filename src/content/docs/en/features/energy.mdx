@@ -1,0 +1,174 @@
+---
+title: "Energy Statistics"
+description: "Explains the Energy page: production, consumption, grid and home battery over days, months and years, and how evcc calculates self-sufficiency, forecast accuracy, the source of each kWh and its price."
+sidebar:
+  order: 9
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+The **Energy** page shows what your installation did over a day, a month or a year: how much energy was produced, where it went, what came from the grid and what it cost.
+evcc records all meters every 15 minutes and builds the page from these values, so no additional setup is required.
+The history starts with the first recorded values; the page is available from version 0.317.0.
+
+Select the period at the top with **Day**, **Month** or **Year** and use the arrows to go back in time.
+Clicking a bar in a chart opens the next shorter period.
+
+## Summary
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Summary of a year"
+/>
+
+The two rings show where the produced energy went (self-consumption, battery charge, grid export) and where the consumed energy came from (solar, battery, grid).
+Next to them:
+
+- **Self-sufficiency**: the share of your consumption that did not come from the grid.
+  Grid energy that was stored in the home battery and used later counts as grid energy.
+  This is why self-sufficiency can be lower than the solar and battery shares in the ring suggest, e.g. 50% solar and 25% battery, but only 60% self-sufficiency, because part of the battery energy was charged from the grid.
+- **Savings**: what your consumption cost compared with the same consumption bought from the grid, see [How Energy Is Priced](#how-energy-is-priced).
+- **Grid cost**: what you paid for grid import, with the average price per kWh.
+- **CO₂ saved**: like savings, based on the CO₂ intensity of the grid.
+
+Savings and CO₂ need a grid price or a CO₂ source, see [Tariffs](/en/tariffs).
+Without them, the page shows a hint instead of zeros.
+
+## Energy Flow
+
+The first card shows the period in three views, selected with the icons at the top right:
+
+- **Overview**: production above the line (self-consumption, battery charge, export), withdrawal below it (battery discharge, grid import).
+- **Usage**: the same bars, coloured by who received the energy.
+- **Energy flow**: all sources on the left, all consumers on the right.
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Energy flow of a year"
+/>
+
+<Screenshot
+  name="features/screenshots/energy-overview"
+  caption="Overview of a summer month"
+/>
+
+The totals at the nodes are measured values and match your meters.
+The flows between them are calculated, see the next section.
+They can add up to slightly less than the totals, e.g. when meters report in coarse steps.
+
+## How Sources Are Attributed
+
+Which source supplied which consumer cannot be measured: a kWh from the roof and a kWh from the grid look the same in the house wiring.
+evcc therefore assigns the energy of every 15-minute slot by fixed rules:
+
+1. Sources in the order solar, home battery, grid.
+2. Consumers in the order grid export, home, battery charging, charging points.
+3. Each source is distributed to the consumers in this order until it is used up.
+   The battery does not supply itself and the grid does not supply the export.
+
+<Screenshot
+  name="features/energy-attribution"
+  caption="Attribution in one slot: solar covers export (1) and home (2), the battery (3) and the grid (4) cover the charging"
+/>
+
+Export comes first because energy fed into the grid can only come from solar or the home battery, not from the grid itself.
+The home comes before the charging points because its consumption cannot be shifted, while charging can.
+The live energy flow on the main page uses the same order.
+
+Energy that the sources of a slot cannot explain, e.g. due to meter deviations, is left out instead of being assigned to the grid.
+
+The solar share of a [charging session](/en/features/sessions) is calculated from the momentary values while charging, the Energy page uses the sums of 15 minutes.
+The two values can therefore differ slightly.
+
+## Production
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Production of a summer month with forecast"
+/>
+
+- **Produced**: the energy of all solar systems.
+- **Self-consumed**: the share of production that was not exported.
+- **Forecast accuracy**: how well the solar forecast matched the production.
+  For each bar (slot, day or month), evcc takes the deviation between forecast and production, regardless of direction, and compares the sum of these deviations with the forecast:
+  accuracy = 1 − sum of deviations / sum of forecast.
+  This way, a morning that was forecast too high and an afternoon that was forecast too low do not cancel each other out.
+  For the current day, the card shows the remaining expected production instead.
+
+Only slots with a recorded forecast count.
+If you changed the forecast provider, accuracy values of different periods are not directly comparable.
+
+## Grid
+
+<Screenshot
+  name="features/screenshots/energy-grid"
+  caption="Grid import and export with prices"
+/>
+
+The grid card shows import and export with their cost and revenue.
+Below the bars you find the price: for a day the tariff of each 15-minute slot, for a month or a year the price you actually paid per day or month.
+With a dynamic tariff, this shows whether you bought cheap or expensive energy.
+
+## Home Battery
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Home battery over a day"
+/>
+
+The battery card shows charged and discharged energy and, in the day view, the charge level.
+
+## Consumption
+
+<Screenshot
+  name="features/screenshots/energy-consumers"
+  caption="Consumers of a year as treemap"
+/>
+
+The cards for charging, heating and consumption show what each charging point and each additional meter used, with its cost.
+**Others** is the part of the home consumption that no additional meter covers.
+Each consumer gets the source mix of the slots in which it actually ran: a dryer that ran at night shows battery and grid energy, not the daily average.
+
+Use the icons at the top right to change the chart.
+If a card shows several devices, you can switch to a treemap.
+If it shows only one, you can switch to its typical daily pattern.
+
+The ring opens the sources of the consumption:
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Sources of the consumption with energy, cost and price"
+/>
+
+## How Energy Is Priced
+
+The Energy page values every kWh your home and charging points consume by its source, per 15-minute slot:
+
+- Grid energy at the grid price of that slot.
+- Solar energy at the feed-in price, because that kWh could have been sold.
+- Home battery energy at what it cost to charge it.
+
+For the home battery, evcc keeps track of the stored energy and its cost.
+Charging from the grid adds energy at the grid price, charging from solar at the feed-in price.
+Discharging takes energy out at the average price of what is stored.
+Losses are covered by a fixed efficiency of 90%, so a kWh taken out costs about 11% more than a kWh put in.
+Example: energy charged from the grid at night for 19 ct/kWh costs about 21 ct/kWh when it is used in the evening.
+If the battery delivers more energy than evcc has seen going in, e.g. at the start of the history, the rest is valued at the feed-in price.
+
+Prices are always applied per slot and then added up, never as average price × energy.
+Slots without a price are left out; every cost figure covers only the energy that had a price.
+
+The savings compare this with the same consumption at the period's average grid price.
+Using energy when the grid is cheaper than average, e.g. charging the battery at night with a time-of-use tariff, therefore also counts as savings.
+CO₂ is calculated the same way: grid energy at the grid CO₂ intensity, solar energy at zero, and battery energy with the CO₂ of the energy it was charged with.
+
+The savings of [charging sessions](/en/features/sessions) are calculated differently, see [FAQ](/en/faq#savings-calculation).
+
+## Missing and Implausible Data
+
+- Cards without data are hidden, and cost or CO₂ figures without tariff data show a hint instead of zeros.
+- A single missing slot, e.g. during a restart, is filled with the average of its neighbours. Longer gaps stay empty.
+- Meters that report in coarse steps or only once per hour make the attribution of single slots less accurate. The totals are still correct.
+- Wrong values can be removed from the history, see [FAQ](/en/faq#delete-history).
+
+The **Download** button at the bottom of the page exports the values of the period as CSV.
