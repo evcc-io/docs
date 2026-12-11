@@ -19,11 +19,18 @@ Every field becomes its own topic, nested objects and lists are converted into i
 - `evcc/site/grid/power`: current grid power (W, positive = import)
 - `evcc/site/battery/power`: battery power (W, positive = discharge)
 - `evcc/site/battery/soc`: battery charge level (%)
-- `evcc/site/greenShareHome`: self-produced energy share of home consumption (0–1)
-- `evcc/site/greenShareLoadpoints`: self-produced energy share of charging point consumption (0–1)
+- `evcc/site/battery/price`: price of the energy stored in the battery (per kWh)
+- `evcc/site/battery/co2`: CO₂ of the energy stored in the battery (g/kWh)
+- `evcc/site/battery/pvShare`: solar share of the energy stored in the battery (0–1)
+- `evcc/site/autarkyHome`: self-sufficiency of home consumption (0–1), solar energy directly or via the battery, grid energy from the battery counts as import
+- `evcc/site/autarkyLoadpoints`: self-sufficiency of charging point consumption (0–1), calculated the same way
 - `evcc/site/tariffGrid`: current grid tariff
 - `evcc/site/tariffFeedIn`: current grid export tariff
 - `evcc/site/tariffCo2`: current CO₂ intensity
+- `evcc/site/tariffPriceHome`: current price of home consumption (per kWh), solar at the feed-in price, battery at the price of its stored energy
+- `evcc/site/tariffCo2Home`: current CO₂ of home consumption (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: current price of charging (per kWh), calculated the same way
+- `evcc/site/tariffCo2Loadpoints`: current CO₂ of charging (g/kWh)
 - `evcc/site/batteryGridChargeActive`: battery grid charging active (true/false)
 
 ### Charging Points
