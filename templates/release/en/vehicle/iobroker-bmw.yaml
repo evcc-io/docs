@@ -3,23 +3,34 @@ product:
   identifier: iobroker-bmw
   description: ioBroker.bmw
   group: Generic support
+protocols: [http]
 description: |
-  ioBroker BMW Adapter. Requires ioBroker.bmw and ioBroker.simple-api
+  ioBroker BMW Adapter. The `rest-api` adapter (not `simple-api`) must be installed on the ioBroker instance being used.
+  It can be configured standalone or as an extension of a web adapter. The parameter `webextension` determines whether
+  the adapter is configured as a web extension. Default is `true`, i.e. as a web extension.
+  Authentication can only be performed using `basic` authentication. If no password is provided, no authentication will be performed.
+
 render:
   - default: |
       type: template
       template: ioBroker.bmw
       vin: WBA8E9G50GM091234 # Vehicle Identification Number, BMW VehicleIdentificationNumber
-      uri: # ioBroker URL, including ioBroker.simple-api Port
+      uri: https://iobroker.homelab.lan:8082 # ioBroker URL, including ioBroker.rest-api Port
       title: # Title, Will be displayed in the user interface (optional)
       capacity: 50 # Battery capacity (kWh), optional
+      webextension: true # REST API as web extension, Determines whether the `rest-api` adapter is installed standalone or as a web extension. If 404 errors occur, try changing the value. (optional)
+      user: # Username, e.g. email address, user id, etc. (optional)
+      password: # Password, Service account password (optional)
     advanced: |
       type: template
       template: ioBroker.bmw
       vin: WBA8E9G50GM091234 # Vehicle Identification Number, BMW VehicleIdentificationNumber
-      uri: # ioBroker URL, including ioBroker.simple-api Port
+      uri: https://iobroker.homelab.lan:8082 # ioBroker URL, including ioBroker.rest-api Port
       title: # Title, Will be displayed in the user interface (optional)
       capacity: 50 # Battery capacity (kWh), optional
+      webextension: true # REST API as web extension, Determines whether the `rest-api` adapter is installed standalone or as a web extension. If 404 errors occur, try changing the value. (optional)
+      user: # Username, e.g. email address, user id, etc. (optional)
+      password: # Password, Service account password (optional)
       icon: car # Icon, Will be displayed in the user interface [car, bike, bus, moped, motorcycle, rocket, scooter, taxi, tractor, rickshaw, shuttle, van, airpurifier, battery, bulb, climate, coffeemaker, compute, cooking, cooler, desktop, device, dishwasher, dryer, floorlamp, generic, heater, heatexchange, heatpump, kettle, laundry, laundry2, machine, meter, microwave, pump, smartconsumer, tool, waterheater] (optional)
       phases: # Maximum number of phases, Used to determine the minimum solar surplus and plan duration. [1, 2, 3] (optional)
       minCurrent: 6 # Minimum current (A), The minimum current per connected phase that can be used (optional)
@@ -27,7 +38,8 @@ render:
       maxPower: 10000 # Maximum charging power hint (W), Defines the maximum charging power of the vehicle. Helps improve charge plan accuracy when the vehicle typically uses less than the offered current or supports higher single-phase current compared to three-phase. _The offered current of the loadpoint is not affected._ (optional)
       identifiers: # RFID identification, Used to assign the vehicle to a loadpoint via RFID card. The identifier is shown on the loadpoint. Copy the value from there. [Learn more.](https://docs.evcc.io/en/docs/features/vehicle) (optional)
       priority: # Priority, Priority of the loadpoint or vehicle in relation to other loadpoints or vehicles for allocating surplus energy (higher values, higher priority). (optional)
-      id: 0 # Instance ID, optional
+      cache: 1s # Cache, Time interval for data refresh (optional)
+      id: 0 # ID, optional
       coarsecurrent: # 1A current control, Vehicle supports 1A current steps only (optional)
       streaming: true # Supports streaming, Streaming data is received asynchronously (optional)
       welcomecharge: # Charge on connection, Charger will enable charging for short time when vehicle is connected, irrespective of configured charge mode. This is useful for vehicles that require power supply when connecting. (optional)
@@ -45,12 +57,12 @@ params:
     advanced: false
     optional: false
   - name: uri
-    example:
+    example: https://iobroker.homelab.lan:8082
     default:
     choice: []
     unit:
     description: ioBroker URL
-    help: including ioBroker.simple-api Port
+    help: including ioBroker.rest-api Port
     advanced: false
     optional: false
   - name: title
@@ -69,6 +81,33 @@ params:
     unit: kWh
     description: Battery capacity
     help:
+    advanced: false
+    optional: true
+  - name: webextension
+    example:
+    default: true
+    choice: []
+    unit:
+    description: REST API as web extension
+    help: Determines whether the `rest-api` adapter is installed standalone or as a web extension. If 404 errors occur, try changing the value.
+    advanced: false
+    optional: true
+  - name: user
+    example:
+    default:
+    choice: []
+    unit:
+    description: Username
+    help: e.g. email address, user id, etc.
+    advanced: false
+    optional: true
+  - name: password
+    example:
+    default:
+    choice: []
+    unit:
+    description: Password
+    help: Service account password
     advanced: false
     optional: true
   - name: icon
@@ -134,12 +173,21 @@ params:
     help: Priority of the loadpoint or vehicle in relation to other loadpoints or vehicles for allocating surplus energy (higher values, higher priority).
     advanced: true
     optional: true
+  - name: cache
+    example: 5m
+    default: 1s
+    choice: []
+    unit:
+    description: Cache
+    help: Time interval for data refresh
+    advanced: true
+    optional: true
   - name: id
     example:
     default: 0
     choice: []
     unit:
-    description: Instance ID
+    description: ID
     help:
     advanced: true
     optional: true

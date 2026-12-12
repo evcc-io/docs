@@ -5,6 +5,7 @@ product:
   description: Therma V R290 Monobloc (SG Ready)
   group: Heating devices
 capabilities: ["dim"]
+protocols: [modbus]
 description: |
   Modbus connection to LG Therma V heat pump.
   Uses SG Ready energy states for intelligent control.
@@ -36,6 +37,26 @@ render:
       tempsource: water_tank # DHW warm water tank or inlet flow temperature, [water_tank, water_inlet]
       energystate: SGReady # SGReady states or modifyable energy state 6 and 7, [SGReady, IndividualEnergystate]
       haspower: true # Internal energy metering
+    advanced: |
+      type: template
+      template: lg-therma
+
+      # RS485 via adapter (Modbus RTU)
+      modbus: rs485serial
+      id: 33
+      device: /dev/ttyUSB0 # USB-RS485 Adapter Adresse
+      baudrate: 9600 # Prüfe die Geräteeinstellungen, typische Werte sind 9600, 19200, 38400, 57600, 115200
+      comset: "8N1" # Kommunikationsparameter für den Adapter
+
+      # RS485 via TCP/IP (Modbus RTU)
+      modbus: rs485tcpip
+      id: 33
+      host:  # Hostname
+      port: 502 # Port
+      tempsource: water_tank # DHW warm water tank or inlet flow temperature, [water_tank, water_inlet]
+      energystate: SGReady # SGReady states or modifyable energy state 6 and 7, [SGReady, IndividualEnergystate]
+      haspower: true # Internal energy metering
+      dimpower: 0 # Max. consumption (dimmed) (W), Assigned maximum consumption while dimmed. The sum across all devices must not exceed Pmin. Negative values exempt the device from dimming. (optional)
 params:
   - name: modbus
     example:
@@ -73,6 +94,15 @@ params:
     help:
     advanced: false
     optional: false
+  - name: dimpower
+    example: 4200
+    default: 0
+    choice: []
+    unit: W
+    description: Max. consumption (dimmed)
+    help: Assigned maximum consumption while dimmed. The sum across all devices must not exceed Pmin. Negative values exempt the device from dimming.
+    advanced: true
+    optional: true
 modbus:
   baudrate: 9600
   comset: 8N1
