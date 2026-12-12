@@ -15,6 +15,8 @@ evcc [flags]
       --custom-brand string               Custom brand name shown in the UI
       --custom-css string                 Additional user-defined CSS file for custom styling. No compatibility guarantees.
       --custom-email string               Support email address shown in the UI
+      --custom-ext-port string            Port of a local web service proxied at /ext/, also via remote access. The service is reached via HTTP on 127.0.0.1 and shares the evcc origin: it receives the logged-in user's session, and its cookies and headers apply to the whole origin. Only use trusted services, their login must be cookie or form based.
+      --custom-ext-title string           Title of the more menu entry linking to the custom-ext-port service
       --custom-icon string                Custom app icon file (png, square, 512x512 recommended) used for browser tab, home screen and app install.
       --custom-logo-dark string           Custom dark-mode logo file (svg, png) replacing the evcc logo in the UI. Requires custom-logo-light.
       --custom-logo-light string          Custom light-mode logo file (svg, png) replacing the evcc logo in the UI. Requires custom-logo-dark.
