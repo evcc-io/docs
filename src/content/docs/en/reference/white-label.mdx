@@ -105,6 +105,49 @@ If you need them, ask your users to download the debug file on the same page and
 
 The help dialog also shows a **Contact us** email button instead of the **GitHub discussions** link.
 
+## Additional Web Interface \{#ext\}
+
+Many devices run a small web interface of their own next to evcc, e.g. for setup, network settings or updates.
+`EVCC_CUSTOM_EXT_PORT` makes your evcc instance serve it under `/ext/`.
+It is then also reachable via [remote access](/en/features/remote-access), behind the same credentials.
+`EVCC_CUSTOM_EXT_TITLE` adds an entry to the navigation menu that opens it.
+
+| Variable                | Effect                                                                  |
+| ----------------------- | ----------------------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Port of the web interface, reached via HTTP on `127.0.0.1`, e.g. `8090` |
+| `EVCC_CUSTOM_EXT_TITLE` | Entry in the navigation menu (optional)                                 |
+
+evcc always connects to `http://127.0.0.1` on this port.
+An invalid port stops evcc at startup.
+
+The web interface receives requests without the `/ext` prefix.
+The header `X-Forwarded-Prefix: /ext` tells it where it is mounted, so it can build absolute links.
+Relative links work without changes.
+The original `Host` header is passed on, so origin checks keep working.
+
+The web interface shares its origin with evcc, so cookies and headers pass unchanged in both directions, apart from the exceptions below.
+It receives the session cookie of the logged-in user and can check the login against the evcc API.
+Its own cookies and headers apply to the whole origin: it must not set a cookie named `auth` or use `Domain=`.
+The `Authorization` header is removed, since remote access uses it for its own credentials.
+A login of the web interface therefore has to be based on a cookie or a form, and it must not send a basic authentication challenge.
+
+Redirects to its own paths are moved below `/ext/`.
+Websocket connections are accepted from the evcc origin only.
+evcc has to be served at the root of its address, not below a sub-path such as a Home Assistant ingress.
+
+The server timeouts of evcc do not apply to the web interface, so large uploads, server-sent events and websockets work.
+It has to send its response headers within 30 seconds, so long polling that waits longer does not work.
+Longer operations should run in the background and report their progress.
+
+The evcc app and installed web apps have no browser controls.
+Add a link back to `/` so users can return to evcc.
+
+:::caution
+The web interface shares its origin with evcc.
+It receives the session of the logged-in user and can use the evcc API with it.
+Only serve web interfaces you ship and maintain yourself.
+:::
+
 ## Configuration \{#configuration\}
 
 Each setting is an environment variable.
