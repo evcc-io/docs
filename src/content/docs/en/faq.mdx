@@ -392,42 +392,29 @@ You can find more information on how we use data at our [Privacy Policy](https:/
 
 ### Savings Calculation \{#savings-calculation\}
 
-In the bottom right of the evcc interface, you'll find the percentage of energy used to charge your vehicle(s) that has come from Solar power (for example, _85% solar energy_).
+evcc shows savings in two places: for charging sessions and on the **Energy** page.
+Both need your grid price and, if you receive one, your feed-in price, see [Tariffs](/en/tariffs).
 
-If you click on it, you'll get a dialog showing more details, including on total calculated savings versus grid.
+_Please note that these statistics are estimates and shouldn't be treated as perfectly accurate._
 
-To make sure that these figures are accurate, please make sure your `evcc.yaml` includes the appropriate `tariffs` configuration.
+#### Charging Sessions
 
-**Example**:
-
-```yaml
-tariffs:
-  currency: EUR # (default EUR)
-  grid:
-    type: fixed
-    price: 0.294 # [currency]/kWh
-
-  feedin:
-    type: fixed
-    price: 0.08 # [currency]/kWh
-```
-
-More details, including on how to use variable rate tariffs (such as those from Octopus Energy) can be found in [Configuration - Tariffs](/en/tariffs).
-
-_Please note that these statistics are rough and shouldn't be treated as perfectly accurate._
+In the bottom right of the main page, you'll find the percentage of energy used to charge your vehicle(s) that has come from solar power (e.g. _85% solar energy_).
+If you click on it, you'll get a dialog showing more details, including the total calculated savings versus grid.
 
 When calculating savings, evcc uses the total amount of charged energy, and the energy sources used during charging (grid, home battery, solar).
 
 **What is Solar Energy?**
 
-Solar Energy is energy used directly from the Solar installation, and energy provided by any installed home battery.
-evcc assumes that the home battery is primarily used to store excess, self-produced solar power.
-If the home battery also provides grid services (e.g. Sonnen) or calibrates itself with grid power, this assumption isn't always correct.
-Battery losses from inversion / rectification are also not taken into account.
+Solar Energy is energy used directly from the Solar installation, plus the solar part of the energy from any installed home battery.
+evcc keeps track of what is stored in the home battery: energy charged from solar counts as solar, energy charged from the grid counts as grid energy when it is used later.
+Battery losses are covered by a fixed efficiency of 90%.
+This is the same view as the self-sufficiency on the **Energy** page, see [Energy Page](#energy-page).
+Sessions recorded with earlier versions keep their values, back then home battery energy always counted as solar.
 
 **Calculation of savings / effective price**
 
-The algorithm distinguishes between grid supply and self-generated solar energy (solar and home battery).
+The algorithm distinguishes between grid supply, solar energy and energy from the home battery.
 
 The cost advantage of your solar energy is calculated from the difference between your grid import price (e.g. 30 ct/kWh) and your grid export tariff (e.g. 8 ct/kWh).
 In this example, each kWh of self-produced energy is 22 ct (30 ct minus 8 ct) cheaper than the grid import price.
@@ -437,6 +424,10 @@ If you charged 100% with your own solar energy, the displayed _effective energy 
 If you charge with 50% solar energy and 50% grid power, the _effective energy price_ adapts accordingly (e.g. 19 ct/kWh).
 
 If you don't receive a grid export tariff for exporting power to the grid, you can set the grid export price to 0 - the solar energy is then treated as being free of charge.
+
+Energy from the home battery is priced at what it cost to charge it, see [Energy Page](#energy-page).
+Its CO₂ is calculated the same way: solar energy counts as zero, grid energy with the CO₂ intensity it was charged with.
+Without a battery price, e.g. directly after the start, the feed-in price applies.
 
 We're aware that these savings aren't down to evcc alone.
 If you plug your car into a _dumb_ charger on a sunny day, part of the charged energy will be solar as well.
@@ -450,5 +441,24 @@ The remaining share is then divided among the charging sessions.
 Example: Your solar system generates 3 kW. These 3 kW are completely consumed by the house (e.g. washing machine).
 In parallel, you charge your car with 3 kW (e.g. mode = fast).
 In this case, the house is calculated with 100% solar share, the car with 0%.
+If the car draws from the home battery, the solar part of the battery content counts as solar, the rest as grid.
 
 Flexible pricing (Octopus Energy, awattar, Tibber, etc.) is taken into account when determining the effective energy price.
+
+#### Energy Page
+
+The **Energy** page values every kWh your home and charging points consume by its source, per 15-minute slot:
+
+- Grid energy at the grid price of that slot.
+- Solar energy at the feed-in price, because that kWh could have been sold.
+- Home battery energy at what it cost to charge it.
+
+For the home battery, evcc keeps track of the stored energy and its cost.
+Charging from the grid adds energy at the grid price, charging from solar at the feed-in price.
+Discharging takes energy out at the average price of what is stored.
+Losses are covered by a fixed efficiency of 90%, so a kWh taken out costs about 11% more than a kWh put in.
+If the battery delivers more energy than evcc has seen going in, e.g. at the start of the history, the rest is valued at the feed-in price.
+
+The savings compare this with the same consumption at the period's average grid price.
+Using energy when the grid is cheaper than average, e.g. charging the battery at night with a time-of-use tariff, therefore also counts as savings.
+CO₂ is calculated the same way: grid energy at the grid CO₂ intensity, solar energy at zero, and battery energy with the CO₂ of the energy it was charged with.
