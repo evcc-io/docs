@@ -82,6 +82,47 @@ When a `formula` is configured, the `charges` variable contains the zone value o
 
 A `fixed` tariff with `chargesZones` is treated like a dynamic tariff: the planner prefers cheap periods and the price chart is shown.
 
+Zone times use the local time of your evcc instance and include the start but not the end: `15-20` covers 15:00 to 19:59.
+If evcc runs in a container, set the time zone (e.g. `TZ=Europe/Berlin`), otherwise the zones are shifted.
+
+### Tibber {#charges-zones-tibber}
+
+Without `charges`, `chargesZones`, `tax` or `formula`, evcc uses the total price reported by Tibber.
+In Germany, this total contains the spot price plus a fixed part: the standard grid fee, levies, concession fee, electricity tax, Tibber's procurement fee and VAT.
+It does not reflect time-variable grid fees according to § 14a EnWG (module 3), even if they appear in the Tibber app.
+
+As soon as one of these four fields is set, evcc calculates the price from the _energy_ value instead.
+In Germany, this is the net spot price only.
+All other price components then have to be part of your configuration, otherwise the prices are far too low.
+
+You can derive the missing values from the Tibber API (`priceInfo` with `total`, `energy` and `tax` per time slot):
+
+1. Check whether _energy_ includes VAT. Compare `total - energy` in two time slots with different spot prices. If the difference grows by about 19% of the price difference, _energy_ is net and you need `tax: 0.19`.
+2. Calculate the fixed part: `tax - 0.19 * energy`. This value is the same in every time slot.
+3. Subtract the standard grid fee (gross) from the fixed part and divide by 1.19. The result is the net value of all other components.
+4. Take the net grid fees for each zone from your grid operator's price sheet and add the value from step 3.
+
+**Example** (Westnetz 2026, net values):
+
+```yaml
+tariffs:
+  grid:
+    type: template
+    template: tibber
+    token: "..."
+    tax: 0.19
+    charges: 0.1766 # standard grid fee 0.0953 + other components 0.0813
+    chargesZones:
+      - hours: 0-7
+        charges: 0.0908 # low: 0.0095 + 0.0813
+      - hours: 15-20
+        charges: 0.2378 # peak: 0.1565 + 0.0813
+```
+
+Outside the zones, evcc should now show exactly the Tibber total price.
+Inside the zones, it should match the price in the Tibber app.
+Grid fees, levies and taxes change at least once a year, so check the values after each change.
+
 ## Feature Flags
 
 For custom tariffs (`type: custom`) you can influence behaviour via `features`:
