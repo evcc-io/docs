@@ -7,12 +7,7 @@ interface Props {
 }
 const { devices, lang } = Astro.props;
 
-// ponytail: templates tag pan-European providers "EU", so they show up for every
-// European country. Drop once the templates list their real countries.
-const EUROPE = "AL AT BE BG CH CZ DE DK EE ES FI FR GB GR HR HU IE IT LT LU LV ME MK NL NO PL PT RO RS SE SI SK UA XK".split(" ");
-
 const codes = new Set(devices.flatMap((d) => d.data.countries ?? []));
-if (codes.delete("EU")) EUROPE.forEach((c) => codes.add(c));
 const options = [...codes]
   .map((code) => ({ code, name: translate(lang, code) }))
   .sort((a, b) => a.name.localeCompare(b.name, lang));
@@ -20,7 +15,7 @@ const options = [...codes]
 
 <label class="country-filter not-content">
   {Astro.locals.t("country.filter")}
-  <select class="select" data-country-filter data-europe={EUROPE.join(" ")}>
+  <select class="select" data-country-filter>
     <option value="">{Astro.locals.t("country.all")}</option>
     {options.map((o) => <option value={o.code}>{o.name}</option>)}
   </select>
@@ -30,7 +25,6 @@ const options = [...codes]
   const select = document.querySelector<HTMLSelectElement>("[data-country-filter]");
   if (select) {
     const STORAGE_KEY = "evcc-docs-country";
-    const europe = select.dataset.europe!.split(" ");
     // the time zone says where you are, the browser language often doesn't (en-US, en-GB)
     const ZONES =
       "Tirane:AL Vienna:AT Brussels:BE Sofia:BG Zurich:CH Prague:CZ Berlin:DE Busingen:DE " +
@@ -60,10 +54,7 @@ const options = [...codes]
       // rows without the attribute work everywhere and are never hidden
       document.querySelectorAll<HTMLElement>("[data-device-countries]").forEach((row) => {
         const list = row.dataset.deviceCountries!.split(" ");
-        const match =
-          !country ||
-          list.includes(country) ||
-          (list.includes("EU") && europe.includes(country));
+        const match = !country || list.includes(country);
         row.classList.toggle("hidden-by-feature-filter", !match);
       });
     };
