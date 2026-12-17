@@ -1,29 +1,267 @@
-Tariffs and forecasts are the data that drives cost-optimised and CO₂-aware charging, plus the statistics.
-evcc distinguishes five kinds:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Grid price** (`grid`): what you pay per kWh drawn from the grid.
-- **Feed-in price** (`feedin`): what you get paid for exported solar energy.
-- **CO₂ intensity** (`co2`): how much CO₂ per kWh of grid power — the basis of the CO₂ limit.
-- **Solar forecast** (`solar`): expected solar production for plans and battery control.
-- **Temperature forecast** (`temperature`): expected outdoor temperature at your location — the basis for predicting heating demand.
+With your tariffs you see what charging costs and can charge when electricity is cheap.
+Forecasts show what's coming: solar production, CO₂ intensity and outdoor temperature.
+You set up both under **Configuration → Tariffs & forecasts**.
+All supported providers are [listed below](#providers).
 
-## Tariff kinds \{#kinds\}
+## Your Electricity Tariff \{#grid\}
 
-For grid and feed-in pricing, three kinds are common:
+Choose **Add tariff → Add grid import tariff** and pick what matches your contract in the **Provider** field.
+You can change the currency under **Configuration → General → Currency**.
 
-- **Fixed price:** A constant price per kWh.
-  Fits most standard contracts.
-- **Time-based price:** A base price plus fixed zones across weekdays, hours, or months.
-  Use this for day/night tariffs, summer/winter rates, or night-time meter setups.
-- **Dynamic / market price:** Hourly spot-market prices pulled from an external provider (e.g. Tibber, awattar, Octopus, Energy Charts).
-  Required for [automatic charging during cheap hours](/en/features/dynamic-prices).
+### Fixed Price \{#fixed\}
 
-You can also bring your own **custom data sources** — via HTTP, MQTT, scripts, or Modbus.
-See [User-defined](/en/user-defined-devices) and the [tariff reference](/en/reference/configuration/tariffs).
+Your price per kWh is always the same.
+Choose **Fixed Price** and enter your price per kWh.
+
+### Time-Based Tariff \{#time-based\}
+
+Your price depends on the time, e.g. it's cheaper at night or at the weekend.
+Choose **Time-based Tariff**, enter your regular price as **Default price** and use **Add zone** for every period with a different price.
+A zone can be limited to months, weekdays and hours.
+
+If only your grid fees change over the day, use [charges zones](#charges-zones) instead.
+
+### Dynamic Tariff \{#dynamic\}
+
+Your price follows the market.
+If your provider is in the list, e.g. Tibber or Octopus Energy, select it, enter the access data it asks for and you're done.
+
+If your provider isn't listed, use the [exchange price](#market) and add your fees.
+If your prices come from somewhere else, you can connect your own source with a [user defined tariff](/en/user-defined-devices#tariff).
+
+## Electricity Exchange Prices \{#market\}
+
+In Europe, most dynamic tariffs are based on the day-ahead price of the electricity exchange, e.g. EPEX Spot.
+There is a price for every 15 minutes, and the prices for tomorrow are published in the early afternoon.
+When there's more electricity than demand, the price can even drop below zero.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Grid price of an exchange-based tariff in the Forecast tab"
+/>
+
+### Setting Up Exchange Prices \{#market-setup\}
+
+Choose **Energy-Charts Market Price** as **Provider** and select your **Bidding zone**.
+It's free, needs no registration and covers many European countries.
+
+### Adding Fees and Tax \{#fees\}
+
+The exchange price is only a part of what you pay.
+Open **Show advanced settings** and add the rest from your contract:
+
+- **Charge:** everything you pay on top per kWh, e.g. your provider's surcharge, grid fees and levies.
+- **Tax:** VAT as a decimal number, e.g. `0.19` for 19%.
+
+| Example        |      Per kWh |
+| -------------- | -----------: |
+| Exchange price |      8.00 ct |
+| + Charge       |     15.00 ct |
+| + 19% tax      |      4.37 ct |
+| **You pay**    | **27.37 ct** |
+
+These fields are also available for most other providers.
+Some providers already include all fees in their prices, so check the description in the dialog.
+
+#### Time-Based Grid Fees \{#charges-zones\}
+
+Some grid operators charge different grid fees depending on the time of day, e.g. under § 14a EnWG in Germany.
+Add a zone under **Charges zones** for every period that differs from your regular **Charge**.
+The zone replaces the whole charge, so include all other fees in its value.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="15 ct charge, 9 ct at night and 20 ct in the early evening"
+/>
+
+A zone can't span midnight, create two zones instead.
+If zones overlap, the last one wins.
+Charges zones also work with a fixed price, and charging plans then prefer the hours with low grid fees.
+
+### Custom Formula \{#formula\}
+
+If charge and tax can't express your contract, write your own calculation into the **Formula** field.
+It replaces the standard calculation `(price + charges) * (1 + tax)` and can use these values:
+
+| Name      | Content                                      |
+| --------- | -------------------------------------------- |
+| `price`   | Price delivered by the provider              |
+| `charges` | Charge at this time, including charges zones |
+| `tax`     | Tax as a decimal number                      |
+| `ts`      | Start of the time slot in local time         |
+
+Enter amounts in euros (or your main currency), not cents: 7 ct is `0.07`.
+The formula uses Go syntax with the [`math` package](https://pkg.go.dev/math) and the methods of [`time.Time`](https://pkg.go.dev/time#Time).
+It can span several lines, and the last line is the result.
+**Validate & save** tells you if there's a mistake.
+
+#### Common Examples \{#formula-examples\}
+
+If only your fees depend on the time of day, weekday or month, you don't need a formula, use [charges zones](#charges-zones) instead.
+
+**Percentage markup:** your provider adds 3% to the exchange price before fees and tax.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Fees already include tax:** the amounts on your bill are gross values, so the tax only applies to the exchange price.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Price cap:** your contract limits the price to a maximum of 50 ct per kWh.
+The formula calculates the price as usual and returns 50 ct whenever the result would be higher.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Currency conversion:** Energy-Charts always delivers exchange prices in euros.
+If your bidding zone uses another currency, multiply the price by the exchange rate, here 11.2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Scheduled fee change:** you already know that your fees change to 17 ct per kWh at the start of 2027.
+The formula switches to the new value on that date, so you don't have to remember it.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Grid export at market price:** you get the exchange price minus a fee of 1.2 ct per kWh.
+
+```go
+price - 0.012
+```
+
+If your contract never charges you for feeding in, stop the result at zero:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Fee as a share of the market price:** some contracts, e.g. in Austria, charge a percentage that also applies when the price is negative.
+`math.Abs` removes the minus sign, so the fee never turns into a bonus.
+Here the grid import costs 3% more and the grid export pays 19% less:
+
+```go
+// grid import
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// grid export
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**No remuneration at negative prices:** in Germany, solar systems commissioned since 25 February 2025 get their fixed remuneration only while the exchange price isn't negative.
+Your grid operator can tell you whether and from when this applies to you.
+Add a grid export tariff with **Energy-Charts Market Price** as **Provider**, select your **Bidding zone** and enter your remuneration in the formula, here 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Grid export tariff that pays nothing while the exchange price is negative"
+/>
+
+In the price chart your remuneration now drops to zero during those hours.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Grid import price as area, grid export price as line"
+/>
+
+With [feed-in priority](/en/features/dynamic-feedin#feed-in-priority) solar charging can then move into the hours in which grid export earns nothing.
+
+### Combining Tariffs \{#merged\}
+
+A **Merged tariff** combines two price tariffs.
+The **Primary tariff** is used as far as its prices reach.
+The **Secondary tariff** takes over for the time after that, if it reaches further, e.g. a price forecast.
+It also steps in if the primary tariff is unavailable.
+
+<Steps>
+
+1. Add a grid import tariff and choose **Merged tariff** as **Provider**.
+   You find it under **Generic integrations**.
+2. Set up your main source as **Primary tariff**, e.g. Energy-Charts with your fees.
+3. Set up the second source as **Secondary tariff**, e.g. a price forecast service.
+   The [provider list](#providers) shows which services are available for your country.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Merged tariff with a primary and a secondary tariff"
+/>
+
+The secondary tariff has to continue without a gap where the primary tariff ends, otherwise it's ignored.
+
+Prices that are only estimates are hatched in the price chart.
+Charging plans use them too and adjust as soon as the final prices are known.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Final prices followed by estimated prices"
+/>
+
+## Grid Export Tariff \{#export\}
+
+This is what you get for the solar energy you feed into the grid.
+Choose **Add tariff → Add grid export tariff**.
+For a fixed remuneration select **Fixed Price**, for everything else the same options as above are available.
+If your remuneration pauses while the exchange price is negative, use the [formula for negative prices](#negative-prices).
 
 ## Forecasts \{#forecasts\}
 
-**CO₂ intensity** comes from external services like Electricity Maps or Grünstromindex.
-**Solar forecasts** come from providers such as Solcast, Forecast.Solar, or Open-Meteo — usually based on your system parameters (location, orientation, power).
-**Temperature forecasts** come from providers such as Open-Meteo or DWD.
-The expected outdoor temperature is shown in the interface and used by the [optimizer](/en/features/optimizer) to predict heating demand.
+Add them with **Add forecast** and see them in the **Forecast** tab.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Forecast tab with solar production, grid price, CO₂ emissions and outdoor temperature"
+/>
+
+**Solar:** shows how much your system will produce in the coming days, based on location, orientation and peak power.
+If your panels face different directions, add one forecast per roof area.
+The **Energy** tab compares the forecast with your actual production, and **real data adjust** corrects the forecast with it.
+The [optimizer](/en/features/optimizer) uses it for its calculations.
+[Solar surplus charging](/en/features/solar-charging) doesn't need a forecast, and charging plans don't consider it.
+
+**CO₂:** shows how clean the grid electricity in your region is.
+It enables [CO₂-optimised charging](/en/features/co2) and the CO₂ figures of your charging sessions.
+
+**Temperature:** shows the outdoor temperature at your location and is used to predict your heating demand.
+
+## Planner Forecast \{#planner\}
+
+Charging plans and the limits for [cheap](/en/features/dynamic-prices#cheap-grid-charging) or [clean](/en/features/co2) grid charging use your dynamic grid import tariff, or the CO₂ forecast if you don't have one.
+Usually you don't have to set up anything.
+
+If you want to plan with something else than what you pay, choose **Add forecast → Add planner forecast**.
+This helps in cases like these:
+
+- You have a fixed price, but want to charge when electricity is cheap on the exchange.
+- You have a dynamic tariff, but want to charge when electricity is clean.
+- You want to plan with a longer [price forecast](#merged), but calculate your costs with the exact prices of your provider.
+
+Your costs, statistics and the optimizer keep using the grid import tariff.

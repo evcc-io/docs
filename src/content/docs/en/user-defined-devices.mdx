@@ -492,7 +492,7 @@ Exactly one of `price` or `forecast` must be configured.
 | `charges`      | `float`    | no       | Fixed additional charge per kWh added to every value. Default `0`.                                                                                                                              |
 | `chargesZones` | `list`     | no       | Time-based charges (e.g. grid fees) that override `charges` for specific periods. See [time-based grid fees](/en/reference/configuration/tariffs#charges-zones).                                |
 | `tax`          | `float`    | no       | Percentage tax applied to the result, e.g. `0.2` for 20%. Default `0`.                                                                                                                          |
-| `formula`      | `string`   | no       | Go expression for a custom calculation, with `price`, `charges` and `tax` in scope. See [examples](#formula-examples).                                                                          |
+| `formula`      | `string`   | no       | Go expression for a custom calculation. See [Custom Formula](/en/tariffs#formula) for syntax and examples.                                                                                      |
 | `interval`     | `duration` | no       | Polling interval for `forecast`. Default `1h`.                                                                                                                                                  |
 | `cache`        | `duration` | no       | Cache duration for `price`. Default `15m`.                                                                                                                                                      |
 
@@ -550,30 +550,6 @@ evcc works internally with 15-minute intervals; plugins may return hourly data, 
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-The `formula` field accepts a Go expression with `price`, `charges`, `tax` and the slot timestamp `ts` in scope.
-The [`math` library](https://pkg.go.dev/math) and [`time.Time`](https://pkg.go.dev/time#Time) methods on `ts` are available.
-The formula runs for the current price and each forecast slot.
-
-**Price cap**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Caps the result at 50 ct/kWh.
-
-**No grid export tariff on negative day-ahead prices** (German solar systems commissioned after February 25, 2025):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Pays a fixed grid export tariff of 7 ct/kWh, except when the day-ahead market price is negative.
 
 ## External Limit \{#external-limit\}
 

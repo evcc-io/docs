@@ -23,7 +23,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+The concepts behind these entries, including fees, formulas and the optional `planner` entry, are explained under [Tariffs & forecasts](/en/tariffs).
 
 **For example: Constant Energy Price**
 
@@ -81,6 +85,31 @@ If zones overlap, the last matching zone wins.
 When a `formula` is configured, the `charges` variable contains the zone value of the respective time slot.
 
 A `fixed` tariff with `chargesZones` is treated like a dynamic tariff: the planner prefers cheap periods and the price chart is shown.
+
+## Merged Tariff {#merged}
+
+A tariff of type `merged` uses the prices of the `primary` tariff and continues with the `secondary` tariff where they end, e.g. real market prices followed by a longer price forecast.
+The `secondary` tariff is also used if the `primary` tariff is unavailable.
+See [Merged Tariff](/en/tariffs#merged) for the behaviour.
+
+**Example**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # price forecast service
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Feature Flags
 

@@ -1,0 +1,89 @@
+---
+import { translate } from "@utils/devices";
+
+interface Props {
+  devices: Array<{ data: { countries?: string[] } }>;
+  lang: string;
+}
+const { devices, lang } = Astro.props;
+
+// ponytail: templates tag pan-European providers "EU", so they show up for every
+// European country. Drop once the templates list their real countries.
+const EUROPE = "AL AT BE BG CH CZ DE DK EE ES FI FR GB GR HR HU IE IT LT LU LV ME MK NL NO PL PT RO RS SE SI SK UA XK".split(" ");
+
+const codes = new Set(devices.flatMap((d) => d.data.countries ?? []));
+if (codes.delete("EU")) EUROPE.forEach((c) => codes.add(c));
+const options = [...codes]
+  .map((code) => ({ code, name: translate(lang, code) }))
+  .sort((a, b) => a.name.localeCompare(b.name, lang));
+---
+
+<label class="country-filter not-content">
+  {Astro.locals.t("country.filter")}
+  <select class="select" data-country-filter data-europe={EUROPE.join(" ")}>
+    <option value="">{Astro.locals.t("country.all")}</option>
+    {options.map((o) => <option value={o.code}>{o.name}</option>)}
+  </select>
+</label>
+
+<script>
+  const select = document.querySelector<HTMLSelectElement>("[data-country-filter]");
+  if (select) {
+    const STORAGE_KEY = "evcc-docs-country";
+    const europe = select.dataset.europe!.split(" ");
+    // the time zone says where you are, the browser language often doesn't (en-US, en-GB)
+    const ZONES =
+      "Tirane:AL Vienna:AT Brussels:BE Sofia:BG Zurich:CH Prague:CZ Berlin:DE Busingen:DE " +
+      "Copenhagen:DK Tallinn:EE Madrid:ES Helsinki:FI Paris:FR London:GB Athens:GR " +
+      "Zagreb:HR Budapest:HU Dublin:IE Rome:IT Vilnius:LT Luxembourg:LU Riga:LV " +
+      "Podgorica:ME Skopje:MK Amsterdam:NL Oslo:NO Warsaw:PL Lisbon:PT Bucharest:RO " +
+      "Belgrade:RS Stockholm:SE Ljubljana:SI Bratislava:SK Kyiv:UA";
+
+    const guess = () => {
+      const zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+      if (zone.startsWith("Australia/")) return "AU";
+      const hit = ZONES.split(" ").find((z) => zone === `Europe/${z.split(":")[0]}`);
+      return hit?.split(":")[1] ?? "";
+    };
+
+    // storage can be blocked, then nothing is remembered
+    const stored = () => {
+      try {
+        return localStorage.getItem(STORAGE_KEY);
+      } catch {
+        return null;
+      }
+    };
+
+    const apply = () => {
+      const country = select.value;
+      // rows without the attribute work everywhere and are never hidden
+      document.querySelectorAll<HTMLElement>("[data-device-countries]").forEach((row) => {
+        const list = row.dataset.deviceCountries!.split(" ");
+        const match =
+          !country ||
+          list.includes(country) ||
+          (list.includes("EU") && europe.includes(country));
+        row.classList.toggle("hidden-by-feature-filter", !match);
+      });
+    };
+
+    // link beats own earlier choice beats guess; "" is a choice too (all countries)
+    const fromUrl = new URLSearchParams(location.search).get("country")?.toUpperCase();
+    select.value = fromUrl ?? stored() ?? guess();
+    // unknown code
+    if (select.selectedIndex < 0) select.value = "";
+    apply();
+
+    select.addEventListener("change", () => {
+      try {
+        localStorage.setItem(STORAGE_KEY, select.value);
+      } catch {}
+      const url = new URL(location.href);
+      if (select.value) url.searchParams.set("country", select.value.toLowerCase());
+      else url.searchParams.delete("country");
+      history.replaceState(null, "", url);
+      apply();
+    });
+  }
+</script>

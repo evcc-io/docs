@@ -4,6 +4,8 @@ import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import DeviceCardList from "@components/DeviceCardList.astro";
 import UserDefinedHint from "@components/UserDefinedHint.astro";
 import ChannelListNav from "@components/ChannelListNav.astro";
+import CountryFilter from "@components/CountryFilter.astro";
+import NavCard from "@components/NavCard.astro";
 import {
   sortDevices,
   TARIFF_GROUPS,
@@ -41,15 +43,48 @@ const buckets: Record<"price" | "co2" | "solar" | "temperature", any[]> = {
 };
 for (const d of devices) buckets[bucketFor(d)].push(d);
 
+// same split and order as the provider select in the evcc UI (TariffModal.vue)
+const GENERIC = [
+  "fixed",
+  "fixed-zones",
+  "merged",
+  "demo-co2-forecast",
+  "demo-dynamic-grid",
+  "demo-solar-forecast",
+  "demo-temperature-forecast",
+  "energy-charts-api",
+];
+const name = (d: any) =>
+  `${d.data.product.brand ?? ""} ${d.data.product.description ?? ""}`.trim();
+const genericRank = (d: any) => GENERIC.indexOf(d.data.template);
+
+function groupsFor(list: any[]) {
+  return [
+    {
+      label: Astro.locals.t("list.genericIntegrations"),
+      devices: list
+        .filter((d) => genericRank(d) >= 0)
+        .sort((a, b) => genericRank(a) - genericRank(b)),
+    },
+    {
+      label: Astro.locals.t("list.services"),
+      devices: list
+        .filter((d) => genericRank(d) < 0)
+        .sort((a, b) => name(a).localeCompare(name(b), lang)),
+    },
+  ].filter((g) => g.devices.length > 0);
+}
+
 const sectionTitle = (k: string) => Astro.locals.t(`list.tariffs.${k}` as any);
 
 const sectionOrder = ["price", "co2", "solar", "temperature"] as const;
 
 const headings = [
   ...Intro.getHeadings(),
+  { depth: 2, slug: "providers", text: Astro.locals.t("list.tariffs.providers") },
   ...sectionOrder
     .filter((k) => buckets[k].length > 0)
-    .map((k) => ({ depth: 2, slug: k, text: sectionTitle(k) })),
+    .map((k) => ({ depth: 3, slug: k, text: sectionTitle(k) })),
 ];
 
 const frontmatter = {
@@ -63,21 +98,24 @@ const frontmatter = {
 <StarlightPage frontmatter={frontmatter} headings={headings}>
   {channel === "nightly" && <ChannelListNav lang={lang} channel={channel} category="tariffs" />}
   <Intro.Content />
-  {
-    sectionOrder.map((k) =>
-      buckets[k].length > 0 ? (
-        <>
-          <h2 id={k}>{sectionTitle(k)}</h2>
-          <DeviceCardList
-            devices={buckets[k] as any}
-            lang={lang}
-            basePath={basePath}
-            showCountries={true}
-          />
-        </>
-      ) : null
-    )
-  }
+  <h2 id="providers">{Astro.locals.t("list.tariffs.providers")}</h2>
+  <CountryFilter devices={devices as any} lang={lang} />
+  <div class="provider-boxes">
+    {
+      sectionOrder
+        .filter((k) => buckets[k].length > 0)
+        .map((k) => (
+          <NavCard id={k} title={sectionTitle(k)}>
+            {groupsFor(buckets[k]).map((g) => (
+              <>
+                <div class="provider-group">{g.label}</div>
+                <DeviceCardList devices={g.devices} lang={lang} basePath={basePath} flat showBrand />
+              </>
+            ))}
+          </NavCard>
+        ))
+    }
+  </div>
   {channel === "release" && (
     <UserDefinedHint lang={lang} kind="tariff" nightlyHref={`/${lang}/nightly/tariffs`} />
   )}
