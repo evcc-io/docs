@@ -1,20 +1,20 @@
 ---
-translatedFrom: "c5037279199b"
+translatedFrom: "65ccc10df3ca"
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../../en/devices/heating/sgready.svg?url";
 
 :::caution[In sviluppo]
 Il supporto per i dispositivi di riscaldamento è ancora in fase di test.<br />
-Per i dispositivi elencati qui in futuro sarà necessaria una [sponsorizzazione](/it/sponsorship).
+Alcuni dispositivi richiedono già una [sponsorizzazione](/it/sponsorship) e in futuro potrebbe essere necessaria anche per altri.
 :::
 
-evcc supporta diversi tipi di dispositivi di riscaldamento.
-I dispositivi semplici come stufe o ventilatori possono essere accesi e spenti tramite [prese commutabili](/it/smartswitches).
-In questa pagina scopri come controllare direttamente **pompe di calore** e **scaldacqua elettrici**.
+Le pompe di calore e le resistenze elettriche sfruttano il surplus solare e l’energia economica dalla rete per riscaldare gli ambienti e produrre acqua calda.
+I dispositivi semplici con il solo comando di accensione e spegnimento e senza funzioni di riscaldamento si possono accendere e spegnere tramite [prese commutabili](/it/smartswitches).
 
-Configura la tua pompa di calore o il tuo scaldacqua elettrico nell’interfaccia web in **Configurazione → Ricarica e riscaldamento**.
-Tutti i dispositivi elencati in questa pagina si possono selezionare lì.
+Configura un riscaldatore nell’interfaccia web in **Configurazione → Ricarica e riscaldamento** tramite **Aggiungi punto di ricarica o dispositivo di riscaldamento → Aggiungi dispositivo di riscaldamento**.
 
 :::tip[Guida all’acquisto]
 Cerchi una pompa di calore?
@@ -23,38 +23,121 @@ La [guida all’acquisto](/it/buyers-guide#heatpumps) spiega a cosa fare attenzi
 
 ## Pompe di calore \{#heat-pumps\}
 
-Molte pompe di calore supportano lo standard SG Ready, che permette di adattarne il funzionamento alla situazione energetica locale.
-Si possono attivare fino a quattro scenari predefiniti.
-Oltre al **funzionamento normale** si possono segnalare un **funzionamento potenziato (boost)** e un **funzionamento ridotto (dim)**.
+La pompa di calore continua a gestire la temperatura degli ambienti e dell’acqua calda.
+evcc le segnala solo quando conviene consumare di più, mentre la pompa decide se e quando intervenire in base ai tempi minimi di funzionamento, ai periodi di blocco e ai limiti di temperatura.
 
-In modalità **Intelligente**, se è [disponibile surplus solare](/it/features/solar-charging) o se l’[energia dalla rete è particolarmente economica](/it/features/dynamic-prices) o [pulita](/it/features/co2), evcc può portare la pompa di calore in **Boost**.
-Con **dim** la pompa di calore assorbe meno potenza, il che è utile in caso di congestione della rete o nell’ambito del § 14a EnWG.
+A seconda delle funzioni supportate dalla pompa di calore, evcc può interagire con essa in due modi:
 
-Con il riscaldatore impostato su **Normale**, la pompa di calore resta in **funzionamento normale**.
+- **SG Ready**: se la pompa di calore supporta SG Ready, riceve uno di tre segnali: **Normale** (segue la propria programmazione), **Boost** (consuma più energia subito, ad es. per anticipare il riscaldamento dell’acqua) o **Dim** (riduce il consumo quando la rete è soggetta a limitazioni, ad es. ai sensi del § 14a EnWG; vedi [Limite prelievo da rete](/it/external-limit)).
+- **Potenza in surplus**: se la pompa di calore può modulare la propria potenza, riceve continuamente il valore della potenza disponibile in surplus e adatta il funzionamento al variare delle condizioni in casa.
+  In questo modo si riducono i cicli di accensione e spegnimento e si sfrutta meglio il surplus solare.
+
+Alcuni modelli supportano entrambe le modalità, ad es. la comunicazione della potenza in surplus insieme alla riduzione del consumo ai sensi del § 14a EnWG.
+
+Nella pagina Carica, scegli tra **Normale**, **Intelligente** e **Boost** (vedi [Modalità](/it/features/modes#heat-pump)).
+In modalità **Intelligente**, la pompa di calore riceve un segnale di boost o un valore di potenza obiettivo quando è disponibile [surplus solare](/it/features/solar-charging), [energia economica](/it/features/dynamic-prices) o [energia pulita](/it/features/co2).
+Se la pompa di calore comunica lo stato effettivo del compressore, come stato compare **Boost richiesto…** finché la pompa non reagisce, poi **Boost attivo**.
+Con i relè SG Ready e la maggior parte delle altre integrazioni, **Boost attivo** indica solo che il segnale è attivo: è sempre la pompa di calore a decidere quando avviarsi.
 
 ### Comunicazione diretta \{#direct-communication\}
 
-Molte pompe di calore moderne offrono API con cui impostare la modalità di funzionamento e leggere lo stato del dispositivo (consumo di potenza, temperature ecc.).
-Se la tua pompa di calore ha un’interfaccia che non supportiamo ancora, apri una [segnalazione su GitHub](https://github.com/evcc-io/evcc/issues).
+Se la pompa di calore dispone di un’interfaccia di rete (Modbus, HTTP, EEBUS o un’API del produttore), puoi collegarla direttamente.
+Molti modelli comunicano anche la potenza assorbita e le temperature.
+Seleziona il tuo modello in **Configurazione → Ricarica e riscaldamento → Aggiungi punto di ricarica o dispositivo di riscaldamento → Aggiungi dispositivo di riscaldamento** (vedi [Dispositivi di riscaldamento supportati](#supported)).
 
-### Tramite contatti relè \{#relay-contacts\}
+### SG Ready tramite relè \{#relay-contacts\}
 
-Le pompe di calore più vecchie hanno spesso contatti relè SG-Ready tramite cui segnalare lo stato di funzionamento desiderato.
-Per questo si usano relè controllabili, ad es. Shelly 1.
-
-I relè vengono collegati ai contatti SG-Ready della pompa di calore.
-Il cablaggio esatto, la logica necessaria e la configurazione dipendono dal dispositivo e vanno concordati con l’installatore.
-Se c’è surplus solare o energia economica, evcc commuta i relè e segnala alla pompa di calore di passare alla modalità di funzionamento desiderata.
-Alla fine è il dispositivo stesso a decidere, in base al suo stato attuale e alla sua configurazione, se e quanto seguire questa richiesta.
-
-Lo schema seguente mostra la configurazione con un unico relè per la modalità boost:
+Se la pompa di calore ha ingressi SG Ready ma non dispone di un’interfaccia di rete, puoi commutarli con relè a contatti puliti, ad es. uno Shelly 1.
+I relè si collegano ai morsetti SG Ready della pompa di calore.
+Il cablaggio esatto, la logica dei contatti e le impostazioni della pompa di calore dipendono dal modello e vanno verificati con l’installatore.
 
 <img
   src={sgready}
-  alt="Schema per il controllo di una pompa di calore tramite un relè SG-Ready"
+  alt="Schema per il controllo di una pompa di calore tramite un relè SG Ready"
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-Se vuoi misurare con precisione la potenza e il consumo di energia della pompa di calore, puoi installare facoltativamente un contatore sull’alimentazione del dispositivo.
-Lo consigliamo in quasi tutti i casi, perché su molti modelli i valori forniti dal dispositivo stesso sono stime o non comprendono tutti i componenti.
-Lo schema mostra uno Shelly 3EM, ma si può usare qualsiasi [contatore](/it/meters).
+Per configurare i relè:
+
+<Steps>
+
+1. Apri **Configurazione → Ricarica e riscaldamento**, fai clic su **Aggiungi caricatore o riscaldatore** e scegli **Aggiungi dispositivo di riscaldamento**.
+2. Inserisci un **Titolo** e fai clic su **Aggiungi dispositivo di riscaldamento**.
+3. Seleziona **SG Ready tramite relè** in **Integrazioni generiche**.
+4. In **Relè boost**, fai clic su **Aggiungi presa commutabile** e aggiungi il relè collegato al contatto boost (ad es. uno Shelly 1).
+5. Se la pompa di calore ha un secondo contatto per ridurre il consumo (§ 14a EnWG), puoi aggiungere un **Relè dim**, poi fai clic su **Conferma e salva**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready tramite relè con un relè Shelly per il contatto boost"
+/>
+
+Per misurare con precisione la potenza e l’energia, aggiungi un **Misuratore di energia** nella finestra di dialogo del riscaldatore (ad es. uno Shelly 3EM o qualsiasi altro [contatore](/it/meters)).
+È consigliato per le configurazioni con relè e per molte pompe di calore collegate direttamente, i cui valori interni sono stime o non includono il consumo dei riscaldatori ausiliari.
+
+## Impostazioni del riscaldatore \{#settings\}
+
+Apri un riscaldatore già configurato in **Configurazione → Ricarica e riscaldamento** per regolare come reagisce al surplus e come vengono mostrate le temperature.
+
+### Evitare commutazioni frequenti \{#delays\}
+
+In generale, evcc si limita a inviare raccomandazioni di funzionamento e lascia al sistema di controllo della pompa di calore il compito di gestire la frequenza degli avvii e proteggere il compressore.
+Il surplus solare varia però con il passaggio delle nuvole e l’uso degli elettrodomestici, perciò puoi regolare i ritardi in **Comportamento con surplus solare** per limitare i passaggi frequenti tra le raccomandazioni **Normale** e **Boost**.
+I valori predefiniti sono rispettivamente 1 e 3 minuti:
+
+- **Ritardo di attivazione** stabilisce per quanto tempo deve esserci un surplus sufficiente prima di passare alla raccomandazione **Boost**, così da non attivarla per brevi schiarite.
+- **Ritardo di disattivazione** mantiene attiva la raccomandazione **Boost** dopo un calo del surplus, così da non interromperla subito in caso di cali brevi (sono comuni valori tra 15 e 30 minuti).
+
+Se hai più punti di ricarica o riscaldatori, **Priorità** determina quale riceve per primo il surplus solare.
+
+Se vuoi consentire al riscaldatore un piccolo prelievo dalla rete mentre usa il surplus solare, regola il cursore **Quota solare** nelle impostazioni del riscaldatore nella pagina Carica (vedi [Ricarica con surplus solare](/it/features/solar-charging)).
+In casi particolari, puoi impostare esplicitamente i valori di **Soglia di attivazione (W)** e **Soglia di disattivazione (W)** in **Mostra impostazioni avanzate**.
+In questo modo il cursore **Quota solare** si disattiva.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="Ritardi di attivazione e disattivazione in Comportamento con surplus solare"
+/>
+
+### Visualizzazione e intervallo di temperatura \{#temperature-display\}
+
+Dal dispositivo dipende se nella pagina Carica viene mostrata una temperatura e a quale sensore corrisponde (ad es. quello dell’accumulo di acqua calda, del serbatoio inerziale o della mandata).
+
+In **Intervallo temperature**, **Temperatura minima** e **Temperature massima** definiscono la scala della barra della temperatura nella pagina Carica e i valori selezionabili per i limiti di temperatura.
+Questo intervallo non avvia di per sé il riscaldamento.
+Se sotto una certa temperatura il riscaldatore deve poter usare anche energia dalla rete, imposta **Temp. minima** nella finestra di dialogo delle impostazioni del riscaldatore nella pagina Carica (vedi [Limiti](/it/features/limits#heating-devices)).
+Questa impostazione vale in modalità **Intelligente** e richiede una lettura della temperatura.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Intervallo di visualizzazione della barra della temperatura nelle impostazioni del riscaldatore"
+/>
+
+### Sensore di temperatura dedicato \{#dedicated-temperature-sensor\}
+
+Se il dispositivo di riscaldamento non comunica una temperatura (ad es. con **SG Ready tramite relè** o **Resistenza a stadi**), oppure se preferisci usare un altro sensore del serbatoio anziché il valore rilevato dal sensore integrato, aggiungi un **Dedicated temperature sensor** nella finestra di dialogo del riscaldatore.
+Questa temperatura viene usata anche per **Temp. minima** e **Limite temp.**, quindi scegli il sensore che vuoi usare come riferimento per il controllo.
+Scegli uno dei [sensori di temperatura supportati](#temperature-sensors) oppure seleziona **Dispositivo definito dall'utente** per leggere la temperatura da una qualsiasi sorgente HTTP, MQTT o Modbus (vedi [Sensore di temperatura definito dall’utente](/it/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Riscaldatore con contatore di energia e sensore di temperatura dedicati"
+/>
+
+## Resistenze elettriche \{#electric-water-heaters\}
+
+A seconda di come viene controllata la resistenza elettrica, puoi integrarla in tre modi:
+
+- **Resistenze a potenza modulabile**: se la resistenza può regolare la potenza in modo continuo (ad es. my-PV, Askoma, E.G.O.), cerca il tuo modello tra i [dispositivi di riscaldamento supportati](#supported) qui sotto.
+  evcc comunica continuamente alla resistenza il valore della potenza disponibile in surplus, come avviene per la ricarica di un veicolo.
+  Se è disponibile una lettura della temperatura, puoi impostare **Limite temp.** nella pagina Carica, ma non si tratta di un limite di sicurezza.
+- **Resistenze on/off**: se la resistenza a stadio singolo non ha una propria interfaccia di controllo, puoi accenderla e spegnerla tramite una [presa commutabile](/it/smartswitches).
+- **Resistenze a stadi**: se la resistenza trifase ha da uno a tre elementi di uguale potenza, collegati a stella con neutro e commutati singolarmente da relè, usa il modello [Resistenza a stadi](/it/heating/staged-heating-rod) in **Integrazioni generiche**.
+  Il modello riunisce fino a tre interruttori nella stessa finestra di dialogo, in cui puoi assegnare un relè a ogni stadio e inserire la potenza per stadio (almeno 500 W).
+  Consulta la pagina del dispositivo per i requisiti relativi al contatore e alla corrente.
+
+:::danger
+La resistenza elettrica deve sempre avere un proprio termostato hardware che impedisca in modo affidabile il surriscaldamento anche se evcc si arresta, non funziona correttamente o è configurato male.
+:::

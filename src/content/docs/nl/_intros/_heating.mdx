@@ -1,20 +1,20 @@
 ---
-translatedFrom: "c5037279199b"
+translatedFrom: "65ccc10df3ca"
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../../en/devices/heating/sgready.svg?url";
 
 :::caution[In ontwikkeling]
 Ondersteuning voor warmteopwekking bevindt zich nog in de testfase.<br />
-Voor de hier vermelde apparaten is in de toekomst een [sponsortoken](/nl/sponsorship) nodig.
+Voor sommige apparaten is al [sponsoring](/nl/sponsorship) vereist, en in de toekomst kan dat ook voor andere apparaten gelden.
 :::
 
-evcc ondersteunt verschillende soorten verwarmingstoestellen.
-Eenvoudige apparaten zoals elektrische kachels of ventilatoren kunnen via [schakelbare stopcontacten](/nl/smartswitches) aan- en uitgezet worden.
-Op deze pagina leest u hoe u **warmtepompen** en **elektrische boilers** rechtstreeks aanstuurt.
+Warmtepompen en elektrische verwarmingsstaven gebruiken zonneoverschot en goedkope netstroom om ruimtes te verwarmen en warm water te maken.
+Eenvoudige apparaten zonder verwarmingsfuncties die alleen aan of uit kunnen, schakelt u via [schakelbare stopcontacten](/nl/smartswitches).
 
-Richt uw warmtepomp of elektrische verwarming in via de webinterface onder **Configuratie → Laadpunten & verwarmers**.
-Alle hier vermelde apparaten zijn daar te selecteren.
+Stel een verwarmer in via de webinterface onder **Configuratie → Laadpunten & verwarmers** via **Laadpunt of verwarmer toevoegen → Verwarmer toevoegen**.
 
 :::tip[Koopgids]
 Op zoek naar een warmtepomp?
@@ -23,31 +23,33 @@ De [koopgids](/nl/buyers-guide#heatpumps) legt uit waar u op moet letten.
 
 ## Warmtepompen \{#heat-pumps\}
 
-Veel warmtepompen ondersteunen de SG Ready-standaard, waarmee hun werking aan de lokale energiesituatie kan worden aangepast.
-Er kunnen tot vier vooraf gedefinieerde scenario’s worden geactiveerd.
-Naast **normale werking** kunnen ook **verhoogde werking (boost)** en **verminderde werking (dim)** worden aangevraagd.
+Uw warmtepomp blijft zelf de ruimtetemperatuur en de temperatuur van het warme water regelen.
+evcc geeft alleen aan wanneer extra verbruik zinvol is; de warmtepomp bepaalt op basis van de minimale draaitijden, blokkeringstijden en temperatuurlimieten of en wanneer hij daarop reageert.
 
-In de modus **Slim** kan evcc de warmtepomp op **Boost** zetten als er [zonneoverschot beschikbaar is](/nl/features/solar-charging) of als de [netstroom bijzonder goedkoop](/nl/features/dynamic-prices) of [ecologisch](/nl/features/co2) is.
-Bij **dim** wordt het opgenomen vermogen verlaagd, wat nuttig is bij netcongestie of in het kader van § 14a EnWG.
+Afhankelijk van wat uw warmtepomp ondersteunt, stuurt evcc hem op een van twee manieren aan:
 
-Staat de verwarmer op **Normaal**, dan blijft de warmtepomp in **normale werking**.
+- **SG Ready**: als uw warmtepomp SG Ready ondersteunt, ontvangt hij een van drie signalen: **Normaal** (volg het eigen schema), **Boost** (verbruik nu meer energie, bijv. om eerder warm water te maken) of **Dim** (verlaag het verbruik bij netbeperkingen, bijv. op grond van § 14a EnWG; zie [Externe limiet](/nl/external-limit)).
+- **Overschotvermogen**: als uw warmtepomp zijn vermogen kan aanpassen, krijgt hij continu door hoeveel overschotvermogen beschikbaar is en past hij zijn werking aan veranderingen in huis aan.
+  Daardoor start en stopt de warmtepomp minder vaak en benut hij uw zonneoverschot beter.
+
+Sommige modellen ondersteunen beide, bijv. het doorgeven van het overschotvermogen naast het beperken van het verbruik op grond van § 14a EnWG.
+
+Kies op de Laden-pagina tussen **Normaal**, **Slim** en **Boost** (zie [Modi](/nl/features/modes#heat-pump)).
+In de modus **Slim** krijgt uw warmtepomp een boostsignaal of een vermogensdoel zodra er [zonneoverschot](/nl/features/solar-charging), [goedkope energie](/nl/features/dynamic-prices) of [ecologische energie](/nl/features/co2) beschikbaar is.
+Als uw warmtepomp de werkelijke status van de compressor doorgeeft, ziet u **Boost aangevraagd…** totdat de warmtepomp reageert en daarna **Boost actief**.
+Bij SG Ready-relais en de meeste andere integraties betekent **Boost actief** alleen dat het boostsignaal actief is; uw warmtepomp bepaalt nog steeds zelf wanneer hij start.
 
 ### Directe communicatie \{#direct-communication\}
 
-Veel moderne warmtepompen hebben een API waarmee de bedrijfsmodus kan worden ingesteld en de apparaatstatus kan worden uitgelezen (opgenomen vermogen, temperaturen …).
-Heeft uw warmtepomp een interface die we nog niet ondersteunen, open dan graag een [GitHub-issue](https://github.com/evcc-io/evcc/issues).
+Heeft uw warmtepomp een netwerkinterface (Modbus, HTTP, EEBUS of een API van de fabrikant), dan kunt u hem rechtstreeks verbinden.
+Veel modellen geven ook het opgenomen vermogen en de temperaturen door.
+Selecteer uw model onder **Configuratie → Laadpunten & verwarmers → Laadpunt of verwarmer toevoegen → Verwarmer toevoegen** (zie [Ondersteunde verwarmingstoestellen](#supported)).
 
-### Via relaiscontacten \{#relay-contacts\}
+### SG Ready via relais \{#relay-contacts\}
 
-Oudere warmtepompen hebben vaak SG Ready-relaiscontacten waarmee de gewenste bedrijfsmodus aan de warmtepomp kan worden doorgegeven.
-Hiervoor worden stuurbare relais gebruikt, bijv. een Shelly 1.
-
-De relais worden aangesloten op de SG Ready-contacten van de warmtepomp.
-De precieze bedrading, de benodigde logica en de configuratie hangen af van het apparaat en moeten met de installateur worden besproken.
-Is er zonneoverschot of goedkope energie, dan schakelt evcc de relais en krijgt de warmtepomp het signaal om naar de gewenste bedrijfsmodus te gaan.
-Uiteindelijk beslist het apparaat zelf, op basis van zijn huidige toestand en configuratie, of en in hoeverre het dat verzoek opvolgt.
-
-Het volgende diagram toont de opstelling met één relais voor de boostmodus:
+Heeft uw warmtepomp SG Ready-ingangen maar geen netwerkinterface, dan kunt u die schakelen met relais met potentiaalvrije contacten, bijv. een Shelly 1.
+De relais worden aangesloten op de SG Ready-aansluitklemmen van de warmtepomp.
+De precieze bedrading, contactlogica en instellingen van de warmtepomp verschillen per model en moeten met uw installateur worden afgestemd.
 
 <img
   src={sgready}
@@ -55,6 +57,87 @@ Het volgende diagram toont de opstelling met één relais voor de boostmodus:
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-Wilt u het opgenomen vermogen en het energieverbruik van de warmtepomp nauwkeurig meten, dan kunt u optioneel een meter in de voedingsleiding van het apparaat plaatsen.
-Dit is in vrijwel alle gevallen aan te raden, omdat de intern gerapporteerde waarden bij veel modellen schattingen zijn of niet alle componenten omvatten.
-Het diagram toont een Shelly 3EM, maar elke [meter](/nl/meters) is bruikbaar.
+Stel de relais als volgt in:
+
+<Steps>
+
+1. Open **Configuratie → Laadpunten & verwarmers**, klik op **Voeg laadpunt of verwarmer toe** en kies **Verwarmer toevoegen**.
+2. Vul een **Titel** in en klik op **Verwarmingstoestel toevoegen**.
+3. Selecteer **SG Ready via relais** onder **Algemene integraties**.
+4. Klik onder **Boostrelais** op **Schakelbaar stopcontact toevoegen** en voeg het relais toe dat op het boostcontact is aangesloten (bijv. een Shelly 1).
+5. Voeg desgewenst een **Dimrelais** toe als uw warmtepomp een tweede contact heeft om het verbruik te beperken (§ 14a EnWG) en klik vervolgens op **Valideren & opslaan**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready via relais met een Shelly-relais voor het boostcontact"
+/>
+
+Voeg in het venster van de verwarmer een **Specifieke energiemeter** toe om het opgenomen vermogen en het energieverbruik nauwkeurig te meten (bijv. een Shelly 3EM of een andere [meter](/nl/meters)).
+Dit is aan te raden bij aansturing via relais en bij veel rechtstreeks verbonden warmtepompen die hun meetwaarden schatten of de bijverwarming niet meerekenen.
+
+## Instellingen van de verwarmer \{#settings\}
+
+Open een ingestelde verwarmer onder **Configuratie → Laadpunten & verwarmers** om in te stellen hoe deze op overschot reageert en hoe temperaturen worden weergegeven.
+
+### Veelvuldig schakelen voorkomen \{#delays\}
+
+evcc geeft doorgaans alleen adviezen over de gewenste bedrijfsmodus en laat het aan de interne regeling van de warmtepomp over om te bepalen hoe vaak die start en om de compressor te beschermen.
+Omdat het zonneoverschot schommelt door voorbijtrekkende wolken en het gebruik van huishoudelijke apparaten, kunt u de vertragingen onder **Gedrag bij overschot zonne-energie** aanpassen om minder vaak te wisselen tussen **Normaal** en **Boost**.
+De standaardwaarden zijn 1 en 3 minuten:
+
+- **Inschakelvertraging** bepaalt hoelang er voldoende overschot moet zijn voordat **Boost** wordt aanbevolen, zodat een korte zonnige periode geen boostaanvraag oplevert.
+- **Uitschakelvertraging** houdt de **Boost**-aanbeveling actief als het overschot daalt, zodat een korte dip de aanbeveling niet meteen beëindigt (15 tot 30 minuten is gebruikelijk).
+
+Hebt u meerdere laadpunten of verwarmers, dan bepaalt **Prioriteit** welk laadpunt of welke verwarmer als eerste het zonneoverschot krijgt.
+
+Als u wilt toestaan dat de verwarmer bij gebruik van zonne-energie een beetje netstroom afneemt, stel dan de schuifregelaar **Aandeel zonne-energie** in bij de instellingen van de verwarmer op de Laden-pagina (zie [Laden met zonneoverschot](/nl/features/solar-charging)).
+Voor bijzondere gevallen kunt u onder **Toon geavanceerde instellingen** expliciete drempelwaarden instellen bij **Netstroom inschakelen** en **Schakel netspanning uit**.
+Daarmee schakelt u de schuifregelaar **Aandeel zonne-energie** uit.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="In- en uitschakelvertraging onder Gedrag bij overschot zonne-energie"
+/>
+
+### Temperatuurweergave en bereik \{#temperature-display\}
+
+Of de Laden-pagina een temperatuur weergeeft en van welke sensor die afkomstig is (bijv. van het warmwatervat, het buffervat of de aanvoer), hangt af van uw toestel.
+
+Onder **Tempartuurbereik** bepalen **Minimumtemperatuur** en **Maximumtemperatuur** de schaal van de temperatuurbalk op de Laden-pagina en welke waarden u als temperatuurlimiet kunt kiezen.
+Dit bereik schakelt de verwarming niet zelf in.
+Moet de verwarmer onder een bepaalde temperatuur ook netstroom gebruiken, stel dan **Min. temperatuur** in het instellingenvenster van de verwarmer op de Laden-pagina in (zie [Limieten](/nl/features/limits#heating-devices)).
+Dit geldt in de modus **Slim** en vereist een gemeten temperatuur.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Weergavebereik van de temperatuurbalk in de instellingen van de verwarmer"
+/>
+
+### Aparte temperatuursensor \{#dedicated-temperature-sensor\}
+
+Als uw verwarmingstoestel geen temperatuur doorgeeft (zoals bij **SG Ready via relais** of **Verwarmingsstaaf met stappen**), of als u liever een andere sensor in het vat gebruikt dan de ingebouwde, voeg dan in het venster van de verwarmer een **Dedicated temperature sensor** toe.
+Deze temperatuur wordt ook gebruikt voor **Min. temperatuur** en **Temperatuur limiet**, dus kies de sensor waarop u wilt regelen.
+Kies een van de [ondersteunde temperatuursensoren](#temperature-sensors) of selecteer **Gebruiker-gedefiniëerd apparaat** om de temperatuur uit een willekeurige HTTP-, MQTT- of Modbus-bron uit te lezen (zie [Gebruikersgedefinieerde temperatuursensor](/nl/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Verwarmer met een aparte energiemeter en temperatuursensor"
+/>
+
+## Elektrische verwarmingsstaven \{#electric-water-heaters\}
+
+Afhankelijk van de aansturing van uw verwarmingsstaaf kunt u deze op drie manieren integreren:
+
+- **Traploos regelbare verwarmingsstaven**: als het vermogen van uw verwarmingsstaaf traploos regelbaar is (bijv. my-PV, Askoma, E.G.O.), zoek dan uw model hieronder bij de [ondersteunde verwarmingstoestellen](#supported).
+  evcc geeft het beschikbare overschotvermogen continu door aan de verwarmingsstaaf, net als bij het laden van een voertuig.
+  Als er een gemeten temperatuur beschikbaar is, kunt u op de Laden-pagina **Temperatuur limiet** instellen, maar die dient niet als veiligheidsbegrenzing.
+- **Schakelbare verwarmingsstaven**: als uw verwarmingsstaaf één vermogensstap en geen eigen stuurinterface heeft, kunt u deze via een [schakelbaar stopcontact](/nl/smartswitches) aan- en uitzetten.
+- **Verwarmingsstaven met stappen**: als uw driefasige verwarmingsstaaf één tot drie elementen met hetzelfde vermogen heeft die in ster met een nulleider zijn aangesloten en afzonderlijk via relais worden geschakeld, gebruik dan het sjabloon [Verwarmingsstaaf met stappen](/nl/heating/staged-heating-rod) onder **Algemene integraties**.
+  Het sjabloon combineert maximaal drie schakelaars in hetzelfde venster, waarin u per stap één relais toewijst en het vermogen per stap invoert (minstens 500 W).
+  Zie de pagina van het toestel voor de vereisten voor de meter en de stroomsterkte.
+
+:::danger
+Uw elektrische verwarmingsstaaf moet altijd een eigen hardwarethermostaat hebben die oververhitting betrouwbaar voorkomt als evcc uitvalt, niet goed werkt of verkeerd is ingesteld.
+:::

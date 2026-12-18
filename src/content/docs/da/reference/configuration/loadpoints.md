@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Sæt ladepunkter op i evcc.yaml ved at koble oplader, måler og køretøj sammen, vælge standardtilstanden og finjustere køretøjsforespørgsler, tærskler og faser."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 `loadpoints` er listen over dine ladepunkter. Hvert ladepunkt samler en oplader, køretøjer og om nødvendigt en måler med yderligere valgfrie parametre. En minimal konfiguration kræver en oplader.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 Her svarer værdien `charge` til værdien af `name`-parameteren i [definitionen af måleren](/da/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Reference til en post i `tempsensors`, kun til varmeenheder.
+Tilføjer en temperaturmåling eller erstatter den temperatur, som varmelegemet rapporterer (se [Understøttede temperatursensorer](/da/heating#temperature-sensors)).
+
+**Eksempel**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Sæt `tempSensor` til værdien af `name` for en sensor, der er defineret under `tempsensors:` (se [Brugerdefineret temperatursensor](/da/user-defined-devices#tempsensor)).
 
 ---
 

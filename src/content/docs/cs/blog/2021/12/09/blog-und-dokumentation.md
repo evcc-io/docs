@@ -3,10 +3,10 @@ date: 2021-12-09
 title: "Nová dokumentace a blog"
 description: "Příspěvek z prosince 2021 představuje novou dokumentaci na docs.evcc.io a tento blog a přináší pár čísel o tom, jak projekt od roku 2020 vyrostl."
 authors: [derandereandi]
-tags: [allgemein]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "77fd375b0d92"
+translatedFrom: "75c915e1b5e9"
 ---
 
 evcc má nyní dokumentaci a tento blog a dnes bychom vám je rádi trochu blíže představili.

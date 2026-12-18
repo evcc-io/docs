@@ -3,10 +3,10 @@ date: 2021-12-09
 title: "Neue Dokumentation und Blog"
 description: "Ankündigung vom Dezember 2021: evcc bekommt eine neue Dokumentation auf docs.evcc.io und dieses Blog, mit Zahlen zum Wachstum des Projekts seit 2020."
 authors: [derandereandi]
-tags: [allgemein]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "77fd375b0d92"
+translatedFrom: "75c915e1b5e9"
 ---
 
 evcc hat nun eine Dokumentation und dieses Blog, und wir möchten dir beides heute etwas näher vorstellen.

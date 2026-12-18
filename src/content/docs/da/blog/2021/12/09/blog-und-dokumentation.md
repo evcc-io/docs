@@ -3,10 +3,10 @@ date: 2021-12-09
 title: "Ny dokumentation og blog"
 description: "I december 2021 fik evcc en ny dokumentationsside på docs.evcc.io og denne blog, og indlægget viser med et par tal, hvordan projektet er vokset siden 2020."
 authors: [derandereandi]
-tags: [allgemein]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "77fd375b0d92"
+translatedFrom: "75c915e1b5e9"
 ---
 
 evcc har nu fået dokumentation og denne blog, og i dag vil vi gerne præsentere dem begge lidt nærmere.

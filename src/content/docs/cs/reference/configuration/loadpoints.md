@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Nastavte v evcc.yaml nabíjecí body, propojte nabíječku, měřič a vozidlo, zvolte výchozí režim a dolaďte dotazování vozidla, prahové hodnoty a fáze."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 Seznam `loadpoints` obsahuje nabíjecí body. Každý z nich spojuje nabíječku, vozidla a v případě potřeby i měřič s dalšími volitelnými parametry. Minimální konfigurace vyžaduje nabíječku.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 Hodnota `charge` odpovídá hodnotě parametru `name` v [definici měřiče](/cs/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Odkaz na položku v `tempsensors`, pouze pro topení.
+Přidává údaj o teplotě nebo nahrazuje údaj, který poskytuje zařízení pro vytápění (viz [Podporovaná teplotní čidla](/cs/heating#temperature-sensors)).
+
+**Příklad**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Jako hodnotu `tempSensor` zadejte `name` čidla definovaného v sekci `tempsensors:` (viz [Uživatelem definované teplotní čidlo](/cs/user-defined-devices#tempsensor)).
 
 ---
 

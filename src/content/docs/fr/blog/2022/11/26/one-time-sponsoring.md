@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Parrainage et déménagements"
 description: "En novembre 2022, nous avons lancé le parrainage ponctuel et les jetons de contributeur, expliqué notre financement et déplacé le parrainage GitHub et l’image Docker."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Dix-sept nouvelles versions sont sorties depuis notre dernière mise à jour sur ce blog.

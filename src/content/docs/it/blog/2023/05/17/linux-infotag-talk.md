@@ -3,10 +3,10 @@ date: 2023-05-17
 title: "evcc al 19° Linux Infotag"
 description: "A maggio 2023 abbiamo condiviso la registrazione video e le slide del nostro intervento su evcc al 19° Linux Infotag, organizzato dal Linux User Group Augsburg."
 authors: [naltatis]
-tags: [talk]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "07c6b972af45"
+translatedFrom: "d90fb760a8bd"
 ---
 
 [![Banner del 19° Linux Infotag](../../../../../en/blog/2023/05/17/lit-banner.webp)](https://www.luga.de/static/LIT-2023/)

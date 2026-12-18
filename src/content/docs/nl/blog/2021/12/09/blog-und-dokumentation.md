@@ -3,10 +3,10 @@ date: 2021-12-09
 title: "Nieuwe documentatie en blog"
 description: "In december 2021 kreeg evcc een nieuwe documentatiesite op docs.evcc.io en deze blog, met een paar cijfers over hoe het project sinds 2020 is gegroeid."
 authors: [derandereandi]
-tags: [allgemein]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "77fd375b0d92"
+translatedFrom: "75c915e1b5e9"
 ---
 
 evcc heeft nu documentatie en deze blog, en die willen we u vandaag wat nader voorstellen.

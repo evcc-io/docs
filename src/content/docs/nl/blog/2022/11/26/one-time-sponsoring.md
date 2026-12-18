@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Sponsoring en verhuizingen"
 description: "In november 2022 introduceerden we eenmalige sponsoring en contributor-tokens, legden we uit hoe evcc gefinancierd wordt en verhuisden GitHub-sponsoring en Docker-image."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Sinds onze laatste update hier op de blog zijn er alweer zeventien releases verschenen.

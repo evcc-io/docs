@@ -3,14 +3,14 @@ title: Zařízení definovaná uživatelem
 description: "Připojte nabíječku, měřič, vozidlo nebo topení, pro které neexistuje vestavěná šablona, a jejich hodnoty i ovládání si definujte sami přes HTTP, MQTT nebo Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Při vytváření nabíječky, topení, měřiče sítě, domácí baterie, fotovoltaické elektrárny, dalšího spotřebiče, vozidla, tarifu, zařízení pro omezení výkonu nebo služby oznámení můžete v seznamu typů zařízení zvolit možnost **Zařízení nastavené uživatelem** a popsat vlastní logiku na základě [systému pluginů](/cs/reference/plugins).
+Pokud pro vaše zařízení není k dispozici vestavěná šablona, zvolte v seznamu typů zařízení možnost „Zařízení nastavené uživatelem“ a popište vlastní logiku pomocí [systému pluginů](/cs/reference/plugins).
 
-Můžete tak připojit zařízení, která vestavěné šablony nepokrývají, např. číst aktuální výkon z HTTP endpointu nebo zapisovat cílový proud přes Modbus.
+Můžete tak integrovat nepodporované nabíječky, topení, teplotní čidla, měřiče, vozidla, tarify, zařízení pro omezení výkonu nebo služby pro zasílání oznámení, například čtením aktuálního výkonu z HTTP endpointu nebo zápisem cílového proudu přes Modbus.
 
 ## Jak definovat zařízení
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Všechny ostatní příklady na této stránce používají plochý blok atributů, který zadáváte v uživatelském rozhraní.
+Pokud není uvedeno jinak, příklady na této stránce používají plochý blok atributů, který zadáváte v uživatelském rozhraní.
 
 Seznam dostupných zdrojů pluginů (`http`, `mqtt`, `modbus`, …) a pomocných funkcí (`calc`, `map`, `watchdog`, …) najdete v [referenci pluginů](/cs/reference/plugins).
+
+### Vnořená zařízení \{#nested-devices\}
+
+Některé šablony kombinují další zařízení, např. **SG Ready přes relé**, **Vícestupňová topná tyč** nebo **Sloučený tarif**.
+V uživatelském rozhraní otevře každé pole pro dílčí zařízení vlastní dialogové okno s nabídkou kompatibilních šablon nebo zařízení nastaveného uživatelem (např. přepínatelných zásuvek pro relé).
+
+Pokud konfiguraci zapisujete přímo v YAML, vložte konfiguraci dílčího zařízení přímo pod příslušný klíč:
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Atributy a funkce
 
@@ -333,7 +348,7 @@ Podrobnosti o celém nastavení najdete v sekci [Chytré spínače](/cs/smarts
 | `enable`       | `bool`  | ano     | Zapne/vypne zásuvku                                                                                                                                         |
 | `standbypower` | `float` | ne      | Prahový výkon ve W. Nad ním se zařízení považuje za nabíjející, pod ním za zařízení v pohotovostním režimu. Záporná hodnota znamená pevný výkon bez měření. |
 
-### Tepelná čerpadla \{#charger-heating\}
+### Zařízení pro vytápění \{#charger-heating\}
 
 Tepelná čerpadla a podobná zařízení pro vytápění používají vlastní typy nabíječek, každý s vlastními atributy.
 Celé nastavení je popsáno v sekci [Tepelná čerpadla, elektrické ohřívače](/cs/heating).
@@ -346,51 +361,109 @@ Celé nastavení je popsáno v sekci [Tepelná čerpadla, elektrické ohříva�
 Pro invertorová tepelná čerpadla, která přijímají plynulou požadovanou hodnotu výkonu přes Modbus, HTTP nebo jiné rozhraní.
 Cílový topný výkon se zapisuje přímo přes `setmaxpower`.
 
-| Atribut       | Typ     | Povinné | Popis                                |
-| ------------- | ------- | ------- | ------------------------------------ |
-| `power`       | `float` | ne      | Aktuální výkon ve W                  |
-| `energy`      | `float` | ne      | Stav měřiče v kWh                    |
-| `temp`        | `float` | ne      | Aktuální teplota v °C                |
-| `limittemp`   | `int`   | ne      | Interní teplotní limit zařízení v °C |
-| `setmaxpower` | `int`   | ano     | Nastaví maximální topný výkon ve W   |
-| `getmaxpower` | `float` | ne      | Aktuální maximální topný výkon ve W  |
+| Atribut       | Typ     | Povinné | Popis                                                                                                                           |
+| ------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | ne      | Aktuální výkon ve W                                                                                                             |
+| `energy`      | `float` | ne      | Stav měřiče v kWh                                                                                                               |
+| `temp`        | `float` | ne      | Aktuální teplota v °C                                                                                                           |
+| `limittemp`   | `int`   | ne      | Interní teplotní limit zařízení v °C                                                                                            |
+| `setmaxpower` | `int`   | ano     | Nastaví maximální topný výkon ve W                                                                                              |
+| `getmaxpower` | `int`   | ne      | Aktuální maximální topný výkon ve W                                                                                             |
+| `dim`         | `bool`  | ne      | Signalizuje požadavek na omezení odběru (musí být nakonfigurován společně s `dimmed`)                                           |
+| `dimmed`      | `bool`  | ne      | Čte stav omezení odběru (musí být nakonfigurován společně s `dim`)                                                              |
+| `dimpower`    | `float` | ne      | Předpokládaný maximální příkon při omezení odběru ve W (deklarativní údaj). Záporné hodnoty vyjímají zařízení z omezení odběru. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Pro tepelná čerpadla, která poskytují standardní rozhraní SG-Ready jako jedinou hodnotu režimu.
+Pro tepelná čerpadla, která poskytují standardní rozhraní SG Ready jako jedinou hodnotu režimu.
 Podporovány jsou tři režimy: `1` snížený, `2` normální, `3` boost.
 
-| Atribut       | Typ     | Povinné | Popis                                                     |
-| ------------- | ------- | ------- | --------------------------------------------------------- |
-| `power`       | `float` | ne      | Aktuální výkon ve W                                       |
-| `energy`      | `float` | ne      | Stav měřiče v kWh                                         |
-| `temp`        | `float` | ne      | Aktuální teplota v °C                                     |
-| `limittemp`   | `int`   | ne      | Interní teplotní limit zařízení v °C                      |
-| `setmode`     | `int`   | ano     | Změnit režim SG-Ready (1: snížený, 2: normální, 3: boost) |
-| `getmode`     | `int`   | ne      | Aktuální režim SG-Ready (1, 2, 3)                         |
-| `setmaxpower` | `int`   | ne      | Nastaví maximální topný výkon ve W                        |
+| Atribut       | Typ     | Povinné | Popis                                                                                                                                                  |
+| ------------- | ------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `power`       | `float` | ne      | Aktuální výkon ve W                                                                                                                                    |
+| `energy`      | `float` | ne      | Stav měřiče v kWh                                                                                                                                      |
+| `temp`        | `float` | ne      | Aktuální teplota v °C                                                                                                                                  |
+| `limittemp`   | `int`   | ne      | Interní teplotní limit zařízení v °C                                                                                                                   |
+| `setmode`     | `int`   | ano     | Změní režim SG Ready (1: snížený, 2: Normální, 3: Boost)                                                                                               |
+| `getmode`     | `int`   | ne      | Aktuální režim SG Ready (1, 2, 3)                                                                                                                      |
+| `setmaxpower` | `int`   | ne      | Nastaví maximální topný výkon ve W                                                                                                                     |
+| `dimpower`    | `float` | ne      | Předpokládaný maximální příkon při omezení odběru ve W (rozhraní SG Ready tento limit nevynucuje). Záporné hodnoty vyjímají zařízení z omezení odběru. |
 
   </TabItem>
-  <TabItem label="SG-Ready přes relé">
+  <TabItem label="SG Ready přes relé">
 
 **`type: sgready-relay`**
 
-Pro tepelná čerpadla, jejichž vstup SG-Ready je zapojen jako dva bezpotenciálové reléové kontakty (boost + dim).
-Každý kontakt ovládá samostatná dílčí nabíječka, na kterou se odkazuje podle typu, nikoli přes pluginy.
+Pro tepelná čerpadla, jejichž vstup SG Ready je zapojen přes bezpotenciálové reléové kontakty (pro Boost a volitelně pro omezení odběru).
+Každý kontakt se konfiguruje přímo jako [vnořené zařízení](#nested-devices).
+V uživatelském rozhraní použijte přímo šablonu **SG Ready přes relé** místo zápisu v YAML.
 
-| Atribut     | Typ             | Povinné | Popis                                |
-| ----------- | --------------- | ------- | ------------------------------------ |
-| `power`     | `float`         | ne      | Aktuální výkon ve W                  |
-| `energy`    | `float`         | ne      | Stav měřiče v kWh                    |
-| `temp`      | `float`         | ne      | Aktuální teplota v °C                |
-| `limittemp` | `int`           | ne      | Interní teplotní limit zařízení v °C |
-| `boost`     | `charger-typed` | ano     | Relé pro kontakt SG-Ready boost      |
-| `dim`       | `charger-typed` | ne      | Relé pro kontakt SG-Ready dim        |
+| Atribut     | Typ             | Povinné | Popis                                                                                                                                                  |
+| ----------- | --------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `power`     | `float`         | ne      | Aktuální výkon ve W                                                                                                                                    |
+| `energy`    | `float`         | ne      | Stav měřiče v kWh                                                                                                                                      |
+| `temp`      | `float`         | ne      | Aktuální teplota v °C                                                                                                                                  |
+| `limittemp` | `int`           | ne      | Interní teplotní limit zařízení v °C                                                                                                                   |
+| `boost`     | `charger-typed` | ano     | Relé pro kontakt Boost rozhraní SG Ready                                                                                                               |
+| `dim`       | `charger-typed` | ne      | Relé pro kontakt omezení odběru rozhraní SG Ready                                                                                                      |
+| `dimpower`  | `float`         | ne      | Předpokládaný maximální příkon při omezení odběru ve W (rozhraní SG Ready tento limit nevynucuje). Záporné hodnoty vyjímají zařízení z omezení odběru. |
 
   </TabItem>
+  <TabItem label="Vícestupňová topná tyč">
+
+**`type: staged-heater`**
+
+Pro třífázové topné tyče s jedním až třemi topnými články o stejném výkonu, zapojenými do hvězdy s nulovým vodičem a spínanými jednotlivě pomocí relé.
+Každý stupeň se konfiguruje přímo jako [vnořené zařízení](#nested-devices) (`stage3` vyžaduje `stage2`).
+V uživatelském rozhraní použijte přímo šablonu **Vícestupňová topná tyč**.
+
+| Atribut     | Typ             | Povinné | Popis                                                 |
+| ----------- | --------------- | ------- | ----------------------------------------------------- |
+| `stage1`    | `charger-typed` | ano     | Relé pro stupeň 1 (L1)                                |
+| `steppower` | `float`         | ano     | Jmenovitý výkon jednoho stupně ve W (nejméně `500` W) |
+| `stage2`    | `charger-typed` | ne      | Relé pro stupeň 2 (L2)                                |
+| `stage3`    | `charger-typed` | ne      | Relé pro stupeň 3 (L3, vyžaduje `stage2`)             |
+
+  </TabItem>
+</Tabs>
+
+## Teplotní čidlo \{#tempsensor\}
+
+Teplotní čidlo definované uživatelem poskytuje údaj o teplotě pro topení, ať už jako doplnění chybějícího údaje, nebo jako náhradu vlastního měření zařízení pro vytápění.
+V uživatelském rozhraní otevřete topení v části **Konfigurace → Místo pro nabíjení a topení**, v části **Dedicated temperature sensor** klikněte na **Add temperature sensor** a zvolte **Zařízení nastavené uživatelem**.
+Viz také [Podporovaná teplotní čidla](/cs/heating#temperature-sensors).
+
+### Atributy pro čtení
+
+| Atribut | Typ     | Povinné | Popis                 |
+| ------- | ------- | ------- | --------------------- |
+| `temp`  | `float` | ano     | Aktuální teplota v °C |
+
+### Příklady
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Vozidlo \{#vehicle\}

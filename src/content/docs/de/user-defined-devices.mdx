@@ -3,14 +3,14 @@ title: Benutzerdefinierte Geräte
 description: "Zeigt, wie du Wallboxen, Zähler, Fahrzeuge oder Heizungen ohne eingebaute Vorlage einbindest und Messwerte und Steuerung selbst per HTTP, MQTT oder Modbus definierst."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Beim Anlegen einer Wallbox, eines Heizgeräts, eines Netzzählers, einer Hausbatterie, einer PV-Anlage, eines weiteren Verbrauchers, eines Fahrzeugs, eines Tarifs, eines Einspeisebegrenzers oder eines Benachrichtigungsdienstes kannst du in der Geräteliste den Eintrag **Benutzerdefiniertes Gerät** wählen und eine eigene Logik auf Basis des [Plugin-Systems](/de/reference/plugins) beschreiben.
+Wenn es für dein Gerät keine eingebaute Vorlage gibt, wähle in der Liste der Gerätetypen die benutzerdefinierte Option und beschreibe deine eigene Logik auf Basis des [Plugin-Systems](/de/reference/plugins).
 
-So lassen sich auch Geräte einbinden, für die es keine eingebaute Vorlage gibt, z. B. indem du die aktuelle Leistung über einen HTTP-Endpunkt liest oder einen Zielstrom per Modbus schreibst.
+So kannst du Wallboxen, Heizgeräte, Temperatursensoren, Zähler, Fahrzeuge, Tarife, Geräte zur Abregelung oder Benachrichtigungsdienste einbinden, für die es keine Vorlage gibt, z. B. indem du die aktuelle Leistung über einen HTTP-Endpunkt ausliest oder einen Sollstrom per Modbus schreibst.
 
 ## Ein Gerät definieren
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Alle weiteren Beispiele auf dieser Seite verwenden die flache Attributblock-Form, wie du sie in der Oberfläche eingibst.
+Sofern nicht anders angegeben, zeigen die Beispiele auf dieser Seite die Attribute als flachen Block, wie du ihn in der Oberfläche eingibst.
 
 Die Liste der verfügbaren Plugin-Quellen (`http`, `mqtt`, `modbus`, …) und Hilfsfunktionen (`calc`, `map`, `watchdog`, …) steht in der [Plugin-Referenz](/de/reference/plugins).
+
+### Verschachtelte Geräte \{#nested-devices\}
+
+Einige Vorlagen kombinieren mehrere Geräte, z. B. **SG Ready über Relais**, **Mehrstufiger Heizstab** oder **Kombinierter Tarif**.
+In der Oberfläche öffnet jedes Feld für ein untergeordnetes Gerät einen eigenen Dialog, in dem du eine passende Vorlage oder ein benutzerdefiniertes Gerät wählen kannst (z. B. schaltbare Steckdosen für Relais).
+
+Wenn du YAML direkt schreibst, füge die Konfiguration des untergeordneten Geräts direkt unter dem zugehörigen Parameter ein:
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Attribute und Features
 
@@ -333,7 +348,7 @@ Die vollständige Einrichtung ist unter [Schaltbare Steckdosen](/de/smartswitche
 | `enable`       | `bool`  | ja           | Steckdose ein-/ausschalten                                                                      |
 | `standbypower` | `float` | nein         | Schwellwert in W. Darüber: Laden, darunter: Standby. Negativ: statisch (keine Leistungsmessung) |
 
-### Wärmepumpen \{#charger-heating\}
+### Heizgeräte \{#charger-heating\}
 
 Für Wärmepumpen und vergleichbare Heizgeräte gibt es eigene Wallbox-Typen mit jeweils eigenen Attributen.
 Die vollständige Einrichtung ist unter [Wärmepumpen, Heizstäbe](/de/heating) beschrieben.
@@ -346,51 +361,109 @@ Die vollständige Einrichtung ist unter [Wärmepumpen, Heizstäbe](/de/heating) 
 Für wechselrichtergesteuerte Wärmepumpen, die einen kontinuierlichen Leistungs-Sollwert per Modbus, HTTP o. Ä. annehmen.
 Die Ziel-Heizleistung wird direkt über `setmaxpower` geschrieben.
 
-| Attribut      | Typ     | Erforderlich | Beschreibung                         |
-| ------------- | ------- | ------------ | ------------------------------------ |
-| `power`       | `float` | nein         | Aktuelle Leistung in W               |
-| `energy`      | `float` | nein         | Zählerstand in kWh                   |
-| `temp`        | `float` | nein         | Aktuelle Temperatur in °C            |
-| `limittemp`   | `int`   | nein         | Geräteinternes Temperaturlimit in °C |
-| `setmaxpower` | `int`   | ja           | Setzt die maximale Heizleistung in W |
-| `getmaxpower` | `float` | nein         | Aktuelle maximale Heizleistung in W  |
+| Attribut      | Typ     | Erforderlich | Beschreibung                                                                                                        |
+| ------------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nein         | Aktuelle Leistung in W                                                                                              |
+| `energy`      | `float` | nein         | Zählerstand in kWh                                                                                                  |
+| `temp`        | `float` | nein         | Aktuelle Temperatur in °C                                                                                           |
+| `limittemp`   | `int`   | nein         | Geräteinternes Temperaturlimit in °C                                                                                |
+| `setmaxpower` | `int`   | ja           | Setzt die maximale Heizleistung in W                                                                                |
+| `getmaxpower` | `int`   | nein         | Aktuelle maximale Heizleistung in W                                                                                 |
+| `dim`         | `bool`  | nein         | Signalisiert dem Heizgerät, dass es gedimmt arbeiten soll (nur zusammen mit `dimmed` konfigurierbar)                |
+| `dimmed`      | `bool`  | nein         | Liest aus, ob die Dimmung aktiv ist (nur zusammen mit `dim` konfigurierbar)                                         |
+| `dimpower`    | `float` | nein         | Angenommene maximale Leistung bei Dimmung in W (reine Angabe). Negative Werte nehmen das Gerät von der Dimmung aus. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Für Wärmepumpen, die die standardisierte SG-Ready-Schnittstelle als einzelnen Modus-Wert bereitstellen.
+Für Wärmepumpen, die ihre standardisierte Schnittstelle für SG Ready als einzelnen Moduswert bereitstellen.
 Drei Modi werden unterstützt: `1` reduziert, `2` normal, `3` boost.
 
-| Attribut      | Typ     | Erforderlich | Beschreibung                                                  |
-| ------------- | ------- | ------------ | ------------------------------------------------------------- |
-| `power`       | `float` | nein         | Aktuelle Leistung in W                                        |
-| `energy`      | `float` | nein         | Zählerstand in kWh                                            |
-| `temp`        | `float` | nein         | Aktuelle Temperatur in °C                                     |
-| `limittemp`   | `int`   | nein         | Geräteinternes Temperaturlimit in °C                          |
-| `setmode`     | `int`   | ja           | Ändert den SG-Ready-Modus (1: reduziert, 2: normal, 3: boost) |
-| `getmode`     | `int`   | nein         | Aktueller SG-Ready-Modus (1, 2, 3)                            |
-| `setmaxpower` | `int`   | nein         | Setzt die maximale Heizleistung in W                          |
+| Attribut      | Typ     | Erforderlich | Beschreibung                                                                                                                                |
+| ------------- | ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nein         | Aktuelle Leistung in W                                                                                                                      |
+| `energy`      | `float` | nein         | Zählerstand in kWh                                                                                                                          |
+| `temp`        | `float` | nein         | Aktuelle Temperatur in °C                                                                                                                   |
+| `limittemp`   | `int`   | nein         | Geräteinternes Temperaturlimit in °C                                                                                                        |
+| `setmode`     | `int`   | ja           | Ändert den Modus von SG Ready (1: reduziert, 2: Normal, 3: Boost)                                                                           |
+| `getmode`     | `int`   | nein         | Aktueller Modus von SG Ready (1, 2, 3)                                                                                                      |
+| `setmaxpower` | `int`   | nein         | Setzt die maximale Heizleistung in W                                                                                                        |
+| `dimpower`    | `float` | nein         | Angenommene maximale Leistung bei Dimmung in W (wird von SG Ready nicht durchgesetzt). Negative Werte nehmen das Gerät von der Dimmung aus. |
 
   </TabItem>
-  <TabItem label="SG-Ready über Relais">
+  <TabItem label="SG Ready über Relais">
 
 **`type: sgready-relay`**
 
-Für Wärmepumpen, deren SG-Ready-Eingang als zwei potenzialfreie Relaiskontakte (boost + dim) ausgeführt ist.
-Jeder Kontakt wird über eine eigene untergeordnete Wallbox geschaltet, die per Typ statt per Plugin referenziert wird.
+Für Wärmepumpen, deren Eingang für SG Ready über potenzialfreie Relaiskontakte für Boost und optional für Dimmung angesteuert wird.
+Jeder Kontakt wird direkt als [verschachteltes Gerät](#nested-devices) konfiguriert.
+Wähle in der Oberfläche direkt die Vorlage **SG Ready über Relais**, statt YAML zu schreiben.
 
-| Attribut    | Typ             | Erforderlich | Beschreibung                          |
-| ----------- | --------------- | ------------ | ------------------------------------- |
-| `power`     | `float`         | nein         | Aktuelle Leistung in W                |
-| `energy`    | `float`         | nein         | Zählerstand in kWh                    |
-| `temp`      | `float`         | nein         | Aktuelle Temperatur in °C             |
-| `limittemp` | `int`           | nein         | Geräteinternes Temperaturlimit in °C  |
-| `boost`     | `charger-typed` | ja           | Relais für den SG-Ready-Boost-Kontakt |
-| `dim`       | `charger-typed` | nein         | Relais für den SG-Ready-Dim-Kontakt   |
+| Attribut    | Typ             | Erforderlich | Beschreibung                                                                                                                                |
+| ----------- | --------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`     | `float`         | nein         | Aktuelle Leistung in W                                                                                                                      |
+| `energy`    | `float`         | nein         | Zählerstand in kWh                                                                                                                          |
+| `temp`      | `float`         | nein         | Aktuelle Temperatur in °C                                                                                                                   |
+| `limittemp` | `int`           | nein         | Geräteinternes Temperaturlimit in °C                                                                                                        |
+| `boost`     | `charger-typed` | ja           | Relais für den Boost-Kontakt von SG Ready                                                                                                   |
+| `dim`       | `charger-typed` | nein         | Relais für den Dimmkontakt von SG Ready                                                                                                     |
+| `dimpower`  | `float`         | nein         | Angenommene maximale Leistung bei Dimmung in W (wird von SG Ready nicht durchgesetzt). Negative Werte nehmen das Gerät von der Dimmung aus. |
 
   </TabItem>
+  <TabItem label="Mehrstufiger Heizstab">
+
+**`type: staged-heater`**
+
+Für dreiphasige Heizstäbe mit einem bis drei Heizelementen gleicher Leistung, die im Stern mit Neutralleiter verschaltet sind und einzeln über Relais geschaltet werden.
+Jede Stufe wird direkt als [verschachteltes Gerät](#nested-devices) konfiguriert (`stage3` setzt `stage2` voraus).
+Wähle in der Oberfläche direkt die Vorlage **Mehrstufiger Heizstab**.
+
+| Attribut    | Typ             | Erforderlich | Beschreibung                                     |
+| ----------- | --------------- | ------------ | ------------------------------------------------ |
+| `stage1`    | `charger-typed` | ja           | Relais für Stufe 1 (L1)                          |
+| `steppower` | `float`         | ja           | Nennleistung pro Stufe in W (mindestens `500` W) |
+| `stage2`    | `charger-typed` | nein         | Relais für Stufe 2 (L2)                          |
+| `stage3`    | `charger-typed` | nein         | Relais für Stufe 3 (L3, setzt `stage2` voraus)   |
+
+  </TabItem>
+</Tabs>
+
+## Temperatursensor \{#tempsensor\}
+
+Ein benutzerdefinierter Temperatursensor liefert einen Messwert für eine Heizung und ergänzt oder ersetzt damit den Temperaturmesswert des Heizgeräts.
+Öffne in der Oberfläche unter **Konfiguration → Ladepunkte & Heizungen** eine Heizung, klicke unter **Dedizierter Temperatursensor** auf **Temperatursensor hinzufügen** und wähle **Benutzerdefiniertes Gerät**.
+Siehe auch [Unterstützte Temperatursensoren](/de/heating#temperature-sensors).
+
+### Leseattribute
+
+| Attribut | Typ     | Erforderlich | Beschreibung              |
+| -------- | ------- | ------------ | ------------------------- |
+| `temp`   | `float` | ja           | Aktuelle Temperatur in °C |
+
+### Beispiele
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Fahrzeug \{#vehicle\}

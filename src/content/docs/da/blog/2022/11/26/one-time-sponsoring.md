@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Sponsorat og flytninger"
 description: "I november 2022 introducerede vi engangssponsorat og contributor-tokens, forklarede, hvordan vi finansierer evcc, og flyttede GitHub-sponsoratet og Docker-imaget."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Der er kommet sytten nye udgivelser siden vores sidste opdatering her på bloggen.
