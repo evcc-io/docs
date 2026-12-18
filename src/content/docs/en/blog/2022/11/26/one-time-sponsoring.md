@@ -3,7 +3,7 @@ date: 2022-11-26
 title: "Sponsoring and Relocations"
 description: "In November 2022 we introduced one-time sponsoring and contributor tokens, explained how we fund evcc and moved GitHub sponsoring and the Docker image."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
 ---

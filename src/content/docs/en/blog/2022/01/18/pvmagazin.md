@@ -3,6 +3,7 @@ date: 2022-01-18
 title: "evcc in pv magazine"
 description: "In January 2022 pv magazine interviewed core developer Andreas Linde and user Tjarko Tjaden about open source charge management with evcc."
 authors: [naltatis]
+tags: [news]
 prev: false
 next: false
 ---

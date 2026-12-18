@@ -119,6 +119,8 @@ export default defineConfig({
         "Documentation for evcc, the open-source charge controller for solar surplus and dynamic-tariff EV charging.",
       components: {
         Head: "./src/components/Head.astro",
+        // wraps the PageTitle of starlight-llm-actions, which then skips its own override
+        PageTitle: "./src/components/PageTitle.astro",
         SiteTitle: "./src/components/SiteTitle.astro",
         Search: "./src/components/Search.astro",
         SocialIcons: "./src/components/SocialIcons.astro",
@@ -145,6 +147,7 @@ export default defineConfig({
       ],
       defaultLocale: "en",
       locales,
+      routeMiddleware: "./src/routeData.ts",
       editLink: {
         baseUrl: "https://github.com/evcc-io/docs/edit/main/",
       },
