@@ -8,11 +8,15 @@ protocols: [http]
 description: |
   Nutzt [pypowerwall-server](https://github.com/jasonacox/pypowerwall-server) als Backend. Die Lesezugriffe kommen über dessen Proxy-API, die Batteriesteuerung über die authentifizierten `/control/*`-Routen. Für die Batteriesteuerung muss im Server `PW_CONTROL_SECRET` gesetzt sein; `reserve_hold` benötigt pypowerwall-server v0.10.0 oder neuer.
   Ab pypowerwall-server v0.14.0 kann der Server optional auch HTTPS auf Port 8775 anbieten. Ohne TLS-Reverse-Proxy oder aktivierten HTTPS-Listener bleibt es bei HTTP; mit `controlSecret` sollte HTTPS oder ein vertrauenswürdiges Netz verwendet werden.
+  Tesla-Cloud-Energiezähler benötigen pypowerwall-server v0.18.0 oder neuer mit `PW_CLOUD_ENERGY=yes`. Ältere Server oder Server ohne aktive Tesla-Cloud-Energiezähler liefern keine Cloud-Energiezähler; evcc integriert dann die lokale Leistung.
 
 caveats:
   - description: |
       Ohne vollständige Systemstatus-Daten, z. B. im Basic-LAN-Modus oder während der Startphase, können automatische Kapazität und Leistungsgrenzen fehlen. Setze `capacity`, `maxchargepower` und `maxdischargepower` in diesem Fall manuell.
       Die tatsächliche Backup-Reserve wird aus dem Server-Cache gelesen und kann nach einer Steuerungsaktion erst beim nächsten Poll aktualisiert sein.
+
+  - description: |
+      Netz-, Batterie- und PV-Energiezähler werden nur gelesen, wenn pypowerwall-server für den jeweiligen Abschnitt `cloud_energy_active` meldet. Ohne diesen Marker liefert das Template `ErrNotAvailable`; evcc integriert bei einem neuen Meter die lokale Leistung, ein bereits persistierter Meterstand kann dagegen bis zum Zurücksetzen der Meter-/Statistik-Historie stehen bleiben. Bei der ersten Aktivierung wird der Tesla-Cloud-Energiezähler zur neuen Basis und kann einen einmaligen Sprung erzeugen; ein Meter-/Statistik-Reset beim Wechsel wird empfohlen.
 
 render:
   - usage: grid
