@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "In der evcc.yaml verknüpfst du für jeden Ladepunkt Wallbox, Zähler und Fahrzeug, wählst den Standardmodus und passt Fahrzeugabfrage, Schwellwerte und Phasen an."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 `loadpoints` (Ladepunkte) ist eine Liste von Ladepunkten, die jeweils eine Wallbox, Fahrzeuge und, falls notwendig, einen Zähler mit weiteren optionalen Parametern kombinieren. Eine minimale Konfiguration erfordert eine Wallbox.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 Dabei entspricht der Wert `charge` dem Wert des Parameters `name` in der [Zähler-Definition](/de/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Referenz auf einen Eintrag unter `tempsensors`, nur für Heizungen.
+Fügt einen Temperaturmesswert hinzu oder ersetzt die vom Heizgerät gemeldete Temperatur (siehe [Unterstützte Temperatursensoren](/de/heating#temperature-sensors)).
+
+**Beispiel**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Setze `tempSensor` auf den Wert des Parameters `name` eines Sensors, der unter `tempsensors:` definiert ist (siehe [Benutzerdefinierter Temperatursensor](/de/user-defined-devices#tempsensor)).
 
 ---
 

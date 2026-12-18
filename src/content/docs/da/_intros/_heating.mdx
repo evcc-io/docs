@@ -1,20 +1,20 @@
 ---
-translatedFrom: "c5037279199b"
+translatedFrom: "65ccc10df3ca"
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../../en/devices/heating/sgready.svg?url";
 
 :::caution[Under udvikling]
 Understøttelsen af varmeproduktion er stadig i testfasen.<br />
-De enheder, der er nævnt her, vil fremover kræve et [sponsorat](/da/sponsorship).
+Nogle enheder kræver allerede et [sponsorat](/da/sponsorship), og flere kan komme til at kræve det fremover.
 :::
 
-evcc understøtter forskellige typer varmelegemer.
-Enkle enheder som varmeapparater eller ventilatorer kan tændes og slukkes via [styrbare stikkontakter](/da/smartswitches).
-På denne side kan du se, hvordan du styrer **varmepumper** og **elektriske vandvarmere** direkte.
+Varmepumper og elektriske varmestave bruger soloverskud og billig strøm fra elnettet til rumopvarmning og varmt brugsvand.
+Enkle enheder uden varmefunktion, der blot skal tændes og slukkes, kan styres via [styrbare stikkontakter](/da/smartswitches).
 
-Opsæt din varmepumpe eller dit elektriske varmelegeme i webgrænsefladen under **Opsætning → Ladere og varmelegemer**.
-Alle enheder på denne side kan vælges der.
+Opsæt en varmeenhed i webgrænsefladen under **Opsætning → Ladere og varmelegemer** via **Tilføj lader eller varmelegeme → Tilføj varmeenhed**.
 
 :::tip[Købsguide]
 Leder du efter en varmepumpe?
@@ -23,38 +23,121 @@ Leder du efter en varmepumpe?
 
 ## Varmepumper \{#heat-pumps\}
 
-Mange varmepumper understøtter SG-Ready-modellen, så driften kan tilpasses den lokale energisituation.
-Der kan aktiveres op til fire foruddefinerede scenarier.
-Ud over **normal drift** kan der signaleres **forstærket drift (boost)** og **reduceret drift (dim)**.
+Din varmepumpe styrer fortsat temperaturen i rummene og i det varme brugsvand.
+evcc fortæller kun varmepumpen, hvornår det giver mening at øge forbruget, og varmepumpen afgør selv, om og hvornår den reagerer, ud fra sine minimumsdriftstider, spærreperioder og temperaturgrænser.
 
-I tilstanden **Smart** kan evcc skifte varmepumpen til **Boost**, hvis der [er soloverskud](/da/features/solar-charging), eller hvis [strømmen fra elnettet er særlig billig](/da/features/dynamic-prices) eller [grøn](/da/features/co2).
-Ved **dim** reduceres effektforbruget, hvilket er nyttigt ved begrænsninger i elnettet eller inden for rammerne af § 14a EnWG.
+Afhængigt af hvad din varmepumpe understøtter, kan evcc samarbejde med den på en af to måder:
 
-Når varmeenheden står på **Normal**, holdes varmepumpen i **normal drift**.
+- **SG Ready**: Hvis din varmepumpe understøtter SG Ready, modtager den et af tre signaler: **Normal** (følg egen tidsplan), **Boost** (brug mere energi nu, f.eks. til at opvarme brugsvandet tidligere) eller **Dim** (reducer forbruget ved begrænsninger i elnettet, f.eks. i henhold til § 14a EnWG; se [Ekstern grænse](/da/external-limit)).
+- **Overskudseffekt**: Hvis din varmepumpe kan regulere sin effekt, får den løbende besked om den tilgængelige overskudseffekt og tilpasser driften til skiftende forhold i huset.
+  Det giver færre starter og stop og en bedre udnyttelse af soloverskuddet.
+
+Nogle modeller understøtter begge dele, f.eks. løbende besked om overskudseffekt sammen med effektreduktion i henhold til § 14a EnWG.
+
+På Opladning-siden kan du vælge mellem **Normal**, **Smart** og **Boost** (se [Tilstande](/da/features/modes#heat-pump)).
+I tilstanden **Smart** modtager din varmepumpe et boostsignal eller en målværdi for effekten, når der er [soloverskud](/da/features/solar-charging), [billig energi](/da/features/dynamic-prices) eller [grøn energi](/da/features/co2).
+Hvis din varmepumpe rapporterer kompressorens faktiske driftstilstand, vises status som **Boost anmodning sendt…**, indtil den reagerer, og derefter som **Boost aktiv**.
+Med SG Ready-relæer og de fleste andre integrationer betyder **Boost aktiv** kun, at boostsignalet er aktiveret; din varmepumpe bestemmer stadig selv, hvornår den starter.
 
 ### Direkte kommunikation \{#direct-communication\}
 
-Mange moderne varmepumper har API-grænseflader, hvor driftstilstanden kan indstilles og enhedens status (effektforbrug, temperaturer osv.) kan aflæses.
-Hvis din varmepumpe har en grænseflade, vi endnu ikke understøtter, så opret et [GitHub-issue](https://github.com/evcc-io/evcc/issues).
+Hvis din varmepumpe har en netværksgrænseflade (Modbus, HTTP, EEBUS eller en API fra producenten), kan du forbinde den direkte.
+Mange modeller rapporterer også effektforbrug og temperaturer.
+Vælg din model under **Opsætning → Ladere og varmelegemer → Tilføj lader eller varmelegeme → Tilføj varmeenhed** (se [Understøttede varmelegemer](#supported)).
 
-### Via relækontakter \{#relay-contacts\}
+### SG Ready via relæer \{#relay-contacts\}
 
-Ældre varmepumper har ofte SG-Ready-relækontakter, som kan bruges til at signalere den ønskede driftstilstand.
-Til det bruges styrbare relæer, f.eks. Shelly 1.
-
-Relæerne forbindes til varmepumpens SG-Ready-kontakter.
-Den præcise ledningsføring, den nødvendige logik og konfigurationen afhænger af enheden og bør afstemmes med installatøren.
-Når der er soloverskud eller billig energi, slår evcc relæerne til og signalerer til varmepumpen, at den skal gå i den ønskede driftstilstand.
-I sidste ende afgør enheden selv ud fra sin aktuelle tilstand og konfiguration, om og i hvilket omfang den følger anmodningen.
-
-Følgende diagram viser opsætningen med et enkelt relæ til boost-tilstand:
+Hvis din varmepumpe har SG Ready-indgange, men ingen netværksgrænseflade, kan du styre indgangene med relæer med potentialfrie kontakter, f.eks. en Shelly 1.
+Relæerne forbindes til varmepumpens SG Ready-klemmer.
+Den nøjagtige ledningsføring, kontaktlogik og opsætning af varmepumpen afhænger af modellen og bør afklares med din installatør.
 
 <img
   src={sgready}
-  alt="Diagram over styring af en varmepumpe via et SG-Ready-relæ"
+  alt="Diagram over styring af en varmepumpe via et SG Ready-relæ"
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-Hvis du vil måle varmepumpens effekt- og energiforbrug præcist, kan du eventuelt installere en måler på enhedens strømforsyning.
-Det anbefales i næsten alle tilfælde, da de internt rapporterede tal på mange modeller er skøn eller ikke omfatter alle komponenter.
-Diagrammet viser en Shelly 3EM, men enhver [måler](/da/meters) kan bruges.
+Sådan sætter du relæerne op:
+
+<Steps>
+
+1. Åbn **Opsætning → Ladere og varmelegemer**, klik på **Tilføj lader eller varmelegeme**, og vælg **Tilføj varmeenhed**.
+2. Angiv en **Titel**, og klik på **Tilføj varmelegeme**.
+3. Vælg **SG Ready via relæer** under **Generisk integration**.
+4. Klik på **Tilføj styrbar stikkontakt** under **Boostrelæ**, og tilføj det relæ, der er forbundet til boostkontakten (f.eks. en Shelly 1).
+5. Tilføj eventuelt et **Dim-relæ**, hvis din varmepumpe har en ekstra kontakt til effektreduktion (§ 14a EnWG), og klik derefter på **Valider & gem**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready via relæer med et Shelly-relæ til boostkontakten"
+/>
+
+For at måle effekt og energi nøjagtigt kan du tilføje en **Dedikeret energimåler** i varmeenhedens dialogboks (f.eks. en Shelly 3EM eller en anden [måler](/da/meters)).
+Det anbefales til relæopsætninger og mange direkte tilsluttede varmepumper, hvor de interne målinger er skøn eller ikke omfatter tilskudsvarme.
+
+## Indstillinger for varmeenheder \{#settings\}
+
+Åbn en varmeenhed, som du har sat op under **Opsætning → Ladere og varmelegemer**, for at justere, hvordan den reagerer på overskud, og hvordan temperaturerne vises.
+
+### Undgå hyppige skift \{#delays\}
+
+Som udgangspunkt sender evcc kun anbefalinger om driften og lader varmepumpens egen styring afgøre, hvor ofte den må starte, så kompressoren beskyttes.
+Soloverskuddet svinger dog, når skyer passerer, og når apparater i huset tændes og slukkes, så du kan justere forsinkelserne under **Sol overskud opførsel** for at undgå hyppige skift mellem anbefalingerne **Normal** og **Boost**.
+Standardværdierne er 1 og 3 minutter:
+
+- **Aktiver forsinkelse** angiver, hvor længe der skal være tilstrækkeligt overskud, før evcc anbefaler **Boost**, så korte perioder med sol ikke udløser anbefalingen.
+- **Deaktiver forsinkelse** holder anbefalingen om **Boost** aktiv, efter at overskuddet er faldet, så korte fald ikke afslutter den med det samme (15 til 30 minutter er almindeligt).
+
+Hvis du har flere ladepunkter eller varmeenheder, afgør **Prioritet**, hvilket ladepunkt eller hvilken varmeenhed der får soloverskuddet først.
+
+Hvis varmeenheden må bruge lidt strøm fra elnettet under drift på soloverskud, kan du justere skyderen **Solandel** i varmeenhedens indstillinger på Opladning-siden (se [Opladning med soloverskud](/da/features/solar-charging)).
+I særlige tilfælde kan du selv angive grænseværdierne for **Brug elnettet** og **Deaktiver strøm fra elnettet** under **Vis avancerede indstillinger**.
+Det deaktiverer skyderen **Solandel**.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="Forsinkelser for aktivering og deaktivering under Sol overskud opførsel"
+/>
+
+### Temperaturvisning og temperaturområde \{#temperature-display\}
+
+Om der vises en temperatur på Opladning-siden, og hvilken føler værdien kommer fra (f.eks. varmtvandsbeholderen, buffertanken eller fremløbet), afhænger af din enhed.
+
+Under **Temperatur område** bestemmer **Minimums temperatur** og **Maksimum temperatur** skalaen på temperaturbjælken på Opladning-siden og de værdier, du kan vælge som temperaturgrænser.
+Området udløser ikke i sig selv opvarmning.
+Hvis varmeenheden også skal bruge strøm fra elnettet under en bestemt temperatur, skal du indstille **Min. temperatur** i dialogboksen med varmeenhedens indstillinger på Opladning-siden (se [Grænser](/da/features/limits#heating-devices)).
+Det gælder i tilstanden **Smart** og kræver en temperaturmåling.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Temperaturbjælkens visningsområde i varmeenhedens indstillinger"
+/>
+
+### Dedikeret temperaturføler \{#dedicated-temperature-sensor\}
+
+Hvis dit varmelegeme ikke rapporterer en temperatur (f.eks. **SG Ready via relæer** eller **Trindelt varmestav**), eller hvis du foretrækker at bruge en anden beholderføler i stedet for den indbyggede måling, kan du tilføje en føler under **Dedicated temperature sensor** i varmeenhedens dialogboks.
+Temperaturen bruges også til **Min. temperatur** og **Temp. grænse**, så vælg den føler, du vil styre efter.
+Vælg en af de [understøttede temperaturfølere](#temperature-sensors), eller vælg **Brugerdefineret enhed** for at aflæse temperaturen fra en vilkårlig HTTP-, MQTT- eller Modbus-kilde (se [Brugerdefineret temperaturføler](/da/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Varmeenhed med en dedikeret energimåler og temperaturføler"
+/>
+
+## Elektriske varmestave \{#electric-water-heaters\}
+
+Afhængigt af hvordan din varmestav styres, kan du integrere den på tre måder:
+
+- **Trinløst regulerbare varmestave**: Hvis din varmestav kan regulere effekten trinløst (f.eks. my-PV, Askoma eller E.G.O.), skal du se efter din model under [Understøttede varmelegemer](#supported) nedenfor.
+  evcc sender løbende værdien for den tilgængelige overskudseffekt til varmestaven, ligesom ved opladning af et køretøj.
+  Hvis der er en temperaturmåling, kan du indstille **Temp. grænse** på Opladning-siden, men den fungerer ikke som sikkerhedsgrænse.
+- **Varmestave med tænd/sluk-styring**: Hvis din varmestav kun har ét trin og ingen egen styringsgrænseflade, kan du tænde og slukke den via en [styrbar stikkontakt](/da/smartswitches).
+- **Trindelte varmestave**: Hvis din trefasede varmestav har et til tre elementer med samme effekt, som er stjernekoblet med nulleder og kobles ind og ud individuelt via relæer, skal du bruge skabelonen [Trindelt varmestav](/da/heating/staged-heating-rod) under **Generisk integration**.
+  Skabelonen samler op til tre kontakter i én dialogboks, hvor du tildeler ét relæ pr. trin og angiver effekten pr. trin (mindst 500 W).
+  Se enhedssiden for krav til måler og strømstyrke.
+
+:::danger
+Din elektriske varmestav skal altid have sin egen fysiske termostat, som pålideligt forhindrer overophedning, hvis evcc svigter, fungerer forkert eller er sat forkert op.
+:::

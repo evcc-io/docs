@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Configura i punti di ricarica in evcc.yaml: collega caricabatterie, contatore e veicolo e regola modalità predefinita, interrogazione del veicolo, soglie e fasi."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 `loadpoints` è l’elenco dei punti di ricarica: ognuno combina un caricabatterie, i veicoli e, se serve, un contatore, più altri parametri facoltativi. Una configurazione minima richiede un caricabatterie.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 Il valore `charge` corrisponde al valore del parametro `name` nella [definizione del contatore](/it/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Riferimento a una voce della sezione `tempsensors`, solo per i riscaldatori.
+Aggiunge una lettura della temperatura o sostituisce la temperatura riportata dal dispositivo di riscaldamento (vedi [Sensori di temperatura supportati](/it/heating#temperature-sensors)).
+
+**Esempio**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Imposta `tempSensor` sul valore di `name` di un sensore definito in `tempsensors:` (vedi [Sensore di temperatura definito dall’utente](/it/user-defined-devices#tempsensor)).
 
 ---
 

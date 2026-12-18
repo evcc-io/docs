@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Sponsorizzazione e traslochi"
 description: "A novembre 2022 abbiamo lanciato la sponsorizzazione una tantum e i token per contributor, spiegato come si finanzia evcc e spostato GitHub Sponsors e l’immagine Docker."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Dal nostro ultimo aggiornamento qui sul blog sono già passate diciassette release.

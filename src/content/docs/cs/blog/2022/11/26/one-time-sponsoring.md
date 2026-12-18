@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Sponzorství a stěhování"
 description: "V listopadu 2022 jsme zavedli jednorázové sponzorství a tokeny pro přispěvatele, vysvětlili financování a převedli sponzorství na GitHubu i obraz Dockeru pod evcc-io."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Od naší poslední aktualizace zde na blogu už zase vyšlo sedmnáct verzí.

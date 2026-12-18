@@ -3,10 +3,10 @@ date: 2022-11-26
 title: "Sponsoring und Umzüge"
 description: "Im November 2022 haben wir Einmal-Sponsoring und Contributor-Token eingeführt, unsere Finanzierung erklärt und GitHub Sponsoring und Docker-Image umgezogen."
 authors: [naltatis]
-tags: [sponsoring]
+tags: [news]
 prev: false
 next: false
-translatedFrom: "0c199b1a29ca"
+translatedFrom: "bf9bb6fa5ec2"
 ---
 
 Es sind schon wieder siebzehn Releases seit unserem letzten Update hier im Blog vergangen.

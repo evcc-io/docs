@@ -3,14 +3,14 @@ title: Appareils personnalisés
 description: "Intégrez un chargeur, un compteur, un véhicule ou un chauffage sans modèle intégré en définissant vous-même ses valeurs et commandes via HTTP, MQTT ou Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Lors de la création d’un chargeur, d’un chauffage, d’un compteur avant réseau, d’une batterie domestique, d’une installation photovoltaïque, d’un autre consommateur, d’un véhicule, d’un tarif, d’un appareil de bridage ou d’un service de notification, vous pouvez choisir l’option **Appareil personnalisé** dans la liste des types d’appareils et décrire votre propre logique à l’aide du [système de plugins](/fr/reference/plugins).
+Si aucun modèle intégré ne correspond à votre appareil, choisissez l’option Appareil personnalisé dans la liste des types d’appareils et définissez votre propre logique à l’aide du [système de plugins](/fr/reference/plugins).
 
-Vous pouvez ainsi intégrer des appareils qui ne sont pas couverts par un modèle intégré, p. ex. lire la puissance actuelle depuis un point de terminaison HTTP ou écrire un courant cible via Modbus.
+Vous pouvez ainsi intégrer des chargeurs, des dispositifs de chauffage, des capteurs de température, des compteurs, des véhicules, des tarifs, des appareils de bridage ou des services de notification non pris en charge, par exemple en lisant la puissance actuelle via un point de terminaison HTTP ou en écrivant une consigne de courant via Modbus.
 
 ## Définir un appareil
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Tous les autres exemples de cette page utilisent la forme plate du bloc d’attributs que vous saisissez dans l’interface.
+Sauf indication contraire, les exemples de cette page utilisent le bloc d’attributs non imbriqué que vous saisissez dans l’interface.
 
 Pour la liste des sources de plugins disponibles (`http`, `mqtt`, `modbus`, …) et des fonctions auxiliaires (`calc`, `map`, `watchdog`, …), consultez la [référence des plugins](/fr/reference/plugins).
+
+### Appareils imbriqués \{#nested-devices\}
+
+Certains modèles regroupent plusieurs appareils, p. ex. **SG Ready via relais**, **Résistance électrique à paliers** ou **Tarif fusionné**.
+Dans l’interface, chaque champ de sous-appareil ouvre une boîte de dialogue qui propose des modèles compatibles ou un appareil personnalisé (p. ex. des prises commutables pour les relais).
+
+Si vous écrivez directement le YAML, imbriquez la configuration du sous-appareil sous le champ correspondant :
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Attributs et fonctionnalités
 
@@ -333,7 +348,7 @@ Tous les détails de mise en place se trouvent dans la page [Prises commutables]
 | `enable`       | `bool`  | oui         | Allumer/éteindre la prise                                                                                  |
 | `standbypower` | `float` | non         | Seuil de puissance en W. Au-dessus : en charge ; en dessous : en attente. Négatif : statique (sans mesure) |
 
-### Pompes à chaleur \{#charger-heating\}
+### Dispositifs de chauffage \{#charger-heating\}
 
 Les pompes à chaleur et les dispositifs de chauffage similaires utilisent des types de chargeurs dédiés, chacun avec ses propres attributs.
 La mise en place complète est décrite dans la page [Pompes à chaleur, résistances électriques](/fr/heating).
@@ -346,51 +361,109 @@ La mise en place complète est décrite dans la page [Pompes à chaleur, résist
 Pour les pompes à chaleur à vitesse variable (Inverter) qui acceptent une consigne de puissance continue via Modbus, HTTP ou un protocole similaire.
 La puissance de chauffage cible est écrite directement via `setmaxpower`.
 
-| Attribut      | Type    | Obligatoire | Description                                       |
-| ------------- | ------- | ----------- | ------------------------------------------------- |
-| `power`       | `float` | non         | Puissance actuelle en W                           |
-| `energy`      | `float` | non         | Index du compteur en kWh                          |
-| `temp`        | `float` | non         | Température actuelle en °C                        |
-| `limittemp`   | `int`   | non         | Limite de température interne de l’appareil en °C |
-| `setmaxpower` | `int`   | oui         | Définir la puissance de chauffage maximale en W   |
-| `getmaxpower` | `float` | non         | Puissance de chauffage maximale actuelle en W     |
+| Attribut      | Type    | Obligatoire | Description                                                                                                                                    |
+| ------------- | ------- | ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | non         | Puissance actuelle en W                                                                                                                        |
+| `energy`      | `float` | non         | Index du compteur en kWh                                                                                                                       |
+| `temp`        | `float` | non         | Température actuelle en °C                                                                                                                     |
+| `limittemp`   | `int`   | non         | Limite de température interne de l’appareil en °C                                                                                              |
+| `setmaxpower` | `int`   | oui         | Définir la puissance de chauffage maximale en W                                                                                                |
+| `getmaxpower` | `int`   | non         | Puissance de chauffage maximale actuelle en W                                                                                                  |
+| `dim`         | `bool`  | non         | Signaler le fonctionnement en régime réduit (à configurer avec `dimmed`)                                                                       |
+| `dimmed`      | `bool`  | non         | Lire l’état de la réduction de puissance (à configurer avec `dim`)                                                                             |
+| `dimpower`    | `float` | non         | Puissance maximale supposée en régime réduit, en W (valeur déclarative). Une valeur négative dispense l’appareil de la réduction de puissance. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Pour les pompes à chaleur qui exposent l’interface standard SG-Ready sous forme d’une valeur de mode unique.
+Pour les pompes à chaleur dont l’interface standard SG Ready utilise une seule valeur pour indiquer le mode.
 Trois modes sont pris en charge : `1` réduit, `2` normal, `3` boost.
 
-| Attribut      | Type    | Obligatoire | Description                                                  |
-| ------------- | ------- | ----------- | ------------------------------------------------------------ |
-| `power`       | `float` | non         | Puissance actuelle en W                                      |
-| `energy`      | `float` | non         | Index du compteur en kWh                                     |
-| `temp`        | `float` | non         | Température actuelle en °C                                   |
-| `limittemp`   | `int`   | non         | Limite de température interne de l’appareil en °C            |
-| `setmode`     | `int`   | oui         | Changer le mode SG-Ready (1 : réduit, 2 : normal, 3 : boost) |
-| `getmode`     | `int`   | non         | Mode SG-Ready actuel (1, 2, 3)                               |
-| `setmaxpower` | `int`   | non         | Définir la puissance de chauffage maximale en W              |
+| Attribut      | Type    | Obligatoire | Description                                                                                                                                                 |
+| ------------- | ------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | non         | Puissance actuelle en W                                                                                                                                     |
+| `energy`      | `float` | non         | Index du compteur en kWh                                                                                                                                    |
+| `temp`        | `float` | non         | Température actuelle en °C                                                                                                                                  |
+| `limittemp`   | `int`   | non         | Limite de température interne de l’appareil en °C                                                                                                           |
+| `setmode`     | `int`   | oui         | Changer le mode SG Ready (1 : réduit, 2 : normal, 3 : boost)                                                                                                |
+| `getmode`     | `int`   | non         | Mode SG Ready actuel (1, 2, 3)                                                                                                                              |
+| `setmaxpower` | `int`   | non         | Définir la puissance de chauffage maximale en W                                                                                                             |
+| `dimpower`    | `float` | non         | Puissance maximale supposée en régime réduit, en W (limite non imposée par SG Ready). Une valeur négative dispense l’appareil de la réduction de puissance. |
 
   </TabItem>
-  <TabItem label="SG-Ready via relais">
+  <TabItem label="SG Ready via relais">
 
 **`type: sgready-relay`**
 
-Pour les pompes à chaleur dont l’entrée SG-Ready est câblée sous forme de deux contacts secs de relais (boost + dim).
-Chaque contact est piloté par un sous-chargeur distinct, référencé par son type et non via des plugins.
+Pour les pompes à chaleur dont l’entrée SG Ready est raccordée à des contacts secs de relais (boost et, en option, réduction de puissance).
+Chaque contact est un [appareil imbriqué](#nested-devices) dont la configuration figure directement sous le champ correspondant.
+Dans l’interface, utilisez directement le modèle **SG Ready via relais** plutôt que d’écrire du YAML.
 
-| Attribut    | Type            | Obligatoire | Description                                       |
-| ----------- | --------------- | ----------- | ------------------------------------------------- |
-| `power`     | `float`         | non         | Puissance actuelle en W                           |
-| `energy`    | `float`         | non         | Index du compteur en kWh                          |
-| `temp`      | `float`         | non         | Température actuelle en °C                        |
-| `limittemp` | `int`           | non         | Limite de température interne de l’appareil en °C |
-| `boost`     | `charger-typed` | oui         | Relais du contact boost SG-Ready                  |
-| `dim`       | `charger-typed` | non         | Relais du contact dim SG-Ready                    |
+| Attribut    | Type            | Obligatoire | Description                                                                                                                                                 |
+| ----------- | --------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`     | `float`         | non         | Puissance actuelle en W                                                                                                                                     |
+| `energy`    | `float`         | non         | Index du compteur en kWh                                                                                                                                    |
+| `temp`      | `float`         | non         | Température actuelle en °C                                                                                                                                  |
+| `limittemp` | `int`           | non         | Limite de température interne de l’appareil en °C                                                                                                           |
+| `boost`     | `charger-typed` | oui         | Relais du contact de boost SG Ready                                                                                                                         |
+| `dim`       | `charger-typed` | non         | Relais du contact de réduction de puissance SG Ready                                                                                                        |
+| `dimpower`  | `float`         | non         | Puissance maximale supposée en régime réduit, en W (limite non imposée par SG Ready). Une valeur négative dispense l’appareil de la réduction de puissance. |
 
   </TabItem>
+  <TabItem label="Résistance électrique à paliers">
+
+**`type: staged-heater`**
+
+Pour les résistances électriques triphasées comportant un à trois éléments de même puissance, câblés en étoile avec neutre et commutés individuellement par des relais.
+Chaque palier est un [appareil imbriqué](#nested-devices) dont la configuration figure directement sous le champ correspondant (`stage3` nécessite `stage2`).
+Dans l’interface, utilisez directement le modèle **Résistance électrique à paliers**.
+
+| Attribut    | Type            | Obligatoire | Description                                          |
+| ----------- | --------------- | ----------- | ---------------------------------------------------- |
+| `stage1`    | `charger-typed` | oui         | Relais du palier 1 (L1)                              |
+| `steppower` | `float`         | oui         | Puissance nominale par palier en W (minimum `500` W) |
+| `stage2`    | `charger-typed` | non         | Relais du palier 2 (L2)                              |
+| `stage3`    | `charger-typed` | non         | Relais du palier 3 (L3, nécessite `stage2`)          |
+
+  </TabItem>
+</Tabs>
+
+## Capteur de température \{#tempsensor\}
+
+Un capteur de température personnalisé fournit une mesure de température à un point de chauffage, soit en l’absence de mesure, soit pour remplacer celle du dispositif de chauffage.
+Dans l’interface, ouvrez un point de chauffage dans **Configuration → Bornes de recharge et chauffages**, cliquez sur **Add temperature sensor** sous **Dedicated temperature sensor**, puis choisissez **Appareil personnalisé**.
+Consultez aussi les [capteurs de température pris en charge](/fr/heating#temperature-sensors).
+
+### Attributs de lecture
+
+| Attribut | Type    | Obligatoire | Description                |
+| -------- | ------- | ----------- | -------------------------- |
+| `temp`   | `float` | oui         | Température actuelle en °C |
+
+### Exemples
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Véhicule \{#vehicle\}

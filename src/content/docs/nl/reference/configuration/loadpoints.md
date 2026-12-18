@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Richt laadpunten in via evcc.yaml: koppel een lader, meter en voertuig, kies de standaardmodus en stem het opvragen van voertuiggegevens, de drempels en de fasen af."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 `loadpoints` (laadpunten) is een lijst met laadpunten. Elk laadpunt combineert een lader, voertuigen en zo nodig een meter met optionele parameters. Een minimale configuratie vereist een lader.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 Hierbij komt de waarde `charge` overeen met de waarde van de parameter `name` in de [meterdefinitie](/nl/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Verwijzing naar een item onder `tempsensors`, alleen voor verwarmers.
+Voegt een temperatuurwaarde toe of vervangt de temperatuur die het verwarmingstoestel doorgeeft (zie [Ondersteunde temperatuursensoren](/nl/heating#temperature-sensors)).
+
+**Voorbeeld**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Stel `tempSensor` in op de `name` van een sensor die onder `tempsensors:` is gedefinieerd (zie [Zelfgedefinieerde temperatuursensor](/nl/user-defined-devices#tempsensor)).
 
 ---
 

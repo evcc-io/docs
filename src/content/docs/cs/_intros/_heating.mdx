@@ -1,20 +1,20 @@
 ---
-translatedFrom: "c5037279199b"
+translatedFrom: "65ccc10df3ca"
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../../en/devices/heating/sgready.svg?url";
 
 :::caution[Ve vývoji]
 Podpora vytápění je stále ve fázi testování.<br />
-Pro zde uvedená zařízení bude v budoucnu vyžadováno [sponzorství](/cs/sponsorship).
+Některá zařízení už vyžadují [sponzorství](/cs/sponsorship) a v budoucnu ho mohou vyžadovat i další.
 :::
 
-evcc podporuje různé typy zařízení pro vytápění.
-Jednoduchá zařízení, jako jsou topidla nebo ventilátory, lze zapínat a vypínat pomocí [chytrých spínačů](/cs/smartswitches).
-Na této stránce se dozvíte, jak přímo řídit **tepelná čerpadla** a **elektrické ohřívače vody**.
+Tepelná čerpadla a elektrické topné tyče využívají solární přebytek a levnou elektřinu ze sítě k vytápění a ohřevu vody.
+Jednoduché spotřebiče, které lze jen zapnout a vypnout a nemají funkce vytápění, můžete ovládat pomocí [chytrých spínačů](/cs/smartswitches).
 
-Tepelné čerpadlo nebo elektrický ohřívač nastavíte ve webovém rozhraní v části **Konfigurace → Místo pro nabíjení a topení**.
-Všechna zde uvedená zařízení tam lze vybrat.
+Topení nastavíte ve webovém rozhraní v části **Konfigurace → Místo pro nabíjení a topení** přes **Přidat nabíjecí místo nebo topení → Přidat topení**.
 
 :::tip[Průvodce nákupem]
 Hledáte tepelné čerpadlo?
@@ -23,31 +23,33 @@ Hledáte tepelné čerpadlo?
 
 ## Tepelná čerpadla \{#heat-pumps\}
 
-Mnoho tepelných čerpadel podporuje standard SG Ready, který umožňuje přizpůsobit jejich provoz místní energetické situaci.
-Lze vyvolat až čtyři předdefinované scénáře.
-Kromě **běžného režimu** lze signalizovat **zvýšený provoz (Boost)** a **snížený provoz (Dim)**.
+Teplotu v místnostech i teplotu teplé vody nadále řídí tepelné čerpadlo.
+evcc mu pouze sděluje, kdy má smysl zvýšit spotřebu, a čerpadlo samo rozhoduje, zda a kdy na doporučení zareaguje, s ohledem na minimální doby chodu, doby blokování a teplotní limity.
 
-V režimu **Chytrý** může evcc přepnout tepelné čerpadlo do režimu **Boost**, pokud je [k dispozici solární přebytek](/cs/features/solar-charging) nebo je [elektřina ze sítě obzvlášť levná](/cs/features/dynamic-prices) či [čistá](/cs/features/co2).
-V režimu **Dim** se příkon sníží, což se hodí při omezeních sítě nebo v rámci § 14a EnWG.
+Podle toho, co vaše tepelné čerpadlo podporuje, s ním evcc komunikuje jedním ze dvou způsobů:
 
-Když je topení nastaveno na **Normální**, zůstává tepelné čerpadlo v **běžném režimu**.
+- **SG Ready**: pokud vaše tepelné čerpadlo podporuje SG Ready, dostává jeden ze tří signálů: **Normální** (vlastní časový plán), **Boost** (zvýšit spotřebu hned, např. ohřát teplou vodu s předstihem) nebo **Dim** (snížit spotřebu při omezení sítě, např. podle § 14a EnWG; viz [Vnější limit](/cs/external-limit)).
+- **Přebytečný výkon**: pokud vaše tepelné čerpadlo umí regulovat svůj výkon, průběžně dostává údaj o dostupném přebytečném výkonu a přizpůsobuje svůj provoz měnícím se podmínkám v domácnosti.
+  Díky tomu se méně často zapíná a vypíná a lépe využívá solární přebytek.
+
+Některé modely podporují oba způsoby, například předávání údaje o přebytečném výkonu spolu s omezením spotřeby podle § 14a EnWG.
+
+Na stránce Nabíjení si můžete vybrat režim **Normální**, **Chytrý** nebo **Boost** (viz [Režimy](/cs/features/modes#heat-pump)).
+V režimu **Chytrý** dostává tepelné čerpadlo signál Boost nebo cílový výkon, kdykoli je k dispozici [solární přebytek](/cs/features/solar-charging), [levná energie](/cs/features/dynamic-prices) nebo [čistá energie](/cs/features/co2).
+Pokud tepelné čerpadlo hlásí skutečný stav kompresoru, zobrazuje se stav **Rychlé dobití vyžádáno…**, dokud čerpadlo nezareaguje, a poté **Boost aktivní**.
+U relé SG Ready a většiny ostatních integrací stav **Boost aktivní** pouze znamená, že je signál nastaven; o spuštění stále rozhoduje samo tepelné čerpadlo.
 
 ### Přímá komunikace \{#direct-communication\}
 
-Mnoho moderních tepelných čerpadel nabízí rozhraní API, přes která lze nastavit provozní režim a číst stav zařízení (příkon, teploty …).
-Pokud má vaše tepelné čerpadlo rozhraní, které zatím nepodporujeme, založte prosím [požadavek (issue) na GitHubu](https://github.com/evcc-io/evcc/issues).
+Pokud má vaše tepelné čerpadlo síťové rozhraní (Modbus, HTTP, EEBUS nebo API výrobce), můžete ho připojit přímo.
+Mnoho modelů také hlásí příkon a teploty.
+Svůj model vyberte v části **Konfigurace → Místo pro nabíjení a topení → Přidat nabíjecí místo nebo topení → Přidat topení** (viz [Podporovaná zařízení pro vytápění](#supported)).
 
-### Přes reléové kontakty \{#relay-contacts\}
+### SG Ready přes relé \{#relay-contacts\}
 
-Starší tepelná čerpadla mají často reléové kontakty SG Ready, přes které lze signalizovat požadovaný provozní stav.
-K tomu se používají chytrá relé, např. Shelly 1.
-
-Relé se připojí ke kontaktům SG Ready tepelného čerpadla.
-Přesné zapojení, potřebná logika a konfigurace závisí na zařízení a je vhodné je probrat s instalačním technikem.
-Pokud je k dispozici solární přebytek nebo levná energie, evcc sepne relé a signalizuje tepelnému čerpadlu, aby přešlo do požadovaného provozního režimu.
-Nakonec však rozhoduje samo zařízení, které podle svého aktuálního stavu a konfigurace určí, zda a do jaké míry požadavku vyhoví.
-
-Následující schéma ukazuje zapojení s jedním relé pro režim Boost:
+Pokud má vaše tepelné čerpadlo vstupy SG Ready, ale nemá síťové rozhraní, můžete je spínat pomocí relé s bezpotenciálovými kontakty, např. Shelly 1.
+Relé se připojují ke svorkám SG Ready tepelného čerpadla.
+Přesné zapojení, logika kontaktů a nastavení tepelného čerpadla závisí na modelu a měli byste je ověřit s instalačním technikem.
 
 <img
   src={sgready}
@@ -55,6 +57,87 @@ Následující schéma ukazuje zapojení s jedním relé pro režim Boost:
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-Pokud chcete přesně měřit výkon a spotřebu energie tepelného čerpadla, můžete volitelně nainstalovat měřič na jeho přívod.
-To se doporučuje téměř vždy, protože interně hlášené hodnoty jsou u mnoha modelů jen odhady nebo nezahrnují všechny komponenty.
-Schéma ukazuje Shelly 3EM, ale použít lze jakýkoli [měřič](/cs/meters).
+Relé nastavíte takto:
+
+<Steps>
+
+1. Otevřete **Konfigurace → Místo pro nabíjení a topení**, klikněte na **Přidejte nabíjecí místo nebo topení** a vyberte **Přidat topení**.
+2. Zadejte **Název** a klikněte na **Přidat zařízení pro vytápění**.
+3. V části **Obecné integrace** vyberte **SG Ready přes relé**.
+4. V části **Relé Boost** klikněte na **Přidat chytrou zásuvku** a přidejte relé připojené ke kontaktu pro Boost (např. Shelly 1).
+5. Pokud má tepelné čerpadlo druhý kontakt pro omezení spotřeby (§ 14a EnWG), můžete přidat **Relé Dim** a poté klikněte na **Ověřit a uložit**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready přes relé s relé Shelly pro kontakt Boost"
+/>
+
+Pro přesné měření příkonu a spotřeby energie přidejte v dialogovém okně topení **Přiřazený elektroměr** (např. Shelly 3EM nebo jiný [měřič](/cs/meters)).
+Doporučuje se to při zapojení přes relé i u mnoha přímo připojených tepelných čerpadel, jejichž interní údaje jsou jen odhady nebo nezahrnují pomocný ohřev.
+
+## Nastavení topení \{#settings\}
+
+V části **Konfigurace → Místo pro nabíjení a topení** otevřete nastavené topení a upravte, jak reaguje na přebytek a jak se zobrazují teploty.
+
+### Jak omezit časté přepínání \{#delays\}
+
+evcc zpravidla pouze dává doporučení k provozu a spoléhá na to, že četnost spouštění a ochranu kompresoru zajistí interní regulátor tepelného čerpadla.
+Solární přebytek ale kolísá kvůli přecházející oblačnosti a provozu domácích spotřebičů, proto můžete v části **Chování při solárním přebytku** upravit zpoždění, aby se doporučení **Normální** a **Boost** nestřídala příliš často.
+Výchozí hodnoty jsou 1 a 3 minuty:
+
+- **Zpoždění zapnutí** určuje, jak dlouho musí být k dispozici dostatečný přebytek, než se doporučí režim **Boost**, takže krátké vyjasnění k odeslání doporučení nestačí.
+- **Zpoždění vypnutí** ponechá doporučení **Boost** aktivní i po poklesu přebytku, takže ho krátkodobý pokles hned neukončí (běžně se používá 15 až 30 minut).
+
+Pokud máte více nabíjecích bodů nebo topení, **Priorita** určuje, které z nich dostane solární přebytek jako první.
+
+Pokud má topení při využívání solárního přebytku připustit malý odběr ze sítě, upravte posuvník **Solární podíl** v nastavení topení na stránce Nabíjení (viz [Nabíjení ze solárního přebytku](/cs/features/solar-charging)).
+Ve zvláštních případech můžete v části **Zobrazit pokročilá nastavení** nastavit konkrétní prahové hodnoty **Povolit napájení ze sítě** a **Vypnout napájení ze sítě**.
+Tím se posuvník **Solární podíl** deaktivuje.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="Zpoždění zapnutí a vypnutí v části Chování při solárním přebytku"
+/>
+
+### Zobrazení a rozsah teplot \{#temperature-display\}
+
+Na vašem zařízení závisí, zda se na stránce Nabíjení zobrazí teplota a ze kterého snímače bude pocházet (např. ze zásobníku teplé vody, akumulační nádrže nebo z výstupu topné vody).
+
+V části **Rozsah teplot** určují položky **Minimální teplota** a **Maximální teplota** měřítko ukazatele teploty na stránce Nabíjení a hodnoty, které lze vybrat při nastavení teplotních limitů.
+Tento rozsah sám o sobě topení nespouští.
+Pokud má topení pod určitou teplotou využívat také elektřinu ze sítě, nastavte hodnotu v položce **Min. teplota** v dialogovém okně nastavení topení na stránce Nabíjení (viz [Limity](/cs/features/limits#heating-devices)).
+Toto nastavení platí v režimu **Chytrý** a vyžaduje údaj o teplotě.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Rozsah ukazatele teploty v nastavení topení"
+/>
+
+### Samostatný snímač teploty \{#dedicated-temperature-sensor\}
+
+Pokud vaše zařízení pro vytápění nehlásí teplotu (jako například **SG Ready přes relé** nebo **Stupňová topná tyč**) nebo pokud místo vestavěného měření chcete použít jiný snímač v nádrži, přidejte v dialogovém okně topení položku **Dedicated temperature sensor**.
+Údaj z tohoto snímače se používá i pro nastavení **Min. teplota** a **Cílová teplota**, proto vyberte snímač, podle kterého chcete topení řídit.
+Vyberte jeden z [podporovaných snímačů teploty](#temperature-sensors) nebo zvolte **Zařízení nastavené uživatelem** a načítejte teplotu z libovolného zdroje přes HTTP, MQTT nebo Modbus (viz [Uživatelsky definovaný snímač teploty](/cs/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Topení s přiřazeným elektroměrem a samostatným snímačem teploty"
+/>
+
+## Elektrické topné tyče \{#electric-water-heaters\}
+
+Topnou tyč můžete podle způsobu jejího ovládání integrovat třemi způsoby:
+
+- **Plynule regulovatelné topné tyče**: pokud vaše topná tyč umožňuje plynulou regulaci výkonu (např. my-PV, Askoma, E.G.O.), vyhledejte svůj model níže v části [Podporovaná zařízení pro vytápění](#supported).
+  evcc topné tyči průběžně předává informaci o dostupném přebytečném výkonu podobně jako při nabíjení vozidla.
+  Pokud je k dispozici údaj o teplotě, můžete na stránce Nabíjení nastavit hodnotu v položce **Cílová teplota**, nejde však o bezpečnostní limit.
+- **Spínané topné tyče**: pokud vaše jednostupňová topná tyč nemá vlastní řídicí rozhraní, můžete ji spínat [chytrým spínačem](/cs/smartswitches).
+- **Stupňové topné tyče**: pokud má vaše třífázová topná tyč jeden až tři topné články se stejným výkonem, zapojené do hvězdy s nulovým vodičem a spínané jednotlivě relé, použijte šablonu [Stupňová topná tyč](/cs/heating/staged-heating-rod) v části **Obecné integrace**.
+  Šablona umožňuje spojit až tři spínače přímo v dialogovém okně, kde každému stupni přiřadíte jedno relé a zadáte výkon na stupeň (alespoň 500 W).
+  Požadavky na měřič a proud najdete na stránce zařízení.
+
+:::danger
+Elektrická topná tyč musí mít vždy vlastní hardwarový termostat, který spolehlivě zabrání přehřátí při výpadku, poruše nebo nesprávném nastavení evcc.
+:::

@@ -1,20 +1,20 @@
 ---
-translatedFrom: "c5037279199b"
+translatedFrom: "65ccc10df3ca"
 ---
 
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../../en/devices/heating/sgready.svg?url";
 
 :::caution[En cours de développement]
 La prise en charge de la production de chaleur est encore en phase de test.<br />
-Pour les appareils listés ici, un [parrainage](/fr/sponsorship) sera nécessaire à l’avenir.
+Certains appareils nécessitent déjà un [parrainage](/fr/sponsorship), et d’autres pourraient en nécessiter un à l’avenir.
 :::
 
-evcc prend en charge différents types de dispositifs de chauffage.
-Les appareils simples comme les radiateurs ou les ventilateurs peuvent être allumés et éteints via des [prises commutables](/fr/smartswitches).
-Cette page explique comment piloter directement les **pompes à chaleur** et les **chauffe-eau électriques**.
+Les pompes à chaleur et les résistances chauffantes électriques utilisent le surplus solaire et l’électricité bon marché du réseau pour chauffer le logement et produire de l’eau chaude.
+Les appareils simples sans fonction de chauffage qui fonctionnent en tout ou rien peuvent être commandés par des [prises commutables](/fr/smartswitches).
 
-Configurez votre pompe à chaleur ou votre chauffe-eau électrique dans l’interface web sous **Configuration → Bornes de recharge et chauffages**.
-Tous les appareils listés ici y sont disponibles.
+Configurez un point de chauffage dans l’interface web sous **Configuration → Bornes de recharge et chauffages**, via **Ajouter une borne de recharge ou un chauffage → Ajouter un chauffage**.
 
 :::tip[Guide d’achat]
 Vous cherchez une pompe à chaleur ?
@@ -23,31 +23,33 @@ Le [guide d’achat](/fr/buyers-guide#heatpumps) explique les points à vérifie
 
 ## Pompes à chaleur \{#heat-pumps\}
 
-De nombreuses pompes à chaleur prennent en charge la norme SG Ready, qui permet d’adapter leur fonctionnement à la situation énergétique locale.
-Jusqu’à quatre scénarios prédéfinis peuvent être déclenchés.
-Outre le **fonctionnement normal**, un **fonctionnement renforcé (boost)** et un **fonctionnement réduit (dim)** peuvent être signalés.
+Votre pompe à chaleur continue de réguler la température du logement et de l’eau chaude.
+evcc lui indique seulement quand il est intéressant de consommer davantage, et la pompe à chaleur décide si elle doit agir et à quel moment, en fonction de ses durées minimales de fonctionnement, de ses périodes de blocage et de ses limites de température.
 
-En mode **Intelligent**, si [du surplus solaire est disponible](/fr/features/solar-charging) ou si [l’électricité du réseau est particulièrement bon marché](/fr/features/dynamic-prices) ou [propre](/fr/features/co2), evcc peut passer la pompe à chaleur en **Boost**.
-En fonctionnement réduit, la consommation baisse, ce qui est utile en cas de contraintes sur le réseau ou dans le cadre du § 14a EnWG.
+Selon les fonctions prises en charge par votre pompe à chaleur, evcc utilise l’une des deux méthodes suivantes :
 
-Lorsque le chauffage est réglé sur **Normal**, la pompe à chaleur reste en **fonctionnement normal**.
+- **SG Ready** : si votre pompe à chaleur prend en charge SG Ready, elle reçoit l’un des trois signaux suivants : **Normal** (suivre sa propre programmation), **Boost** (consommer davantage, p. ex. pour chauffer l’eau plus tôt) ou **Réduit** (réduire la consommation en cas de contraintes sur le réseau, p. ex. dans le cadre du § 14a EnWG ; voir [Limite externe](/fr/external-limit)).
+- **Puissance excédentaire** : si votre pompe à chaleur peut moduler sa puissance, elle reçoit en continu la valeur du surplus disponible et adapte son fonctionnement à l’évolution des conditions dans le logement.
+  Cela réduit le nombre de démarrages et d’arrêts et permet de mieux utiliser le surplus solaire.
+
+Certains modèles offrent les deux possibilités, par exemple la transmission de la puissance excédentaire et la réduction de la consommation dans le cadre du § 14a EnWG.
+
+Sur la page « Charger », choisissez entre **Normal**, **Intelligent** et **Boost** (voir [Modes](/fr/features/modes#heat-pump)).
+En mode **Intelligent**, votre pompe à chaleur reçoit un signal de boost ou une consigne de puissance dès que [du surplus solaire](/fr/features/solar-charging), [de l’énergie bon marché](/fr/features/dynamic-prices) ou [de l’énergie propre](/fr/features/co2) est disponible.
+Si votre pompe à chaleur remonte l’état réel de son compresseur, le statut affiche **Boost demandé…** jusqu’à ce qu’elle réagisse, puis **Boost actif**.
+Avec les relais SG Ready et la plupart des autres intégrations, **Boost actif** signifie seulement que le signal de boost est actif ; c’est toujours votre pompe à chaleur qui décide quand démarrer.
 
 ### Communication directe \{#direct-communication\}
 
-De nombreuses pompes à chaleur modernes proposent une API qui permet de définir le mode de fonctionnement et de lire l’état de l’appareil (consommation, températures…).
-Si votre pompe à chaleur dispose d’une interface que nous ne prenons pas encore en charge, merci d’ouvrir un [ticket GitHub](https://github.com/evcc-io/evcc/issues).
+Si votre pompe à chaleur dispose d’une interface réseau (Modbus, HTTP, EEBUS ou une API du fabricant), vous pouvez la connecter directement.
+De nombreux modèles transmettent aussi leur puissance consommée et leurs températures.
+Sélectionnez votre modèle sous **Configuration → Bornes de recharge et chauffages → Ajouter une borne de recharge ou un chauffage → Ajouter un chauffage** (voir [Dispositifs de chauffage pris en charge](#supported)).
 
-### Via des contacts relais \{#relay-contacts\}
+### SG Ready via des relais \{#relay-contacts\}
 
-Les pompes à chaleur plus anciennes disposent souvent de contacts relais SG Ready qui permettent de signaler l’état de fonctionnement souhaité.
-On utilise pour cela des relais pilotables, p. ex. un Shelly 1.
-
-Les relais sont raccordés aux contacts SG Ready de la pompe à chaleur.
-Le câblage exact, la logique nécessaire et la configuration dépendent de l’appareil et doivent être discutés avec l’installateur.
-En cas de surplus solaire ou d’énergie bon marché, evcc commute les relais et demande à la pompe à chaleur de passer dans le mode de fonctionnement souhaité.
-Au final, c’est l’appareil lui-même qui décide, selon son état actuel et sa configuration, s’il suit cette demande et dans quelle mesure.
-
-Le schéma suivant montre le montage avec un seul relais pour le mode boost :
+Si votre pompe à chaleur possède des entrées SG Ready mais pas d’interface réseau, vous pouvez les commander avec des relais à contacts libres de potentiel, p. ex. un Shelly 1.
+Les relais sont raccordés aux bornes SG Ready de la pompe à chaleur.
+Le câblage exact, la logique des contacts et les réglages de la pompe à chaleur dépendent du modèle et doivent être vérifiés avec votre installateur.
 
 <img
   src={sgready}
@@ -55,6 +57,87 @@ Le schéma suivant montre le montage avec un seul relais pour le mode boost :
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-Si vous souhaitez mesurer précisément la puissance et la consommation d’énergie de la pompe à chaleur, vous pouvez installer en option un compteur sur l’alimentation de l’appareil.
-C’est recommandé dans presque tous les cas, car sur de nombreux modèles les valeurs fournies par l’appareil sont des estimations ou ne couvrent pas tous les composants.
-Le schéma montre un Shelly 3EM, mais n’importe quel [compteur](/fr/meters) peut être utilisé.
+Pour configurer les relais :
+
+<Steps>
+
+1. Ouvrez **Configuration → Bornes de recharge et chauffages**, cliquez sur **Ajouter un point de charge ou un chauffage**, puis choisissez **Ajouter un chauffage**.
+2. Saisissez un **Titre**, puis cliquez sur **Ajouter un dispositif de chauffage**.
+3. Sélectionnez **SG Ready via des relais** sous **Intégrations génériques**.
+4. Sous **Relais de boost**, cliquez sur **Ajouter une prise commutable** et ajoutez le relais raccordé au contact de boost (p. ex. un Shelly 1).
+5. Si votre pompe à chaleur dispose d’un second contact pour réduire la consommation (§ 14a EnWG), ajoutez si vous le souhaitez un **Relais de réduction**, puis cliquez dans tous les cas sur **Valider & enregistrer**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready via des relais, avec un relais Shelly pour le contact de boost"
+/>
+
+Pour mesurer précisément la puissance et l’énergie consommée, ajoutez un **Compteur d’énergie dédié** dans la boîte de dialogue du point de chauffage (p. ex. un Shelly 3EM ou tout autre [compteur](/fr/meters)).
+C’est recommandé pour les installations à relais et pour de nombreuses pompes à chaleur connectées directement, dont les mesures internes sont des estimations ou ne tiennent pas compte du chauffage d’appoint.
+
+## Paramètres du point de chauffage \{#settings\}
+
+Ouvrez un point de chauffage déjà configuré sous **Configuration → Bornes de recharge et chauffages** pour ajuster sa réaction au surplus et l’affichage des températures.
+
+### Éviter les commutations fréquentes \{#delays\}
+
+En général, evcc se contente d’envoyer des recommandations de fonctionnement et laisse le régulateur interne de la pompe à chaleur gérer la fréquence des démarrages et protéger le compresseur.
+Comme le surplus solaire fluctue au gré des passages nuageux et de la consommation des appareils domestiques, vous pouvez toutefois ajuster les délais sous **Comportement du surplus solaire** pour limiter les basculements entre les recommandations **Normal** et **Boost**.
+Les délais par défaut sont de 1 et 3 minutes :
+
+- Le **Délai d’activation** définit combien de temps un surplus suffisant doit rester disponible avant qu’un **Boost** soit recommandé, afin qu’une brève éclaircie ne déclenche pas cette recommandation.
+- Le **Délai de désactivation** maintient la recommandation **Boost** après une baisse du surplus, afin qu’une baisse de courte durée n’y mette pas fin immédiatement (un délai de 15 à 30 minutes est courant).
+
+Si vous avez plusieurs points de charge ou de chauffage, le réglage **Priorité** détermine lequel bénéficie du surplus solaire en premier.
+
+Si vous souhaitez autoriser un faible recours à l’électricité du réseau en fonctionnement solaire, ajustez le curseur **Part solaire** dans les paramètres du point de chauffage sur la page « Charger » (voir [Recharge avec surplus solaire](/fr/features/solar-charging)).
+Dans certains cas, vous pouvez définir explicitement les seuils **Seuil d’activation (W)** et **Seuil de désactivation (W)** sous **Afficher les paramètres avancés**.
+Cela désactive le curseur **Part solaire**.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="Délais d’activation et de désactivation sous Comportement du surplus solaire"
+/>
+
+### Affichage et plage de températures \{#temperature-display\}
+
+Votre appareil détermine si une température s’affiche sur la page « Charger » et de quelle sonde provient la mesure (p. ex. celle du ballon d’eau chaude, du ballon tampon ou du circuit de départ).
+
+Sous **Plage de températures**, les valeurs **Température minimale** et **Température maximale** définissent l’échelle de la barre de température sur la page « Charger », ainsi que les valeurs sélectionnables pour les limites de température.
+Cette plage ne déclenche pas le chauffage à elle seule.
+Si le chauffage doit aussi utiliser l’électricité du réseau en dessous d’une certaine température, réglez la **Température minimale** dans la boîte de dialogue des paramètres du point de chauffage sur la page « Charger » (voir [Limites](/fr/features/limits#heating-devices)).
+Ce réglage s’applique en mode **Intelligent** et nécessite une mesure de température.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Plage d’affichage de la barre de température dans les paramètres du point de chauffage"
+/>
+
+### Sonde de température dédiée \{#dedicated-temperature-sensor\}
+
+Si votre dispositif de chauffage ne transmet pas de température (comme **SG Ready via des relais** ou **Résistance chauffante à paliers**), ou si vous préférez utiliser une autre sonde du ballon plutôt que la mesure intégrée, ajoutez une sonde via **Dedicated temperature sensor** dans la boîte de dialogue du point de chauffage.
+Cette mesure sert aussi aux réglages **Température minimale** et **Temp. limite** ; choisissez donc la sonde sur laquelle vous souhaitez baser la régulation.
+Choisissez l’une des [sondes de température prises en charge](#temperature-sensors) ou sélectionnez **Appareil personnalisé** pour lire la température depuis une source HTTP, MQTT ou Modbus (voir [Sonde de température personnalisée](/fr/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Point de chauffage avec un compteur d’énergie et une sonde de température dédiés"
+/>
+
+## Résistances chauffantes électriques \{#electric-water-heaters\}
+
+Selon le mode de commande de votre résistance chauffante, trois possibilités d’intégration s’offrent à vous :
+
+- **Résistances chauffantes à puissance modulable** : si votre résistance chauffante peut moduler sa puissance en continu (p. ex. my-PV, Askoma, E.G.O.), recherchez votre modèle dans les [dispositifs de chauffage pris en charge](#supported) ci-dessous.
+  evcc transmet en continu la puissance excédentaire disponible à la résistance chauffante, comme pour la recharge d’un véhicule.
+  Si une mesure de température est disponible, vous pouvez régler **Temp. limite** sur la page « Charger », mais ce réglage ne constitue pas une limite de sécurité.
+- **Résistances chauffantes tout ou rien** : si votre résistance chauffante à un seul palier ne possède pas sa propre interface de commande, vous pouvez la piloter à l’aide d’une [prise commutable](/fr/smartswitches).
+- **Résistances chauffantes à paliers** : si votre résistance chauffante triphasée comporte un à trois éléments de même puissance, câblés en étoile avec neutre et commandés individuellement par des relais, utilisez le modèle [Résistance chauffante à paliers](/fr/heating/staged-heating-rod) sous **Intégrations génériques**.
+  Ce modèle regroupe jusqu’à trois prises commutables dans la même boîte de dialogue, où vous affectez un relais à chaque palier et saisissez sa puissance (au moins 500 W).
+  Consultez la page de l’appareil pour connaître les exigences relatives au compteur et à l’intensité du courant.
+
+:::danger
+Votre résistance chauffante électrique doit toujours disposer de son propre thermostat matériel pour empêcher toute surchauffe, même si evcc est en panne, fonctionne mal ou est mal configuré.
+:::

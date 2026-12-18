@@ -3,14 +3,14 @@ title: Gebruikersgedefinieerde apparaten
 description: "Toont hoe u een lader, meter, voertuig of verwarmingstoestel zonder ingebouwde template koppelt door uitlezen en aansturen zelf via HTTP, MQTT of Modbus in te stellen."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Bij het aanmaken van een lader, verwarmer, netmeter, thuisbatterij, zonnepanelensysteem, andere verbruiker, voertuig, tarief, opwekbegrenzingsapparaat of meldingsdienst kunt u in de lijst met apparaattypes de optie **Gebruiker-gedefiniëerd apparaat** kiezen en uw eigen logica beschrijven op basis van het [pluginsysteem](/nl/reference/plugins).
+Als er geen ingebouwde template voor uw apparaat is, kiest u de gebruikersgedefinieerde optie in de lijst met apparaattypes en beschrijft u uw eigen logica op basis van het [pluginsysteem](/nl/reference/plugins).
 
-Zo kunt u apparaten koppelen waarvoor geen ingebouwde template bestaat, bijv. het actuele vermogen uit een HTTP-endpoint lezen of een doelstroom via Modbus schrijven.
+Zo kunt u laders, verwarmers, temperatuursensoren, meters, voertuigen, tarieven, opwekbegrenzingsapparaten of meldingsdiensten koppelen waarvoor geen ingebouwde template bestaat, bijvoorbeeld door het actuele vermogen uit een HTTP-endpoint te lezen of een doelstroom via Modbus te schrijven.
 
 ## Een apparaat definiëren
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Alle andere voorbeelden op deze pagina gebruiken de platte vorm van het attributenblok die u in de gebruikersinterface invoert.
+Tenzij anders vermeld, gebruiken de voorbeelden op deze pagina de platte vorm van het attributenblok die u in de gebruikersinterface invoert.
 
 De lijst met beschikbare pluginbronnen (`http`, `mqtt`, `modbus`, …) en hulpfuncties (`calc`, `map`, `watchdog`, …) vindt u in de [pluginreferentie](/nl/reference/plugins).
+
+### Geneste apparaten \{#nested-devices\}
+
+Sommige templates combineren andere apparaten, bijvoorbeeld **SG Ready via relais**, **Verwarmingsstaaf met vermogensstappen** of **Gecombineerd tarief**.
+In de gebruikersinterface opent elk veld voor een onderliggend apparaat een eigen venster waarin u een compatibele template of een gebruikersgedefinieerd apparaat kunt kiezen (bijv. schakelbare stopcontacten voor relais).
+
+Schrijft u rechtstreeks YAML, plaats dan de configuratie van het onderliggende apparaat direct onder het bijbehorende veld:
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Attributen en features
 
@@ -333,7 +348,7 @@ Alle details over het instellen staan onder [Slimme schakelaars](/nl/smartswitch
 | `enable`       | `bool`  | ja        | Stopcontact aan/uit schakelen                                                                  |
 | `standbypower` | `float` | nee       | Vermogensdrempel in W. Daarboven: laden, daaronder: stand-by. Negatief: statisch (geen meting) |
 
-### Warmtepompen \{#charger-heating\}
+### Verwarmingstoestellen \{#charger-heating\}
 
 Warmtepompen en vergelijkbare verwarmingstoestellen gebruiken eigen ladertypes, elk met eigen attributen.
 Hoe u dit instelt, staat beschreven onder [Warmtepompen, elektrische verwarming](/nl/heating).
@@ -346,51 +361,109 @@ Hoe u dit instelt, staat beschreven onder [Warmtepompen, elektrische verwarming]
 Voor invertergestuurde warmtepompen die een traploze vermogensinstelwaarde via Modbus, HTTP of iets vergelijkbaars accepteren.
 Het gewenste verwarmingsvermogen wordt direct via `setmaxpower` geschreven.
 
-| Attribuut     | Type    | Verplicht | Beschrijving                                |
-| ------------- | ------- | --------- | ------------------------------------------- |
-| `power`       | `float` | nee       | Actueel vermogen in W                       |
-| `energy`      | `float` | nee       | Meterstand in kWh                           |
-| `temp`        | `float` | nee       | Actuele temperatuur in °C                   |
-| `limittemp`   | `int`   | nee       | Apparaatinterne temperatuurlimiet in °C     |
-| `setmaxpower` | `int`   | ja        | Maximaal verwarmingsvermogen in W instellen |
-| `getmaxpower` | `float` | nee       | Actueel maximaal verwarmingsvermogen in W   |
+| Attribuut     | Type    | Verplicht | Beschrijving                                                                                                                     |
+| ------------- | ------- | --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nee       | Actueel vermogen in W                                                                                                            |
+| `energy`      | `float` | nee       | Meterstand in kWh                                                                                                                |
+| `temp`        | `float` | nee       | Actuele temperatuur in °C                                                                                                        |
+| `limittemp`   | `int`   | nee       | Apparaatinterne temperatuurlimiet in °C                                                                                          |
+| `setmaxpower` | `int`   | ja        | Maximaal verwarmingsvermogen in W instellen                                                                                      |
+| `getmaxpower` | `int`   | nee       | Actueel maximaal verwarmingsvermogen in W                                                                                        |
+| `dim`         | `bool`  | nee       | Gedimde werking signaleren (moet samen met `dimmed` worden geconfigureerd)                                                       |
+| `dimmed`      | `bool`  | nee       | Uitlezen of het toestel wordt gedimd (moet samen met `dim` worden geconfigureerd)                                                |
+| `dimpower`    | `float` | nee       | Aangenomen maximaal verbruiksvermogen tijdens dimmen in W (declaratief). Bij een negatieve waarde wordt het toestel niet gedimd. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Voor warmtepompen die de standaard SG-Ready-interface als één moduswaarde aanbieden.
+Voor warmtepompen die de standaardinterface van SG Ready als één moduswaarde aanbieden.
 Er worden drie modi ondersteund: `1` verlaagd, `2` normaal, `3` boost.
 
-| Attribuut     | Type    | Verplicht | Beschrijving                                                |
-| ------------- | ------- | --------- | ----------------------------------------------------------- |
-| `power`       | `float` | nee       | Actueel vermogen in W                                       |
-| `energy`      | `float` | nee       | Meterstand in kWh                                           |
-| `temp`        | `float` | nee       | Actuele temperatuur in °C                                   |
-| `limittemp`   | `int`   | nee       | Apparaatinterne temperatuurlimiet in °C                     |
-| `setmode`     | `int`   | ja        | SG-Ready-modus wijzigen (1: verlaagd, 2: normaal, 3: boost) |
-| `getmode`     | `int`   | nee       | Actuele SG-Ready-modus (1, 2, 3)                            |
-| `setmaxpower` | `int`   | nee       | Maximaal verwarmingsvermogen in W instellen                 |
+| Attribuut     | Type    | Verplicht | Beschrijving                                                                                                                                        |
+| ------------- | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nee       | Actueel vermogen in W                                                                                                                               |
+| `energy`      | `float` | nee       | Meterstand in kWh                                                                                                                                   |
+| `temp`        | `float` | nee       | Actuele temperatuur in °C                                                                                                                           |
+| `limittemp`   | `int`   | nee       | Apparaatinterne temperatuurlimiet in °C                                                                                                             |
+| `setmode`     | `int`   | ja        | SG Ready-modus wijzigen (1: verlaagd, 2: normaal, 3: boost)                                                                                         |
+| `getmode`     | `int`   | nee       | Actuele SG Ready-modus (1, 2, 3)                                                                                                                    |
+| `setmaxpower` | `int`   | nee       | Maximaal verwarmingsvermogen in W instellen                                                                                                         |
+| `dimpower`    | `float` | nee       | Aangenomen maximaal verbruiksvermogen tijdens dimmen in W (niet afgedwongen door SG Ready). Bij een negatieve waarde wordt het toestel niet gedimd. |
 
   </TabItem>
-  <TabItem label="SG-Ready via relais">
+  <TabItem label="SG Ready via relais">
 
 **`type: sgready-relay`**
 
-Voor warmtepompen waarvan de SG-Ready-ingang als twee potentiaalvrije relaiscontacten (boost + dim) is bedraad.
-Elk contact wordt aangestuurd door een aparte sublader die via zijn eigen ladertype wordt geconfigureerd, niet via plugins.
+Voor warmtepompen waarvan de SG Ready-ingang is aangesloten via potentiaalvrije relaiscontacten (boost en optioneel dim).
+Neem de configuratie van elk contact rechtstreeks op in de YAML als [genest apparaat](#nested-devices).
+Gebruik in de gebruikersinterface rechtstreeks de template **SG Ready via relais** in plaats van YAML te schrijven.
 
-| Attribuut   | Type            | Verplicht | Beschrijving                            |
-| ----------- | --------------- | --------- | --------------------------------------- |
-| `power`     | `float`         | nee       | Actueel vermogen in W                   |
-| `energy`    | `float`         | nee       | Meterstand in kWh                       |
-| `temp`      | `float`         | nee       | Actuele temperatuur in °C               |
-| `limittemp` | `int`           | nee       | Apparaatinterne temperatuurlimiet in °C |
-| `boost`     | `charger-typed` | ja        | Relais voor het SG-Ready-boostcontact   |
-| `dim`       | `charger-typed` | nee       | Relais voor het SG-Ready-dimcontact     |
+| Attribuut   | Type            | Verplicht | Beschrijving                                                                                                                                        |
+| ----------- | --------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`     | `float`         | nee       | Actueel vermogen in W                                                                                                                               |
+| `energy`    | `float`         | nee       | Meterstand in kWh                                                                                                                                   |
+| `temp`      | `float`         | nee       | Actuele temperatuur in °C                                                                                                                           |
+| `limittemp` | `int`           | nee       | Apparaatinterne temperatuurlimiet in °C                                                                                                             |
+| `boost`     | `charger-typed` | ja        | Relais voor het boostcontact van SG Ready                                                                                                           |
+| `dim`       | `charger-typed` | nee       | Relais voor het dimcontact van SG Ready                                                                                                             |
+| `dimpower`  | `float`         | nee       | Aangenomen maximaal verbruiksvermogen tijdens dimmen in W (niet afgedwongen door SG Ready). Bij een negatieve waarde wordt het toestel niet gedimd. |
 
   </TabItem>
+  <TabItem label="Verwarmingsstaaf met vermogensstappen">
+
+**`type: staged-heater`**
+
+Voor driefasige verwarmingsstaven met één tot drie elementen van gelijk vermogen die in ster met nulleider zijn aangesloten en afzonderlijk via relais worden geschakeld.
+Neem de configuratie van elke vermogensstap rechtstreeks op in de YAML als [genest apparaat](#nested-devices) (`stage3` vereist `stage2`).
+Gebruik in de gebruikersinterface rechtstreeks de template **Verwarmingsstaaf met vermogensstappen**.
+
+| Attribuut   | Type            | Verplicht | Beschrijving                                       |
+| ----------- | --------------- | --------- | -------------------------------------------------- |
+| `stage1`    | `charger-typed` | ja        | Relais voor stap 1 (L1)                            |
+| `steppower` | `float`         | ja        | Nominaal vermogen per stap in W (minimaal `500` W) |
+| `stage2`    | `charger-typed` | nee       | Relais voor stap 2 (L2)                            |
+| `stage3`    | `charger-typed` | nee       | Relais voor stap 3 (L3, vereist `stage2`)          |
+
+  </TabItem>
+</Tabs>
+
+## Temperatuursensor \{#tempsensor\}
+
+Een gebruikersgedefinieerde temperatuursensor levert een temperatuurmeting voor een verwarmer als het verwarmingstoestel zelf geen meting levert, of vervangt de eigen meting van het verwarmingstoestel.
+Open in de gebruikersinterface een verwarmer onder **Configuratie → Laadpunten & verwarmers**, klik op **Add temperature sensor** onder **Dedicated temperature sensor** en kies **Gebruiker-gedefiniëerd apparaat**.
+Zie ook [Ondersteunde temperatuursensoren](/nl/heating#temperature-sensors).
+
+### Leesattributen
+
+| Attribuut | Type    | Verplicht | Beschrijving              |
+| --------- | ------- | --------- | ------------------------- |
+| `temp`    | `float` | ja        | Actuele temperatuur in °C |
+
+### Voorbeelden
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Voertuig \{#vehicle\}

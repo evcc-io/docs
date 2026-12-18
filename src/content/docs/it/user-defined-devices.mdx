@@ -3,14 +3,14 @@ title: Dispositivi definiti dall’utente
 description: "Mostra come integrare un caricabatterie, un contatore, un veicolo o un riscaldatore senza template integrato, definendo letture e comandi via HTTP, MQTT o Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Quando crei un caricabatterie, un riscaldatore, un contatore di rete, una batteria domestica, un impianto fotovoltaico, un altro consumatore, un veicolo, una tariffa, un dispositivo limitatore o un servizio di notifica, puoi scegliere l’opzione **Dispositivo definito dall'utente** dall’elenco dei tipi di dispositivo e definire una logica personalizzata basata sul [sistema di plugin](/it/reference/plugins).
+Se nessun modello integrato supporta il tuo dispositivo, seleziona l’opzione per i dispositivi definiti dall’utente nell’elenco dei tipi di dispositivo e definisci una logica personalizzata basata sul [sistema di plugin](/it/reference/plugins).
 
-In questo modo puoi integrare dispositivi che non sono coperti da un template integrato, ad es. leggere la potenza attuale da un endpoint HTTP oppure scrivere una corrente di riferimento via Modbus.
+In questo modo puoi integrare caricabatterie, riscaldatori, sensori di temperatura, contatori, veicoli, tariffe, dispositivi limitatori o servizi di notifica non supportati, ad es. leggendo la potenza attuale da un endpoint HTTP o scrivendo un valore di corrente di riferimento via Modbus.
 
 ## Come definire un dispositivo
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Tutti gli altri esempi in questa pagina usano la forma piatta del blocco di attributi che inserisci nell’interfaccia.
+Salvo diversa indicazione, gli esempi di questa pagina usano lo stesso blocco di attributi senza annidamento che inserisci nell’interfaccia.
 
 Per l’elenco delle sorgenti plugin disponibili (`http`, `mqtt`, `modbus`, …) e degli helper (`calc`, `map`, `watchdog`, …) consulta il [riferimento dei plugin](/it/reference/plugins).
+
+### Dispositivi annidati \{#nested-devices\}
+
+Alcuni modelli combinano altri dispositivi, ad es. **SG Ready tramite relè**, **Resistenza elettrica a stadi** o **Tariffa combinata**.
+Nell’interfaccia, il campo di ciascun dispositivo secondario apre una finestra di dialogo in cui puoi scegliere un modello compatibile o un dispositivo definito dall’utente (ad es. una presa commutabile per un relè).
+
+Se scrivi direttamente in YAML, annida la configurazione del dispositivo secondario nel blocco principale:
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Attributi e funzionalità
 
@@ -333,7 +348,7 @@ I dettagli completi della configurazione si trovano in [Interruttori smart](/it/
 | `enable`       | `bool`  | sì           | Accende/spegne la presa                                                                        |
 | `standbypower` | `float` | no           | Soglia di potenza in W. Sopra: ricarica; sotto: standby. Negativa: statica (senza misurazione) |
 
-### Pompe di calore \{#charger-heating\}
+### Dispositivi di riscaldamento \{#charger-heating\}
 
 Le pompe di calore e dispositivi di riscaldamento simili usano tipi di caricabatterie dedicati, ciascuno con i propri attributi.
 La configurazione completa è descritta in [Pompe di calore, riscaldatori elettrici](/it/heating).
@@ -346,51 +361,109 @@ La configurazione completa è descritta in [Pompe di calore, riscaldatori elettr
 Per pompe di calore con inverter che accettano un valore di riferimento continuo della potenza via Modbus, HTTP o simili.
 La potenza di riscaldamento desiderata viene scritta direttamente tramite `setmaxpower`.
 
-| Attributo     | Tipo    | Obbligatorio | Descrizione                                         |
-| ------------- | ------- | ------------ | --------------------------------------------------- |
-| `power`       | `float` | no           | Potenza attuale in W                                |
-| `energy`      | `float` | no           | Lettura del contatore in kWh                        |
-| `temp`        | `float` | no           | Temperatura attuale in °C                           |
-| `limittemp`   | `int`   | no           | Limite di temperatura interno del dispositivo in °C |
-| `setmaxpower` | `int`   | sì           | Imposta la potenza di riscaldamento massima in W    |
-| `getmaxpower` | `float` | no           | Potenza di riscaldamento massima attuale in W       |
+| Attributo     | Tipo    | Obbligatorio | Descrizione                                                                                                                                     |
+| ------------- | ------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | no           | Potenza attuale in W                                                                                                                            |
+| `energy`      | `float` | no           | Lettura del contatore in kWh                                                                                                                    |
+| `temp`        | `float` | no           | Temperatura attuale in °C                                                                                                                       |
+| `limittemp`   | `int`   | no           | Limite di temperatura interno del dispositivo in °C                                                                                             |
+| `setmaxpower` | `int`   | sì           | Imposta la potenza di riscaldamento massima in W                                                                                                |
+| `getmaxpower` | `int`   | no           | Potenza di riscaldamento massima attuale in W                                                                                                   |
+| `dim`         | `bool`  | no           | Segnala al dispositivo che deve funzionare in modalità ridotta (da configurare insieme a `dimmed`)                                              |
+| `dimmed`      | `bool`  | no           | Indica se la modalità ridotta è attiva (da configurare insieme a `dim`)                                                                         |
+| `dimpower`    | `float` | no           | Potenza massima assorbita presunta in modalità ridotta, in W (valore dichiarativo). I valori negativi escludono il dispositivo dalla riduzione. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Per pompe di calore che espongono l’interfaccia standard SG-Ready come singolo valore di modalità.
+Per pompe di calore in cui l’interfaccia standard SG Ready rappresenta la modalità con un unico valore.
 Sono supportate tre modalità: `1` ridotta, `2` normale, `3` boost.
 
-| Attributo     | Tipo    | Obbligatorio | Descrizione                                                    |
-| ------------- | ------- | ------------ | -------------------------------------------------------------- |
-| `power`       | `float` | no           | Potenza attuale in W                                           |
-| `energy`      | `float` | no           | Lettura del contatore in kWh                                   |
-| `temp`        | `float` | no           | Temperatura attuale in °C                                      |
-| `limittemp`   | `int`   | no           | Limite di temperatura interno del dispositivo in °C            |
-| `setmode`     | `int`   | sì           | Cambia la modalità SG-Ready (1: ridotta, 2: normale, 3: boost) |
-| `getmode`     | `int`   | no           | Modalità SG-Ready attuale (1, 2, 3)                            |
-| `setmaxpower` | `int`   | no           | Imposta la potenza di riscaldamento massima in W               |
+| Attributo     | Tipo    | Obbligatorio | Descrizione                                                                                                                                         |
+| ------------- | ------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | no           | Potenza attuale in W                                                                                                                                |
+| `energy`      | `float` | no           | Lettura del contatore in kWh                                                                                                                        |
+| `temp`        | `float` | no           | Temperatura attuale in °C                                                                                                                           |
+| `limittemp`   | `int`   | no           | Limite di temperatura interno del dispositivo in °C                                                                                                 |
+| `setmode`     | `int`   | sì           | Cambia la modalità SG Ready (1: ridotta, 2: normale, 3: boost)                                                                                      |
+| `getmode`     | `int`   | no           | Modalità SG Ready attuale (1, 2, 3)                                                                                                                 |
+| `setmaxpower` | `int`   | no           | Imposta la potenza di riscaldamento massima in W                                                                                                    |
+| `dimpower`    | `float` | no           | Potenza massima assorbita presunta in modalità ridotta, in W (non imposta da SG Ready). I valori negativi escludono il dispositivo dalla riduzione. |
 
   </TabItem>
-  <TabItem label="SG-Ready tramite relè">
+  <TabItem label="SG Ready tramite relè">
 
 **`type: sgready-relay`**
 
-Per pompe di calore il cui ingresso SG-Ready è cablato come due contatti relè puliti (boost + riduzione).
-Ogni contatto è comandato da un sotto-caricabatterie separato, referenziato per tipo e non tramite plugin.
+Per pompe di calore con ingresso SG Ready cablato tramite contatti puliti di relè (uno per il boost e uno facoltativo per la riduzione).
+Configura ciascun contatto come [dispositivo annidato](#nested-devices) direttamente nel blocco principale.
+Nell’interfaccia, usa direttamente il modello **SG Ready tramite relè** invece di scrivere la configurazione in YAML.
 
-| Attributo   | Tipo            | Obbligatorio | Descrizione                                         |
-| ----------- | --------------- | ------------ | --------------------------------------------------- |
-| `power`     | `float`         | no           | Potenza attuale in W                                |
-| `energy`    | `float`         | no           | Lettura del contatore in kWh                        |
-| `temp`      | `float`         | no           | Temperatura attuale in °C                           |
-| `limittemp` | `int`           | no           | Limite di temperatura interno del dispositivo in °C |
-| `boost`     | `charger-typed` | sì           | Relè per il contatto boost SG-Ready                 |
-| `dim`       | `charger-typed` | no           | Relè per il contatto di riduzione SG-Ready          |
+| Attributo   | Tipo            | Obbligatorio | Descrizione                                                                                                                                         |
+| ----------- | --------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `power`     | `float`         | no           | Potenza attuale in W                                                                                                                                |
+| `energy`    | `float`         | no           | Lettura del contatore in kWh                                                                                                                        |
+| `temp`      | `float`         | no           | Temperatura attuale in °C                                                                                                                           |
+| `limittemp` | `int`           | no           | Limite di temperatura interno del dispositivo in °C                                                                                                 |
+| `boost`     | `charger-typed` | sì           | Relè per il contatto di boost SG Ready                                                                                                              |
+| `dim`       | `charger-typed` | no           | Relè per il contatto di riduzione SG Ready                                                                                                          |
+| `dimpower`  | `float`         | no           | Potenza massima assorbita presunta in modalità ridotta, in W (non imposta da SG Ready). I valori negativi escludono il dispositivo dalla riduzione. |
 
   </TabItem>
+  <TabItem label="Resistenza elettrica a stadi">
+
+**`type: staged-heater`**
+
+Per resistenze elettriche trifase con uno, due o tre elementi di pari potenza, collegati a stella con neutro e comandati singolarmente tramite relè.
+Configura ciascuno stadio come [dispositivo annidato](#nested-devices) direttamente nel blocco principale (`stage3` richiede `stage2`).
+Nell’interfaccia, usa direttamente il modello **Resistenza elettrica a stadi**.
+
+| Attributo   | Tipo            | Obbligatorio | Descrizione                                       |
+| ----------- | --------------- | ------------ | ------------------------------------------------- |
+| `stage1`    | `charger-typed` | sì           | Relè per lo stadio 1 (L1)                         |
+| `steppower` | `float`         | sì           | Potenza nominale per stadio in W (minimo `500` W) |
+| `stage2`    | `charger-typed` | no           | Relè per lo stadio 2 (L2)                         |
+| `stage3`    | `charger-typed` | no           | Relè per lo stadio 3 (L3, richiede `stage2`)      |
+
+  </TabItem>
+</Tabs>
+
+## Sensore di temperatura \{#tempsensor\}
+
+Un sensore di temperatura definito dall’utente fornisce una lettura della temperatura al riscaldatore, aggiungendola se manca o sostituendo quella del dispositivo di riscaldamento.
+Nell’interfaccia, apri un riscaldatore in **Configurazione → Ricarica e riscaldamento**, fai clic su **Add temperature sensor** sotto **Dedicated temperature sensor** e scegli **Dispositivo definito dall'utente**.
+Vedi anche [Sensori di temperatura supportati](/it/heating#temperature-sensors).
+
+### Attributi di lettura
+
+| Attributo | Tipo    | Obbligatorio | Descrizione               |
+| --------- | ------- | ------------ | ------------------------- |
+| `temp`    | `float` | sì           | Temperatura attuale in °C |
+
+### Esempi
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Veicolo \{#vehicle\}

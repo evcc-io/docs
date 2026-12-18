@@ -3,14 +3,14 @@ title: Brugerdefinerede enheder
 description: "Du kan integrere en oplader, en måler, et køretøj eller en varmeenhed uden indbygget skabelon ved selv at definere aflæsning og styring via HTTP, MQTT eller Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "e980a752e926"
+translatedFrom: "de3c33539ce9"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-Når du opretter en oplader, en varmeenhed, en elnetsmåler, et hjemmebatteri, et solcelleanlæg, en anden forbrugsenhed, et køretøj, en tarif, en enhed til effektbegrænsning eller en notifikationstjeneste, kan du vælge **Brugerdefineret enhed** i listen over enhedstyper og beskrive din egen logik med [pluginsystemet](/da/reference/plugins).
+Hvis ingen indbygget skabelon passer til din enhed, skal du vælge den brugerdefinerede mulighed på listen over enhedstyper og beskrive din egen logik med [pluginsystemet](/da/reference/plugins).
 
-På den måde kan du integrere enheder, som ingen indbygget skabelon dækker, f.eks. aflæse den aktuelle effekt fra et HTTP-endpoint eller skrive en ønsket strømstyrke via Modbus.
+På den måde kan du integrere opladere, varmeenheder, temperatursensorer, målere, køretøjer, tariffer, enheder til effektbegrænsning eller notifikationstjenester, som ikke er dækket af en indbygget skabelon, f.eks. ved at aflæse den aktuelle effekt fra et HTTP-endpoint eller skrive en ønsket strømstyrke via Modbus.
 
 ## Sådan definerer du en enhed
 
@@ -35,9 +35,24 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-Alle andre eksempler på denne side bruger den flade attributblok, som du indtaster i brugerfladen.
+Medmindre andet er angivet, bruger eksemplerne på denne side den flade attributblok, som du indtaster i brugerfladen.
 
 Listen over tilgængelige pluginkilder (`http`, `mqtt`, `modbus`, …) og hjælpefunktioner (`calc`, `map`, `watchdog`, …) finder du i [pluginreferencen](/da/reference/plugins).
+
+### Indlejrede enheder \{#nested-devices\}
+
+Nogle skabeloner kombinerer andre enheder, f.eks. **SG Ready via relæer**, **Trindelt varmestav** eller **Kombineret tarif**.
+I brugerfladen åbner hvert felt til en underenhed en dialogboks, hvor du kan vælge en kompatibel skabelon eller en brugerdefineret enhed (f.eks. en styrbar stikkontakt som relæ).
+
+Hvis du skriver YAML direkte, skal du indlejre underenhedens konfiguration i feltet:
+
+```yaml
+type: sgready-relay
+boost:
+  type: template
+  template: shelly
+  host: 192.0.2.10
+```
 
 ## Attributter og features
 
@@ -333,7 +348,7 @@ Den fulde opsætning er beskrevet under [Styrbare stikkontakter](/da/smartswitch
 | `enable`       | `bool`  | ja       | Tænd/sluk stikkontakten                                                                    |
 | `standbypower` | `float` | nej      | Effektgrænse i W. Over den: opladning, under den: standby. Negativ: statisk (ingen måling) |
 
-### Varmepumper \{#charger-heating\}
+### Varmelegemer \{#charger-heating\}
 
 Varmepumper og lignende varmelegemer bruger egne opladertyper, hver med sine egne attributter.
 Den fulde opsætning er beskrevet under [Varmepumper og varmelegemer](/da/heating).
@@ -346,51 +361,109 @@ Den fulde opsætning er beskrevet under [Varmepumper og varmelegemer](/da/heatin
 Til inverterstyrede varmepumper, der modtager en kontinuerlig effektværdi via Modbus, HTTP eller lignende.
 Den ønskede varmeeffekt skrives direkte via `setmaxpower`.
 
-| Attribut      | Type    | Påkrævet | Beskrivelse                            |
-| ------------- | ------- | -------- | -------------------------------------- |
-| `power`       | `float` | nej      | Aktuel effekt i W                      |
-| `energy`      | `float` | nej      | Målerstand i kWh                       |
-| `temp`        | `float` | nej      | Aktuel temperatur i °C                 |
-| `limittemp`   | `int`   | nej      | Enhedens interne temperaturgrænse i °C |
-| `setmaxpower` | `int`   | ja       | Sæt maksimal varmeeffekt i W           |
-| `getmaxpower` | `float` | nej      | Aktuel maksimal varmeeffekt i W        |
+| Attribut      | Type    | Påkrævet | Beskrivelse                                                                                                   |
+| ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nej      | Aktuel effekt i W                                                                                             |
+| `energy`      | `float` | nej      | Målerstand i kWh                                                                                              |
+| `temp`        | `float` | nej      | Aktuel temperatur i °C                                                                                        |
+| `limittemp`   | `int`   | nej      | Enhedens interne temperaturgrænse i °C                                                                        |
+| `setmaxpower` | `int`   | ja       | Sæt maksimal varmeeffekt i W                                                                                  |
+| `getmaxpower` | `int`   | nej      | Aktuel maksimal varmeeffekt i W                                                                               |
+| `dim`         | `bool`  | nej      | Signalér dæmpet drift (skal konfigureres sammen med `dimmed`)                                                 |
+| `dimmed`      | `bool`  | nej      | Aflæs, om driften er dæmpet (skal konfigureres sammen med `dim`)                                              |
+| `dimpower`    | `float` | nej      | Antaget maksimalt effektforbrug ved dæmpning i W (kun til angivelse). Negative værdier fritager for dæmpning. |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-Til varmepumper, der stiller standard-SG-Ready-grænsefladen til rådighed som en enkelt tilstandsværdi.
+Til varmepumper, hvor SG Ready-standardgrænsefladen bruger én enkelt værdi til at angive tilstanden.
 Tre tilstande understøttes: `1` reduceret, `2` normal, `3` boost.
 
-| Attribut      | Type    | Påkrævet | Beskrivelse                                                 |
-| ------------- | ------- | -------- | ----------------------------------------------------------- |
-| `power`       | `float` | nej      | Aktuel effekt i W                                           |
-| `energy`      | `float` | nej      | Målerstand i kWh                                            |
-| `temp`        | `float` | nej      | Aktuel temperatur i °C                                      |
-| `limittemp`   | `int`   | nej      | Enhedens interne temperaturgrænse i °C                      |
-| `setmode`     | `int`   | ja       | Skift SG-Ready-tilstand (1: reduceret, 2: normal, 3: boost) |
-| `getmode`     | `int`   | nej      | Aktuel SG-Ready-tilstand (1, 2, 3)                          |
-| `setmaxpower` | `int`   | nej      | Sæt maksimal varmeeffekt i W                                |
+| Attribut      | Type    | Påkrævet | Beskrivelse                                                                                                                 |
+| ------------- | ------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `power`       | `float` | nej      | Aktuel effekt i W                                                                                                           |
+| `energy`      | `float` | nej      | Målerstand i kWh                                                                                                            |
+| `temp`        | `float` | nej      | Aktuel temperatur i °C                                                                                                      |
+| `limittemp`   | `int`   | nej      | Enhedens interne temperaturgrænse i °C                                                                                      |
+| `setmode`     | `int`   | ja       | Skift tilstand for SG Ready (1: reduceret, 2: normal, 3: boost)                                                             |
+| `getmode`     | `int`   | nej      | Aktuel tilstand for SG Ready (1, 2, 3)                                                                                      |
+| `setmaxpower` | `int`   | nej      | Sæt maksimal varmeeffekt i W                                                                                                |
+| `dimpower`    | `float` | nej      | Antaget maksimalt effektforbrug ved dæmpning i W (SG Ready håndhæver ikke grænsen). Negative værdier fritager for dæmpning. |
 
   </TabItem>
-  <TabItem label="SG-Ready via relæer">
+  <TabItem label="SG Ready via relæer">
 
 **`type: sgready-relay`**
 
-Til varmepumper, hvis SG-Ready-indgang er tilsluttet som to potentialfrie relækontakter (boost + dæmpning).
-Hver kontakt styres af en separat underoplader, som angives med sin type og ikke via plugins.
+Til varmepumper, hvor indgangen til SG Ready er tilsluttet potentialfrie relækontakter (boost og eventuelt dæmpning).
+Hver kontakt konfigureres som en [indlejret enhed](#nested-devices) direkte i det tilhørende felt.
+Brug skabelonen **SG Ready via relæer** direkte i brugerfladen i stedet for at skrive YAML.
 
-| Attribut    | Type            | Påkrævet | Beskrivelse                            |
-| ----------- | --------------- | -------- | -------------------------------------- |
-| `power`     | `float`         | nej      | Aktuel effekt i W                      |
-| `energy`    | `float`         | nej      | Målerstand i kWh                       |
-| `temp`      | `float`         | nej      | Aktuel temperatur i °C                 |
-| `limittemp` | `int`           | nej      | Enhedens interne temperaturgrænse i °C |
-| `boost`     | `charger-typed` | ja       | Relæ til SG-Ready-boostkontakten       |
-| `dim`       | `charger-typed` | nej      | Relæ til SG-Ready-dæmpningskontakten   |
+| Attribut    | Type            | Påkrævet | Beskrivelse                                                                                                                 |
+| ----------- | --------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `power`     | `float`         | nej      | Aktuel effekt i W                                                                                                           |
+| `energy`    | `float`         | nej      | Målerstand i kWh                                                                                                            |
+| `temp`      | `float`         | nej      | Aktuel temperatur i °C                                                                                                      |
+| `limittemp` | `int`           | nej      | Enhedens interne temperaturgrænse i °C                                                                                      |
+| `boost`     | `charger-typed` | ja       | Relæ til boostkontakten på SG Ready                                                                                         |
+| `dim`       | `charger-typed` | nej      | Relæ til dæmpningskontakten på SG Ready                                                                                     |
+| `dimpower`  | `float`         | nej      | Antaget maksimalt effektforbrug ved dæmpning i W (SG Ready håndhæver ikke grænsen). Negative værdier fritager for dæmpning. |
 
   </TabItem>
+  <TabItem label="Trindelt varmestav">
+
+**`type: staged-heater`**
+
+Til trefasede varmestave med et til tre varmeelementer med samme effekt, som er stjernekoblet med nulleder og kobles enkeltvis via relæer.
+Hvert trin konfigureres som en [indlejret enhed](#nested-devices) direkte i det tilhørende felt (`stage3` kræver `stage2`).
+Brug skabelonen **Trindelt varmestav** direkte i brugerfladen.
+
+| Attribut    | Type            | Påkrævet | Beskrivelse                               |
+| ----------- | --------------- | -------- | ----------------------------------------- |
+| `stage1`    | `charger-typed` | ja       | Relæ til trin 1 (L1)                      |
+| `steppower` | `float`         | ja       | Mærkeeffekt pr. trin i W (mindst `500` W) |
+| `stage2`    | `charger-typed` | nej      | Relæ til trin 2 (L2)                      |
+| `stage3`    | `charger-typed` | nej      | Relæ til trin 3 (L3, kræver `stage2`)     |
+
+  </TabItem>
+</Tabs>
+
+## Temperatursensor \{#tempsensor\}
+
+En brugerdefineret temperatursensor leverer en temperaturmåling til en varmeenhed og tilføjer dermed en måling eller erstatter varmelegemets egen måling.
+Åbn en varmeenhed under **Opsætning → Ladere og varmelegemer**, klik på **Add temperature sensor** under **Dedicated temperature sensor**, og vælg **Brugerdefineret enhed**.
+Se også [Understøttede temperatursensorer](/da/heating#temperature-sensors).
+
+### Læseattributter
+
+| Attribut | Type    | Påkrævet | Beskrivelse            |
+| -------- | ------- | -------- | ---------------------- |
+| `temp`   | `float` | ja       | Aktuel temperatur i °C |
+
+### Eksempler
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Køretøj \{#vehicle\}

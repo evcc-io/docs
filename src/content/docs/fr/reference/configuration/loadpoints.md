@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Configurez les points de charge dans evcc.yaml avec chargeur, compteur et véhicule, choisissez le mode par défaut et ajustez l’interrogation, les seuils et les phases."
 sidebar:
   order: 3
-translatedFrom: "05c846a87f23"
+translatedFrom: "6cb59312ae3a"
 ---
 
 `loadpoints` (points de charge) est une liste de points de charge qui associe pour chacun un chargeur, des véhicules et, si nécessaire, un compteur, avec d’autres paramètres facultatifs. Une configuration minimale nécessite un chargeur.
@@ -67,6 +67,21 @@ meter: charge
 ```
 
 La valeur `charge` correspond ici à la valeur du paramètre `name` dans la [définition du compteur électrique](/fr/reference/configuration/meters#name).
+
+---
+
+### `tempSensor` {#tempsensor}
+
+Référence à une entrée `tempsensors`, réservée aux points de chauffage.
+Ajoute une mesure de température ou remplace celle fournie par le dispositif de chauffage (voir [Capteurs de température compatibles](/fr/heating#temperature-sensors)).
+
+**Exemple** :
+
+```yaml
+tempSensor: tank_temp
+```
+
+Attribuez à `tempSensor` la valeur du champ `name` d’un capteur défini sous `tempsensors:` (voir [Capteur de température personnalisé](/fr/user-defined-devices#tempsensor)).
 
 ---
 
