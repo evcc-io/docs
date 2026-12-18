@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   dropStamp,
+  nameErrors,
   parseAnswer,
   parseHunks,
   shape,
@@ -97,4 +98,31 @@ test("a wrong number of lines or hunks is rejected", () => {
     () => parseAnswer("=== 1\na", hunks, enNew),
     /expected 3 hunks/,
   );
+});
+
+test("template names on new lines have to match the terms table", () => {
+  const names = [["Staged heating rod", "Mehrstufiger Heizstab"]];
+  const en = [
+    "Use **Staged heating rod**.",
+    "",
+    "Staged heating rods are fine.",
+  ];
+  const bad = [
+    "---",
+    "---",
+    "Nimm **Stufenheizstab**.",
+    "",
+    "Stufenheizstäbe gehen.",
+  ];
+  assert.equal(nameErrors(names, en, bad).length, 1);
+  // the same line was already there before: not this update's business
+  assert.deepEqual(nameErrors(names, en, bad, bad), []);
+  const good = [
+    "Nimm **Mehrstufiger Heizstab**.",
+    "",
+    "Stufenheizstäbe gehen.",
+  ];
+  assert.deepEqual(nameErrors(names, en, good), []);
+  // not line-aligned: no verdict
+  assert.deepEqual(nameErrors(names, en, ["Nimm **Stufenheizstab**."]), []);
 });
