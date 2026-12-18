@@ -14,7 +14,6 @@ const INTROS = [
   "vehicles",
   "smartswitches",
   "heating",
-  "heating-outro",
   "tariffs",
   "external-limit",
   "external-limit-outro",

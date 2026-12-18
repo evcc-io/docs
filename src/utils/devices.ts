@@ -46,11 +46,20 @@ export const HEATING_GROUPS: Record<string, "heating"> = {
   "Heating devices": "heating",
 };
 
+// Generic heating templates share the localized "Generic support" group with generic EV chargers.
+const HEATING_GENERIC_TEMPLATES = new Set([
+  "demo-heatpump",
+  "eebus-ohpcf",
+  "sgready-relays",
+  "staged-heater",
+]);
+
 export const CODE_PREAMBLES: Record<string, string> = {
   vehicle: "vehicles:\n    - name: my_car",
   charger: "chargers:\n    - name: my_charger",
   smartswitch: "chargers:\n    - name: my_smartswitch",
   heating: "chargers:\n    - name: my_heating",
+  tempsensor: "tempsensors:\n    - name: my_tempsensor",
   meter: "meters:\n    - name: my_meter",
   grid: "meters:\n    - name: my_grid",
   pv: "meters:\n    - name: my_pv",
@@ -157,6 +166,13 @@ export function filterMetersByUsage<
   return meters.filter((m) => m.data.render.some((r) => r.usage === usage));
 }
 
+function isHeating(d: DeviceEntry): boolean {
+  return (
+    HEATING_GROUPS[d.data.product.group ?? ""] === "heating" ||
+    HEATING_GENERIC_TEMPLATES.has(d.data.template ?? "")
+  );
+}
+
 export function filterByType<T extends DeviceEntry>(
   devices: T[],
   type: "charger" | "smartswitch" | "heating",
@@ -167,17 +183,14 @@ export function filterByType<T extends DeviceEntry>(
     );
   }
   if (type === "heating") {
-    return devices.filter(
-      (d) => HEATING_GROUPS[d.data.product.group ?? ""] === "heating",
-    );
+    return devices.filter(isHeating);
   }
   // charger: exclude smartswitch + heating
-  return devices.filter((d) => {
-    const g = d.data.product.group ?? "";
-    return (
-      CHARGER_GROUPS[g] !== "smartswitch" && HEATING_GROUPS[g] !== "heating"
-    );
-  });
+  return devices.filter(
+    (d) =>
+      CHARGER_GROUPS[d.data.product.group ?? ""] !== "smartswitch" &&
+      !isHeating(d),
+  );
 }
 
 function stableStringify(value: any): string {
@@ -286,7 +299,8 @@ export function featuresFor(
     | "heating"
     | "hems"
     | "messenger"
-    | "curtailer",
+    | "curtailer"
+    | "tempsensor",
   entry: DeviceEntry,
   lang: string,
 ): string[] {
@@ -329,7 +343,8 @@ export function collectionName(
     | "tariffs"
     | "hems"
     | "messengers"
-    | "curtailers",
+    | "curtailers"
+    | "tempsensors",
   lang: string,
   channel: Channel,
 ): string {
@@ -355,7 +370,8 @@ export function templateEditUrl(
     | "tariff"
     | "hems"
     | "messenger"
-    | "curtailer",
+    | "curtailer"
+    | "tempsensor",
 ): string | undefined {
   return entry.data.template
     ? `https://github.com/evcc-io/evcc/tree/master/templates/definition/${dir}/${entry.data.template}.yaml`
@@ -373,7 +389,8 @@ export function buildCodeBlocks(
     | "tariff"
     | "hems"
     | "messenger"
-    | "curtailer",
+    | "curtailer"
+    | "tempsensor",
 ): string[] {
   const render = (entry.data.render as any[]) ?? [];
   if (type === "hems") {
@@ -424,7 +441,8 @@ export async function deviceDetailPaths(opts: {
     | "tariffs"
     | "hems"
     | "messengers"
-    | "curtailers";
+    | "curtailers"
+    | "tempsensors";
   /** URL segment, e.g. "smartswitches" (may differ from the collection prefix). */
   urlType: string;
   channel: Channel;
@@ -493,7 +511,8 @@ export type DeviceKind =
   | "tariff"
   | "hems"
   | "messenger"
-  | "curtailer";
+  | "curtailer"
+  | "tempsensor";
 
 /** Page title of a device: "Brand Model", falling back to the template id. */
 export function deviceTitle(entry: DeviceEntry): string {

@@ -2,10 +2,15 @@
 import DeviceDetailLayout from "@components/DeviceDetailLayout.astro";
 import { deviceDetailPaths, featuresFor, buildCodeBlocks, templateEditUrl } from "@utils/devices";
 
-export const getStaticPaths = () =>
-  deviceDetailPaths({ prefix: "chargers", urlType: "heating", channel: "nightly", filterType: "heating" });
+// heating devices and temperature sensors share the heating URL space
+export const getStaticPaths = async () => [
+  ...(await deviceDetailPaths({ prefix: "chargers", urlType: "heating", channel: "nightly", filterType: "heating" })),
+  ...(await deviceDetailPaths({ prefix: "tempsensors", urlType: "heating", channel: "nightly" })),
+];
 
 const { entry, lang, counterpartHref } = Astro.props as any;
+const isTempSensor = entry.collection.startsWith("tempsensors");
+const kind: "heating" | "tempsensor" = isTempSensor ? "tempsensor" : "heating";
 ---
 
 <DeviceDetailLayout
@@ -14,8 +19,8 @@ const { entry, lang, counterpartHref } = Astro.props as any;
   channel="nightly"
   type="heating"
   categoryLabel={Astro.locals.t("devices.heating")}
-  features={featuresFor("heating", entry, lang)}
-  codeBlocks={buildCodeBlocks(entry, "heating")}
-  editUrl={templateEditUrl(entry, "charger")}
+  features={featuresFor(kind, entry, lang)}
+  codeBlocks={buildCodeBlocks(entry, kind)}
+  editUrl={templateEditUrl(entry, isTempSensor ? "tempsensor" : "charger")}
   counterpartHref={counterpartHref}
 />
