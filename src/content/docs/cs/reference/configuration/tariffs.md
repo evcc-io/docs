@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Popisuje, jak v evcc.yaml nastavit tarify dodávky a výkupu, předpovědi CO₂ a soláru a časově závislé poplatky za distribuci pro statistiku úspor a chytré plány nabíjení."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 Můžete zadat svůj tarif dodávky energie a případně i tarif výkupu energie.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+Význam těchto položek včetně poplatků, vzorců a nepovinné položky `planner` vysvětluje stránka [Tarify a předpovědi](/cs/tariffs).
 
 **Příklad: konstantní cena energie**
 
@@ -82,6 +86,31 @@ Pokud se zóny překrývají, platí poslední odpovídající zóna.
 Pokud je nastaven vzorec `formula`, obsahuje proměnná `charges` hodnotu zóny pro příslušný časový úsek.
 
 Tarif `fixed` s `chargesZones` se chová jako dynamický tarif: plánovač upřednostňuje levná období a zobrazuje se cenový graf.
+
+## Sloučený tarif {#merged}
+
+Tarif typu `merged` používá ceny z tarifu `primary` a tam, kde končí, na ně navazuje cenami z tarifu `secondary`, takže například po skutečných tržních cenách může následovat předpověď cen na delší období.
+Tarif `secondary` se použije také v případě, že tarif `primary` není dostupný.
+Podrobnosti o tom, jak tento typ tarifu funguje, najdete v části [Sloučený tarif](/cs/tariffs#merged).
+
+**Příklad**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # služba pro předpověď cen
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Příznaky funkcí
 

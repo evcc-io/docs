@@ -3,7 +3,7 @@ title: Benutzerdefinierte Geräte
 description: "Zeigt, wie du Wallboxen, Zähler, Fahrzeuge oder Heizungen ohne eingebaute Vorlage einbindest und Messwerte und Steuerung selbst per HTTP, MQTT oder Modbus definierst."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Genau eines der Attribute `price` oder `forecast` muss konfiguriert sein.
 | `charges`      | `float`    | nein         | Fester Aufschlag pro kWh, der zu jedem Wert addiert wird. Standard `0`.                                                                                                                                        |
 | `chargesZones` | `list`     | nein         | Zeitabhängige Aufschläge (z. B. Netzentgelte), die `charges` für bestimmte Zeiträume überschreiben. Siehe [zeitabhängige Netzentgelte](/de/reference/configuration/tariffs#charges-zones).                     |
 | `tax`          | `float`    | nein         | Prozentualer Steuersatz auf das Ergebnis, z. B. `0.2` für 20%. Standard `0`.                                                                                                                                   |
-| `formula`      | `string`   | nein         | Go-Ausdruck für eine eigene Berechnung, in dem `price`, `charges` und `tax` als Variablen zur Verfügung stehen. Siehe [Beispiele](#formula-examples).                                                          |
+| `formula`      | `string`   | nein         | Go-Ausdruck für eine eigene Berechnung. Syntax und Beispiele findest du unter [Benutzerdefinierte Formel](/de/tariffs#formula).                                                                                |
 | `interval`     | `duration` | nein         | Abfrageintervall für `forecast`. Standard `1h`.                                                                                                                                                                |
 | `cache`        | `duration` | nein         | Cache-Dauer für `price`. Standard `15m`.                                                                                                                                                                       |
 
@@ -526,6 +526,8 @@ forecast:
 Das Plugin muss eine JSON-Struktur mit einer Liste von Zeiträumen und Preisen zurückgeben.
 Die Datumsfelder müssen in der Form `YYYY-MM-DDTHH:MM:SSZ` vorliegen, der Preis in der korrekten Währungseinheit (z. B. EUR).
 evcc arbeitet intern mit 15-Minuten-Intervallen, Plugins können aber auch stündliche Daten liefern, die automatisch umgerechnet werden.
+Ein Preis, der sich noch ändern kann, etwa wenn er aus einer Preisvorhersage stammt, lässt sich mit `"estimate": true` kennzeichnen.
+Er erscheint [schraffiert im Preisdiagramm](/de/tariffs#merged) und wird in Ladeplänen wie jeder andere Preis verwendet.
 
 ```json
 [
@@ -547,34 +549,11 @@ evcc arbeitet intern mit 15-Minuten-Intervallen, Plugins können aber auch stün
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Das `formula`-Feld akzeptiert einen Go-Ausdruck, in dem `price`, `charges`, `tax` und der Zeitstempel `ts` des Zeitfensters als Variablen zur Verfügung stehen.
-Die [`math`-Bibliothek](https://pkg.go.dev/math) und [`time.Time`](https://pkg.go.dev/time#Time)-Methoden auf `ts` stehen zur Verfügung.
-Die Formel wird für den aktuellen Preis und jedes Zeitfenster der Vorhersage ausgeführt.
-
-**Preisobergrenze**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Deckelt das Ergebnis bei 50 ct/kWh.
-
-**Keine Einspeisevergütung bei negativen Börsenpreisen** (deutsche PV-Anlagen, Inbetriebnahme nach dem 25. Februar 2025):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Zahlt eine feste Einspeisevergütung von 7 ct/kWh, außer wenn der Börsenstrompreis negativ ist.
 
 ## Externe Begrenzung \{#external-limit\}
 

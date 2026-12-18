@@ -3,7 +3,7 @@ title: Zařízení definovaná uživatelem
 description: "Připojte nabíječku, měřič, vozidlo nebo topení, pro které neexistuje vestavěná šablona, a jejich hodnoty i ovládání si definujte sami přes HTTP, MQTT nebo Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Nakonfigurovat je nutné právě jeden z atributů `price` nebo `forecast`.
 | `charges`      | `float`    | ne      | Pevný příplatek za kWh přičtený ke každé hodnotě. Výchozí `0`.                                                                                                                          |
 | `chargesZones` | `list`     | ne      | Časově závislé příplatky (např. síťové poplatky), které pro určitá období přepisují `charges`. Viz [časově závislé síťové poplatky](/cs/reference/configuration/tariffs#charges-zones). |
 | `tax`          | `float`    | ne      | Procentní daň použitá na výsledek, např. `0.2` pro 20 %. Výchozí `0`.                                                                                                                   |
-| `formula`      | `string`   | ne      | Výraz v Go pro vlastní výpočet, ve kterém jsou k dispozici proměnné `price`, `charges` a `tax`. Viz [příklady](#formula-examples).                                                      |
+| `formula`      | `string`   | ne      | Výraz v Go pro vlastní výpočet. Syntaxi a příklady najdete v části [Vlastní vzorec](/cs/tariffs#formula).                                                                               |
 | `interval`     | `duration` | ne      | Interval dotazování pro `forecast`. Výchozí `1h`.                                                                                                                                       |
 | `cache`        | `duration` | ne      | Doba uložení v mezipaměti pro `price`. Výchozí `15m`.                                                                                                                                   |
 
@@ -526,6 +526,8 @@ forecast:
 Plugin musí vracet strukturu JSON se seznamem časových úseků a cen.
 Pole s datem musí mít tvar `YYYY-MM-DDTHH:MM:SSZ` a cena musí být ve správné měnové jednotce (např. EUR).
 evcc interně pracuje s 15minutovými intervaly; pluginy mohou vracet hodinová data, která se převedou automaticky.
+Cenu, která se ještě může změnit, například cenu z předpovědi, lze označit pomocí `"estimate": true`.
+V cenovém grafu se [zobrazí šrafovaně](/cs/tariffs#merged) a plány nabíjení s ní počítají stejně jako s jakoukoli jinou cenou.
 
 ```json
 [
@@ -547,34 +549,11 @@ evcc interně pracuje s 15minutovými intervaly; pluginy mohou vracet hodinová
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Pole `formula` přijímá výraz v Go, ve kterém jsou k dispozici proměnné `price`, `charges`, `tax` a časové razítko úseku `ts`.
-K dispozici jsou [knihovna `math`](https://pkg.go.dev/math) a metody [`time.Time`](https://pkg.go.dev/time#Time) na `ts`.
-Vzorec se vyhodnocuje pro aktuální cenu i pro každý úsek předpovědi.
-
-**Cenový strop**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Omezí výsledek na 50 ct/kWh.
-
-**Bez tarifu výkupu energie při záporných cenách na denním trhu** (německé fotovoltaické elektrárny uvedené do provozu po 25. únoru 2025):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Vyplácí pevný tarif výkupu energie 7 ct/kWh, kromě případů, kdy je cena na denním trhu záporná.
 
 ## Externí limit \{#external-limit\}
 

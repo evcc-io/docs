@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Configurez dans evcc.yaml les tarifs du réseau et les prévisions CO₂ et solaires pour les statistiques d’économies, les plans de charge et les frais de réseau horaires."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 Vous pouvez indiquer votre tarif d’électricité et, le cas échéant, votre tarif d’export vers le réseau.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+La section [Tarifs & prévisions](/fr/tariffs) explique le rôle de ces paramètres, notamment les frais, les formules et l’entrée facultative `planner`.
 
 **Exemple : prix de l’énergie constant**
 
@@ -82,6 +86,31 @@ Si des zones se chevauchent, la dernière zone correspondante l’emporte.
 Lorsqu’une `formula` est configurée, la variable `charges` contient la valeur de la zone pour le créneau horaire concerné.
 
 Un tarif `fixed` avec `chargesZones` est traité comme un tarif dynamique : la planification privilégie les périodes bon marché et le graphique des prix s’affiche.
+
+## Tarif combiné {#merged}
+
+Un tarif de type `merged` utilise les prix du tarif `primary`, puis ceux du tarif `secondary` au-delà de la période couverte par le premier, par exemple pour faire suivre les prix réels du marché par une prévision de prix à plus long terme.
+Le tarif `secondary` est également utilisé si le tarif `primary` est indisponible.
+Consultez la section [Tarif combiné](/fr/tariffs#merged) pour en savoir plus sur son fonctionnement.
+
+**Exemple** :
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # service de prévision des prix
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Fonctionnalités optionnelles
 

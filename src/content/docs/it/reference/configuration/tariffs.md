@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Configura in evcc.yaml tariffe di prelievo e immissione, previsioni CO₂ e solari per statistiche di risparmio, piani di ricarica intelligenti e tariffe di rete orarie."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 Puoi indicare la tua tariffa di prelievo e, se presente, la tua tariffa di immissione.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+In [Tariffe e previsioni](/it/tariffs) trovi una spiegazione di queste voci, comprese le maggiorazioni, le formule e la voce facoltativa `planner`.
 
 **Ad esempio: prezzo dell’energia costante**
 
@@ -82,6 +86,31 @@ Se le zone si sovrappongono, vale l’ultima zona corrispondente.
 Se è configurata una `formula`, la variabile `charges` contiene il valore della zona per la rispettiva fascia oraria.
 
 Una tariffa `fixed` con `chargesZones` viene trattata come una tariffa dinamica: il pianificatore preferisce i periodi economici e viene mostrato il grafico dei prezzi.
+
+## Tariffa combinata {#merged}
+
+Una tariffa di tipo `merged` usa i prezzi della tariffa `primary` e, quando questi terminano, passa a quelli della tariffa `secondary`, ad es. dai prezzi effettivi di mercato a una previsione dei prezzi su un periodo più lungo.
+La tariffa `secondary` si usa anche se la tariffa `primary` non è disponibile.
+Per i dettagli sul funzionamento, vedi [Tariffa combinata](/it/tariffs#merged).
+
+**Esempio**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # servizio di previsione dei prezzi
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Flag di funzionalità
 

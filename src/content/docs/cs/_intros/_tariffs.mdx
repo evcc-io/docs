@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Tarify a předpovědi jsou data, ze kterých vychází statistiky i nabíjení optimalizované podle ceny a CO₂.
-evcc rozlišuje pět druhů:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Cena elektřiny ze sítě** (`grid`): kolik platíte za každou kWh odebranou ze sítě.
-- **Cena za export do sítě** (`feedin`): kolik vám zaplatí za solární energii exportovanou do sítě.
-- **Intenzita uhlíkové stopy** (`co2`): kolik CO₂ připadá na kWh elektřiny ze sítě, z čehož vychází limit CO₂.
-- **Solární předpověď** (`solar`): očekávaná solární výroba, se kterou počítají plány nabíjení a řízení baterie.
-- **Předpověď teploty** (`temperature`): očekávaná venkovní teplota ve vaší lokalitě, ze které vychází odhad potřeby tepla.
+Díky tarifům vidíte, kolik vás nabíjení stojí, a můžete nabíjet, když je elektřina levná.
+Předpovědi ukazují očekávanou solární výrobu, intenzitu emisí CO₂ a venkovní teplotu.
+Tarify i předpovědi nastavíte v části **Konfigurace → Tarify a Předpovědní modely**.
+Všechny podporované poskytovatele najdete [v seznamu níže](#providers).
 
-## Cenové modely \{#kinds\}
+## Váš tarif elektřiny \{#grid\}
 
-Pro ceny odběru ze sítě a exportu do sítě jsou běžné tři cenové modely:
+Zvolte **Přidat tarif → Přidat tarif pro dodávku energie** a v poli **Poskytovatel** vyberte možnost, která odpovídá vaší smlouvě.
+Měnu můžete změnit v části **Konfigurace → Obecné → Měna**.
 
-- **Pevná cena:** konstantní cena za kWh.
-  Hodí se pro většinu standardních smluv.
-- **Časově závislá cena:** základní cena doplněná o pevně dané zóny podle dnů v týdnu, hodin nebo měsíců.
-  Použijte ji pro denní a noční tarify, letní a zimní sazby nebo zapojení s dvoutarifovým elektroměrem.
-- **Dynamická / tržní cena:** hodinové spotové ceny od externího poskytovatele (např. Tibber, awattar, Octopus, Energy Charts).
-  Je nutná pro [automatické nabíjení v levných hodinách](/cs/features/dynamic-prices).
+### Pevná cena \{#fixed\}
 
-Můžete také použít **zdroje dat definované uživatelem** přes HTTP, MQTT, skripty nebo Modbus.
-Více najdete v části [Zařízení definovaná uživatelem](/cs/user-defined-devices) a v [referenční dokumentaci tarifů](/cs/reference/configuration/tariffs).
+Cena za kWh je vždy stejná.
+Zvolte **Pevná cena** a zadejte svou cenu za kWh.
+
+### Časově závislý tarif \{#time-based\}
+
+Cena závisí na čase, např. v noci nebo o víkendu je nižší.
+Zvolte **Časově závislý tarif**, do pole **Výchozí cena** zadejte svou běžnou cenu a pro každé období s jinou cenou použijte **Přidat zónu**.
+Zónu můžete omezit na určité měsíce, dny v týdnu a hodiny.
+
+Pokud se během dne mění jen distribuční poplatky, použijte místo toho [zóny příplatků](#charges-zones).
+
+### Dynamický tarif \{#dynamic\}
+
+Cena se mění podle vývoje na trhu.
+Pokud je váš poskytovatel v seznamu, např. Tibber nebo Octopus Energy, stačí ho vybrat a zadat požadované přístupové údaje.
+
+Pokud váš poskytovatel v seznamu není, použijte [burzovní cenu](#market) a přičtěte své poplatky.
+Pokud ceny získáváte odjinud, můžete připojit vlastní zdroj pomocí [tarifu definovaného uživatelem](/cs/user-defined-devices#tariff).
+
+## Burzovní ceny elektřiny \{#market\}
+
+V Evropě vychází většina dynamických tarifů z cen na denním trhu burzy s elektřinou, např. EPEX Spot.
+Cena se stanovuje pro každý 15minutový interval a ceny na následující den se zveřejňují brzy odpoledne.
+Pokud nabídka elektřiny převyšuje poptávku, může cena klesnout i pod nulu.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Cena elektřiny ze sítě u tarifu založeného na burzovních cenách na kartě Předpověď"
+/>
+
+### Nastavení burzovních cen \{#market-setup\}
+
+V poli **Poskytovatel** zvolte **Energy-Charts Market Price** a vyberte svou **Nabídkovou zónu**.
+Služba je zdarma, nevyžaduje registraci a pokrývá mnoho evropských zemí.
+
+### Přidání poplatků a daně \{#fees\}
+
+Burzovní cena tvoří jen část toho, co platíte.
+Klikněte na **Zobrazit pokročilá nastavení** a doplňte zbývající položky ze smlouvy:
+
+- **Nabíjet:** vše, co platíte navíc za kWh, např. příplatek dodavatele, distribuční poplatky a odvody.
+- **Daň:** DPH jako desetinné číslo, např. `0.19` pro 19 %.
+
+| Příklad       |       Za kWh |
+| ------------- | -----------: |
+| Burzovní cena |      8,00 ct |
+| + Příplatek   |     15,00 ct |
+| + 19 % DPH    |      4,37 ct |
+| **Zaplatíte** | **27,37 ct** |
+
+Tato pole jsou dostupná i u většiny ostatních poskytovatelů.
+Někteří poskytovatelé už mají všechny poplatky zahrnuté v cenách, proto si přečtěte popis v dialogovém okně.
+
+#### Časově závislé distribuční poplatky \{#charges-zones\}
+
+Někteří provozovatelé sítí účtují různé distribuční poplatky podle denní doby, např. podle § 14a EnWG v Německu.
+V části **Zóny příplatků** přidejte zónu pro každé období, kdy se příplatek liší od běžné hodnoty v poli **Nabíjet**.
+Zóna nahrazuje celý příplatek, proto do její hodnoty zahrňte i všechny ostatní poplatky.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="Příplatek 15 ct, v noci 9 ct a v podvečer 20 ct"
+/>
+
+Zóna nemůže přesahovat přes půlnoc, proto místo ní vytvořte dvě zóny.
+Pokud se zóny překrývají, použije se poslední z nich.
+Zóny příplatků fungují i s pevnou cenou a plány nabíjení pak upřednostňují hodiny s nízkými distribučními poplatky.
+
+### Vlastní vzorec \{#formula\}
+
+Pokud příplatek a daň nestačí k vyjádření podmínek vaší smlouvy, zadejte vlastní výpočet do pole **Vzorec**.
+Nahradí standardní výpočet `(price + charges) * (1 + tax)` a může používat tyto hodnoty:
+
+| Název     | Význam                                              |
+| --------- | --------------------------------------------------- |
+| `price`   | Cena od poskytovatele                               |
+| `charges` | Příplatek v daném čase se zohledněním zón příplatků |
+| `tax`     | Daň jako desetinné číslo                            |
+| `ts`      | Začátek časového intervalu v místním čase           |
+
+Částky zadávejte v eurech (nebo ve své hlavní měně), nikoli v centech: 7 ct odpovídá hodnotě `0.07`.
+Vzorec používá syntaxi jazyka Go a umožňuje použít [balíček `math`](https://pkg.go.dev/math) a metody typu [`time.Time`](https://pkg.go.dev/time#Time).
+Vzorec může mít více řádků, přičemž poslední řádek určuje výsledek.
+Po kliknutí na **Ověřit a uložit** se dozvíte, zda vzorec obsahuje chybu.
+
+#### Běžné příklady \{#formula-examples\}
+
+Pokud na denní době, dni v týdnu nebo měsíci závisí jen poplatky, vzorec nepotřebujete a místo něj použijte [zóny příplatků](#charges-zones).
+
+**Procentní přirážka:** dodavatel zvýší burzovní cenu o 3 % ještě před započtením poplatků a daně.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Poplatky už zahrnují daň:** částky na faktuře jsou včetně DPH, takže daň přičtete jen k burzovní ceně.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Cenový strop:** smlouva omezuje cenu na nejvýše 50 ct za kWh.
+Vzorec vypočítá cenu jako obvykle, ale pokud výsledek překročí 50 ct, vrátí 50 ct.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Přepočet měny:** Energy-Charts vždy poskytuje burzovní ceny v eurech.
+Pokud se ve vaší nabídkové zóně používá jiná měna, vynásobte cenu směnným kurzem, v tomto příkladu 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Plánovaná změna poplatků:** už víte, že od začátku roku 2027 se vaše poplatky změní na 17 ct za kWh.
+Vzorec od tohoto data použije novou hodnotu, takže na změnu nemusíte myslet.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Export do sítě za tržní cenu:** dostanete burzovní cenu sníženou o poplatek 1,2 ct za kWh.
+
+```go
+price - 0.012
+```
+
+Pokud podle smlouvy za export do sítě nikdy neplatíte, nastavte dolní hranici výsledku na nulu:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Poplatek jako podíl z tržní ceny:** některé smlouvy, např. v Rakousku, stanovují procentní poplatek, který se účtuje i při záporné ceně.
+Funkce `math.Abs` odstraní záporné znaménko, takže se poplatek nikdy nezmění v bonus.
+V tomto příkladu stojí odběr ze sítě o 3 % více a za export do sítě dostanete o 19 % méně:
+
+```go
+// odběr ze sítě
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// export do sítě
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Bez odměny při záporných cenách:** v Německu dostávají fotovoltaické elektrárny uvedené do provozu od 25. února 2025 pevnou výkupní cenu jen tehdy, když burzovní cena není záporná.
+Provozovatel sítě vám sdělí, zda a od kdy se vás toto pravidlo týká.
+Přidejte tarif výkupu energie, v poli **Poskytovatel** zvolte **Energy-Charts Market Price**, vyberte svou **Nabídkovou zónu** a do vzorce zadejte svou výkupní cenu, v tomto příkladu 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Tarif výkupu energie, který při záporné burzovní ceně nic nevyplácí"
+/>
+
+V cenovém grafu teď v těchto hodinách výkupní cena klesne na nulu.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Cena odběru ze sítě jako plocha, cena exportu do sítě jako čára"
+/>
+
+S [prioritou exportu do sítě](/cs/features/dynamic-feedin#feed-in-priority) se pak nabíjení ze soláru může přesunout do hodin, kdy za export do sítě nic nedostanete.
+
+### Kombinace tarifů \{#merged\}
+
+**Sloučený tarif** kombinuje dva cenové tarify.
+**Primární tarif** se používá po dobu, pro kterou jsou k dispozici jeho ceny.
+**Sekundární tarif** převezme jeho roli v navazujícím období, pokud poskytuje ceny na delší dobu, např. formou cenové předpovědi.
+Použije se také tehdy, když primární tarif není dostupný.
+
+<Steps>
+
+1. Přidejte tarif dodávky energie a v poli **Poskytovatel** vyberte **Sloučený tarif**.
+   Najdete ho v části **Obecné integrace**.
+2. Jako **Primární tarif** nastavte hlavní zdroj, např. Energy-Charts s vašimi poplatky.
+3. Jako **Sekundární tarif** nastavte druhý zdroj, např. službu s cenovou předpovědí.
+   V [seznamu poskytovatelů](#providers) zjistíte, které služby jsou dostupné ve vaší zemi.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Sloučený tarif s primárním a sekundárním tarifem"
+/>
+
+Sekundární tarif musí bez mezery navazovat na konec primárního tarifu, jinak se nepoužije.
+
+Ceny, které jsou zatím jen odhadem, jsou v cenovém grafu vyšrafované.
+Plány nabíjení s nimi také počítají a upraví se, jakmile budou známé konečné ceny.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Konečné ceny, na které navazují odhadované ceny"
+/>
+
+## Tarif výkupu energie \{#export\}
+
+Tento tarif určuje, kolik dostanete za solární energii exportovanou do sítě.
+Zvolte **Přidat tarif → Přidat tarif výkupu energie**.
+Pro pevnou výkupní cenu vyberte **Pevná cena**, v ostatních případech máte k dispozici stejné možnosti jako výše.
+Pokud při záporné burzovní ceně za export nic nedostáváte, použijte [vzorec pro záporné ceny](#negative-prices).
 
 ## Předpovědi \{#forecasts\}
 
-**Intenzitu uhlíkové stopy** poskytují externí služby, jako je Electricity Maps nebo Grünstromindex.
-**Solární předpovědi** poskytují např. Solcast, Forecast.Solar nebo Open-Meteo, obvykle na základě parametrů vaší fotovoltaické elektrárny (poloha, orientace, výkon).
-**Předpovědi teploty** poskytují např. Open-Meteo nebo DWD.
-Očekávaná venkovní teplota se zobrazuje v rozhraní a [optimalizátor](/cs/features/optimizer) ji používá k odhadu potřeby tepla.
+Předpovědi přidáte tlačítkem **Přidat předpovědní model** a najdete je na kartě **Předpověď**.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Karta Předpověď se solární výrobou, cenou elektřiny ze sítě, emisemi CO₂ a venkovní teplotou"
+/>
+
+**Solár:** na základě polohy, orientace a špičkového výkonu ukazuje, kolik energie vaše fotovoltaická elektrárna vyrobí v příštích dnech.
+Pokud jsou panely orientované různými směry, přidejte pro každou střešní plochu samostatnou předpověď.
+Na kartě **Energie** se předpověď porovnává se skutečnou výrobou a funkce **korekce podle reálných dat** podle ní předpověď upravuje.
+[Optimalizátor](/cs/features/optimizer) předpověď používá při výpočtech.
+[Nabíjení ze solárních přebytků](/cs/features/solar-charging) předpověď nepotřebuje a plány nabíjení ji nezohledňují.
+
+**CO₂:** ukazuje, jak čistá je elektřina ze sítě ve vašem regionu.
+Umožňuje [nabíjení optimalizované podle CO₂](/cs/features/co2) a výpočet emisí CO₂ pro nabíjecí relace.
+
+**Teplota:** ukazuje venkovní teplotu ve vaší lokalitě a slouží k odhadu potřeby tepla.
+
+## Předpověď pro plánovač \{#planner\}
+
+Plány nabíjení a limity pro nabíjení [levnou](/cs/features/dynamic-prices#cheap-grid-charging) nebo [čistou](/cs/features/co2) energií ze sítě vycházejí z vašeho dynamického tarifu dodávky energie, a pokud ho nemáte, z předpovědi CO₂.
+Obvykle nemusíte nic nastavovat.
+
+Pokud chcete při plánování vycházet z jiných údajů než z cen, které platíte, zvolte **Přidat předpovědní model → Přidat předpověď pro plánovač**.
+To se hodí například v těchto případech:
+
+- Máte pevnou cenu, ale chcete nabíjet, když je elektřina na burze levná.
+- Máte dynamický tarif, ale chcete nabíjet, když je elektřina čistá.
+- Chcete plánovat podle [předpovědi cen na delší dobu](#merged), ale náklady počítat z přesných cen svého poskytovatele.
+
+Náklady, statistiky i optimalizátor nadále vycházejí z tarifu dodávky energie.

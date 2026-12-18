@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Tariffer og prognoser er de data, der ligger til grund for omkostningsoptimeret og CO₂-bevidst opladning samt for statistikken.
-evcc skelner mellem fem typer:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Strømpris** (`grid`): hvad du betaler pr. kWh, der hentes fra elnettet.
-- **Eksportpris** (`feedin`): hvad du får betalt for solenergi, der eksporteres til elnettet.
-- **CO₂ Intensitet** (`co2`): hvor meget CO₂ der udledes pr. kWh strøm fra elnettet, og dermed grundlaget for CO₂-grænsen.
-- **Sol prognose** (`solar`): forventet solproduktion til planer og batteristyring.
-- **Temperaturprognose** (`temperature`): forventet udetemperatur på din placering, og dermed grundlaget for at forudsige varmebehovet.
+Med dine tariffer kan du se, hvad opladningen koster, og lade op, når strømmen er billig.
+Prognoserne viser den forventede solproduktion, CO₂-intensitet og udetemperatur.
+Du sætter begge dele op under **Opsætning → Tariffer og prognoser**.
+Alle understøttede udbydere er [angivet nedenfor](#providers).
 
-## Tariftyper \{#kinds\}
+## Din eltarif \{#grid\}
 
-For strøm- og eksportpriser findes der typisk tre slags tariffer:
+Vælg **Tilføj tarif → Tilføj elnet import tarif**, og vælg den mulighed i feltet **Udbyder**, der passer til din aftale.
+Du kan ændre valutaen under **Opsætning → Generelle → Møntenhed**.
 
-- **Fast pris:** en konstant pris pr. kWh.
-  Passer til de fleste standardaftaler.
-- **Tidsbaseret pris:** en grundpris plus faste zoner fordelt på ugedage, timer eller måneder.
-  Brug den til dag/nat-tariffer, sommer/vinter-priser eller opsætninger med nattælleværk.
-- **Dynamisk pris/markedspris:** spotpriser time for time, som hentes fra en ekstern udbyder (f.eks. Tibber, awattar, Octopus, Energy Charts).
-  Kræves til [automatisk opladning i billige timer](/da/features/dynamic-prices).
+### Fast pris \{#fixed\}
 
-Du kan også bruge **brugerdefinerede datakilder** via HTTP, MQTT, scripts eller Modbus.
-Se [Brugerdefinerede enheder](/da/user-defined-devices) og [tarifreferencen](/da/reference/configuration/tariffs).
+Din pris pr. kWh er altid den samme.
+Vælg **Fast pris**, og indtast din pris pr. kWh.
+
+### Tidsbaseret tarif \{#time-based\}
+
+Din pris afhænger af tidspunktet, f.eks. hvis strømmen er billigere om natten eller i weekenden.
+Vælg **Tidsbaseret tarif**, indtast din normale pris som **Standardpris**, og brug **Tilføj zone** for hver periode med en anden pris.
+En zone kan afgrænses til bestemte måneder, ugedage og timer.
+
+Hvis det kun er dine nettariffer, der varierer i løbet af døgnet, skal du bruge [tillægszoner](#charges-zones) i stedet.
+
+### Dynamisk tarif \{#dynamic\}
+
+Din pris følger markedet.
+Hvis din udbyder står på listen, f.eks. Tibber eller Octopus Energy, skal du blot vælge den og indtaste de adgangsoplysninger, der bliver bedt om.
+
+Hvis din udbyder ikke står på listen, så brug [børsprisen](#market), og læg dine tillæg til.
+Hvis du får dine priser et andet sted fra, kan du tilslutte din egen kilde med en [brugerdefineret tarif](/da/user-defined-devices#tariff).
+
+## Priser på elbørsen \{#market\}
+
+I Europa er de fleste dynamiske tariffer baseret på priserne for levering næste dag på en elbørs som EPEX Spot.
+Der er en pris for hvert kvarter, og priserne for næste dag offentliggøres først på eftermiddagen.
+Når udbuddet af strøm overstiger efterspørgslen, kan prisen endda blive negativ.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Pris på strøm fra elnettet for en børsbaseret tarif på fanen Prognose"
+/>
+
+### Opsætning af børspriser \{#market-setup\}
+
+Vælg **Energy-Charts-markedspris** som **Udbyder**, og vælg dit **Prisområde**.
+Tjenesten er gratis, kræver ingen registrering og dækker mange europæiske lande.
+
+### Tilføj tillæg og moms \{#fees\}
+
+Børsprisen er kun en del af det, du betaler.
+Åbn **Vis avancerede indstillinger**, og tilføj resten fra din aftale:
+
+- **Oplader:** alt det, du betaler oveni pr. kWh, f.eks. udbyderens tillæg, nettariffer og afgifter.
+- **Moms:** momsen som decimaltal, f.eks. `0.19` for 19 %.
+
+| Eksempel       |      Pr. kWh |
+| -------------- | -----------: |
+| Børspris       |      8,00 ct |
+| + Tillæg       |     15,00 ct |
+| + 19 % moms    |      4,37 ct |
+| **Du betaler** | **27,37 ct** |
+
+Disse felter findes også hos de fleste andre udbydere.
+Nogle udbydere har allerede alle tillæg med i deres priser, så tjek beskrivelsen i dialogboksen.
+
+#### Tidsbaserede nettariffer \{#charges-zones\}
+
+Nogle netselskaber opkræver forskellige nettariffer afhængigt af tidspunktet på døgnet, f.eks. i henhold til § 14a EnWG i Tyskland.
+Tilføj en zone under **Tillægszoner** for hver periode, hvor tillægget afviger fra det normale tillæg i feltet **Oplader**.
+Zonen erstatter hele tillægget, så medregn alle øvrige tillæg i beløbet.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="Tillæg på 15 ct, 9 ct om natten og 20 ct først på aftenen"
+/>
+
+En zone kan ikke gå hen over midnat, så opret to zoner i stedet.
+Hvis zonerne overlapper hinanden, gælder den sidste.
+Tillægszoner fungerer også med en fast pris, og ladeplanerne foretrækker så timerne med lave nettariffer.
+
+### Brugerdefineret formel \{#formula\}
+
+Hvis din aftale ikke kan beskrives med tillæg og moms alene, kan du skrive din egen beregning i feltet **Formel**.
+Den erstatter standardberegningen `(price + charges) * (1 + tax)` og kan bruge følgende værdier:
+
+| Navn      | Indhold                                      |
+| --------- | -------------------------------------------- |
+| `price`   | Prisen fra udbyderen                         |
+| `charges` | Tillægget på tidspunktet, inkl. tillægszoner |
+| `tax`     | Momsen som decimaltal                        |
+| `ts`      | Tidsintervallets start i lokal tid           |
+
+Indtast beløb i euro (eller din primære valuta), ikke i cent: 7 ct skrives som `0.07`.
+Formlen bruger Go-syntaks med pakken [`math`](https://pkg.go.dev/math) og metoderne i [`time.Time`](https://pkg.go.dev/time#Time).
+Den kan strække sig over flere linjer, og den sidste linje er resultatet.
+**Valider & gem** giver besked, hvis der er en fejl.
+
+#### Almindelige eksempler \{#formula-examples\}
+
+Hvis kun dine tillæg afhænger af tidspunkt, ugedag eller måned, behøver du ikke en formel, så brug [tillægszoner](#charges-zones) i stedet.
+
+**Procentvist tillæg:** Din udbyder lægger 3 % oven i børsprisen før øvrige tillæg og moms.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Tillæggene er allerede inkl. moms:** Beløbene på din regning er inkl. moms, så momsen skal kun lægges til børsprisen.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Prisloft:** Din aftale sætter et loft på 50 ct pr. kWh.
+Formlen beregner prisen som normalt og giver 50 ct, hvis resultatet ellers ville være højere.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Valutaomregning:** Energy-Charts leverer altid børspriser i euro.
+Hvis dit prisområde bruger en anden valuta, skal du gange prisen med valutakursen, her 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Planlagt ændring af tillæg:** Du ved allerede, at dine tillæg ændres til 17 ct pr. kWh i starten af 2027.
+Formlen skifter til den nye værdi på den dato, så du ikke selv skal huske det.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Eksport til elnettet til markedspris:** Du får børsprisen minus et gebyr på 1,2 ct pr. kWh.
+
+```go
+price - 0.012
+```
+
+Hvis du ifølge din aftale aldrig selv skal betale for eksport til elnettet, så sæt en nedre grænse på nul:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Gebyr som andel af markedsprisen:** Nogle aftaler, f.eks. i Østrig, opkræver et procentvist gebyr, der også gælder, når prisen er negativ.
+`math.Abs` fjerner minustegnet, så gebyret aldrig bliver til en bonus.
+Her koster import fra elnettet 3 % mere, og eksport til elnettet giver 19 % mindre:
+
+```go
+// import fra elnettet
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// eksport til elnettet
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Ingen betaling ved negative priser:** I Tyskland får solcelleanlæg, der er sat i drift fra og med 25. februar 2025, kun den faste betaling, når børsprisen ikke er negativ.
+Dit netselskab kan fortælle dig, om og fra hvornår det gælder for dig.
+Tilføj en eksporttarif med **Energy-Charts-markedspris** som **Udbyder**, vælg dit **Prisområde**, og indtast din betaling i formlen, her 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Eksporttarif uden betaling, når børsprisen er negativ"
+/>
+
+I prisdiagrammet falder din betaling nu til nul i de timer.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Prisen på import fra elnettet vist som en flade og prisen på eksport til elnettet vist som en linje"
+/>
+
+Med [eksportprioritet](/da/features/dynamic-feedin#feed-in-priority) kan opladning med solenergi så flyttes til de timer, hvor du ikke får betaling for eksport til elnettet.
+
+### Kombiner tariffer \{#merged\}
+
+En **Kombineret tarif** kombinerer to pristariffer.
+**Primær tarif** bruges, så langt dens priser rækker.
+**Sekundær tarif** overtager derefter, hvis den rækker længere, f.eks. hvis den er en prisprognose.
+Den træder også til, hvis den primære tarif ikke er tilgængelig.
+
+<Steps>
+
+1. Tilføj en importtarif, og vælg **Kombineret tarif** som **Udbyder**.
+   Du finder den under **Generiske integrationer**.
+2. Sæt din hovedkilde op som **Primær tarif**, f.eks. Energy-Charts med dine tillæg.
+3. Sæt den anden kilde op som **Sekundær tarif**, f.eks. en tjeneste med prisprognoser.
+   [Listen over udbydere](#providers) viser, hvilke tjenester der findes i dit land.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Kombineret tarif med en primær og en sekundær tarif"
+/>
+
+Den sekundære tarif skal fortsætte uden ophold, hvor den primære tarif slutter, ellers bliver den ignoreret.
+
+Priser, der kun er estimater, vises med skravering i prisdiagrammet.
+Ladeplanerne bruger dem også og tilpasses, så snart de endelige priser kendes.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Endelige priser efterfulgt af estimerede priser"
+/>
+
+## Eksporttarif \{#export\}
+
+Tariffen angiver, hvad du får betalt for den solenergi, du eksporterer til elnettet.
+Vælg **Tilføj tarif → Tilføj eksport tarif til el-nettet**.
+Vælg **Fast pris**, hvis betalingen er fast, ellers har du de samme muligheder som ovenfor.
+Hvis betalingen bortfalder, når børsprisen er negativ, så brug [formlen for negative priser](#negative-prices).
 
 ## Prognoser \{#forecasts\}
 
-**CO₂ Intensitet** kommer fra eksterne tjenester som Electricity Maps eller Grünstromindex.
-**Solprognoser** kommer fra udbydere som Solcast, Forecast.Solar eller Open-Meteo og er normalt baseret på dit anlægs parametre (placering, orientering, effekt).
-**Temperaturprognoser** kommer fra udbydere som Open-Meteo eller DWD.
-Den forventede udetemperatur vises i webgrænsefladen og bruges af [optimizeren](/da/features/optimizer) til at forudsige varmebehovet.
+Tilføj dem med **Tilføj prognose**, og se dem på fanen **Prognose**.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Fanen Prognose med solproduktion, strømpris, CO₂-emissioner og udetemperatur"
+/>
+
+**Sol:** Viser, hvor meget dit anlæg forventes at producere i de kommende dage, ud fra placering, orientering og spidseffekt.
+Hvis dine paneler vender i forskellige retninger, skal du tilføje én prognose pr. tagflade.
+Fanen **Energi** sammenligner prognosen med din faktiske produktion, og **Justering baseret på faktiske data** bruger produktionen til at korrigere prognosen.
+[Optimizeren](/da/features/optimizer) bruger solprognosen i sine beregninger.
+[Opladning med soloverskud](/da/features/solar-charging) kræver ingen prognose, og ladeplanerne tager ikke højde for den.
+
+**CO₂:** Viser, hvor grøn strømmen fra elnettet er i dit område.
+Det gør det muligt at [optimere opladningen efter CO₂](/da/features/co2) og at se CO₂-tal for dine opladningssessioner.
+
+**Temperatur:** Viser udetemperaturen på din placering og bruges til at forudsige dit varmebehov.
+
+## Planlægningsprognose \{#planner\}
+
+Ladeplaner og grænserne for opladning med [billig](/da/features/dynamic-prices#cheap-grid-charging) eller [grøn](/da/features/co2) energi fra elnettet bruger din dynamiske importtarif eller CO₂-prognosen, hvis du ikke har en dynamisk importtarif.
+Normalt behøver du ikke sætte noget op.
+
+Hvis du vil planlægge ud fra andet end de priser, du betaler, skal du vælge **Tilføj prognose → Tilføj planlægnings prognose**.
+Det er nyttigt i tilfælde som disse:
+
+- Du har en fast pris, men vil lade op, når strømmen er billig på elbørsen.
+- Du har en dynamisk tarif, men vil lade op, når strømmen er grøn.
+- Du vil planlægge med en [prisprognose](#merged), der rækker længere frem, men beregne dine omkostninger ud fra de præcise priser fra din udbyder.
+
+Dine omkostninger, din statistik og optimizeren bruger fortsat importtariffen.

@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Stel in evcc.yaml tarieven voor netafname, teruglevering, COâ en voorspelling van zonne-energie in, voor besparingen, slimme laadplannen en netbeheerkosten per tijdvak."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 U kunt uw energietarief en, indien van toepassing, uw terugleververgoeding opgeven.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+De betekenis van deze instellingen, inclusief opslagen, formules en de optionele instelling `planner`, wordt uitgelegd onder [Tarieven & verwachtingen](/nl/tariffs).
 
 **Bijvoorbeeld: constante energieprijs**
 
@@ -82,6 +86,31 @@ Als zones elkaar overlappen, geldt de laatste overeenkomende zone.
 Als er een `formula` is geconfigureerd, bevat de variabele `charges` de zonewaarde van het betreffende tijdslot.
 
 Een `fixed` tarief met `chargesZones` wordt als een dynamisch tarief behandeld: de planner geeft de voorkeur aan goedkope periodes en de prijsgrafiek wordt weergegeven.
+
+## Gecombineerd tarief {#merged}
+
+Een tarief van het type `merged` gebruikt de prijzen van het `primary`-tarief en schakelt voor de periode na de laatste prijs uit dat tarief over op het `secondary`-tarief, bijvoorbeeld van werkelijke marktprijzen naar een prijsverwachting voor een langere periode.
+Het `secondary`-tarief wordt ook gebruikt als het `primary`-tarief niet beschikbaar is.
+Zie [Gecombineerd tarief](/nl/tariffs#merged) voor de werking.
+
+**Voorbeeld**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # dienst voor prijsverwachtingen
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Feature-flags
 

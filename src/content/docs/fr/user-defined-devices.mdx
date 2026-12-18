@@ -3,7 +3,7 @@ title: Appareils personnalisés
 description: "Intégrez un chargeur, un compteur, un véhicule ou un chauffage sans modèle intégré en définissant vous-même ses valeurs et commandes via HTTP, MQTT ou Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Il faut configurer soit `price`, soit `forecast`, mais pas les deux.
 | `charges`      | `float`    | non         | Majoration fixe par kWh ajoutée à chaque valeur. Par défaut `0`.                                                                                                                                             |
 | `chargesZones` | `list`     | non         | Majorations horaires (p. ex. frais de réseau) qui remplacent `charges` pour certaines périodes. Voir [frais de réseau horaires](/fr/reference/configuration/tariffs#charges-zones).                          |
 | `tax`          | `float`    | non         | Taxe en pourcentage appliquée au résultat, p. ex. `0.2` pour 20 %. Par défaut `0`.                                                                                                                           |
-| `formula`      | `string`   | non         | Expression Go pour un calcul personnalisé, avec `price`, `charges` et `tax` disponibles. Voir les [exemples](#formula-examples).                                                                             |
+| `formula`      | `string`   | non         | Expression Go pour un calcul personnalisé. Consultez la section [Formule personnalisée](/fr/tariffs#formula) pour la syntaxe et les exemples.                                                                |
 | `interval`     | `duration` | non         | Intervalle d’interrogation pour `forecast`. Par défaut `1h`.                                                                                                                                                 |
 | `cache`        | `duration` | non         | Durée de mise en cache pour `price`. Par défaut `15m`.                                                                                                                                                       |
 
@@ -526,6 +526,8 @@ forecast:
 Le plugin doit renvoyer une structure JSON contenant une liste de périodes et de prix.
 Les champs de date doivent être au format `YYYY-MM-DDTHH:MM:SSZ` et le prix dans la bonne unité monétaire (p. ex. EUR).
 evcc travaille en interne avec des intervalles de 15 minutes ; les plugins peuvent renvoyer des données horaires, qui sont converties automatiquement.
+Un prix susceptible de changer, par exemple s’il provient d’une prévision de prix, peut être marqué avec `"estimate": true`.
+Il apparaît [en hachures dans le graphique des prix](/fr/tariffs#merged) et les plans de charge l’utilisent comme n’importe quel autre prix.
 
 ```json
 [
@@ -547,34 +549,11 @@ evcc travaille en interne avec des intervalles de 15 minutes ; les plugins pe
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Le champ `formula` accepte une expression Go dans laquelle `price`, `charges`, `tax` et l’horodatage du créneau `ts` sont disponibles.
-Vous pouvez aussi utiliser la [bibliothèque `math`](https://pkg.go.dev/math) et les méthodes de [`time.Time`](https://pkg.go.dev/time#Time) sur `ts`.
-La formule s’exécute pour le prix actuel et pour chaque créneau de prévision.
-
-**Plafond de prix** :
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Plafonne le résultat à 50 ct/kWh.
-
-**Pas de tarif d’export vers le réseau en cas de prix day-ahead négatifs** (installations photovoltaïques allemandes mises en service après le 25 février 2025) :
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Applique un tarif fixe d’export vers le réseau de 7 ct/kWh, sauf lorsque le prix du marché day-ahead est négatif.
 
 ## Limite externe \{#external-limit\}
 

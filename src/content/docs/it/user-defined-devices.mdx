@@ -3,7 +3,7 @@ title: Dispositivi definiti dall’utente
 description: "Mostra come integrare un caricabatterie, un contatore, un veicolo o un riscaldatore senza template integrato, definendo letture e comandi via HTTP, MQTT o Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Va configurato esattamente uno tra `price` e `forecast`.
 | `charges`      | `float`    | no           | Maggiorazione fissa per kWh aggiunta a ogni valore. Predefinito `0`.                                                                                                                                           |
 | `chargesZones` | `list`     | no           | Maggiorazioni a fasce orarie (ad es. oneri di rete) che sostituiscono `charges` in periodi specifici. Vedi [oneri di rete a fasce orarie](/it/reference/configuration/tariffs#charges-zones).                  |
 | `tax`          | `float`    | no           | Aliquota d’imposta applicata al risultato, ad es. `0.2` per il 20%. Predefinito `0`.                                                                                                                           |
-| `formula`      | `string`   | no           | Espressione Go per un calcolo personalizzato, in cui sono disponibili `price`, `charges` e `tax`. Vedi gli [esempi](#formula-examples).                                                                        |
+| `formula`      | `string`   | no           | Espressione Go per un calcolo personalizzato. Vedi [Formula personalizzata](/it/tariffs#formula) per la sintassi e gli esempi.                                                                                 |
 | `interval`     | `duration` | no           | Intervallo di interrogazione per `forecast`. Predefinito `1h`.                                                                                                                                                 |
 | `cache`        | `duration` | no           | Durata della cache per `price`. Predefinito `15m`.                                                                                                                                                             |
 
@@ -526,6 +526,8 @@ forecast:
 Il plugin deve restituire una struttura JSON contenente un elenco di periodi di tempo e prezzi.
 I campi data devono avere la forma `YYYY-MM-DDTHH:MM:SSZ` e il prezzo deve essere nell’unità di valuta corretta (ad es. EUR).
 Internamente evcc lavora con intervalli di 15 minuti; i plugin possono restituire dati orari, che vengono convertiti automaticamente.
+Puoi contrassegnare con `"estimate": true` un prezzo che può ancora cambiare, ad es. perché proviene da una previsione dei prezzi.
+Il prezzo [appare tratteggiato nel grafico dei prezzi](/it/tariffs#merged) e i piani di ricarica lo usano come qualsiasi altro prezzo.
 
 ```json
 [
@@ -547,34 +549,11 @@ Internamente evcc lavora con intervalli di 15 minuti; i plugin possono restituir
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Il campo `formula` accetta un’espressione Go in cui sono disponibili `price`, `charges`, `tax` e il timestamp della fascia `ts`.
-Sono disponibili la [libreria `math`](https://pkg.go.dev/math) e i metodi di [`time.Time`](https://pkg.go.dev/time#Time) su `ts`.
-La formula viene eseguita per il prezzo attuale e per ogni fascia della previsione.
-
-**Tetto al prezzo**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Limita il risultato a 50 ct/kWh.
-
-**Nessuna tariffa di immissione con prezzi day-ahead negativi** (impianti fotovoltaici tedeschi messi in servizio dopo il 25 febbraio 2025):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Paga una tariffa di immissione fissa di 7 ct/kWh, tranne quando il prezzo del mercato day-ahead è negativo.
 
 ## Limite esterno \{#external-limit\}
 
