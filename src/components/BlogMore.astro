@@ -1,0 +1,72 @@
+---
+// Below a blog post: the three newest other posts and the way back to the overview.
+import BlogCard from "@components/BlogCard.astro";
+
+const t = Astro.locals.t;
+const path = Astro.url.pathname.replace(/\/$/, "");
+const posts = Astro.locals.starlightBlog.posts
+  .filter((p) => !p.draft && p.href.replace(/\/$/, "") !== path)
+  .slice(0, 3);
+const locale = Astro.locals.starlightRoute.locale;
+---
+
+<section class="blog-more not-content">
+  <div class="blog-more-head">
+    <h2>{t("blog.more")}</h2>
+    <a href={locale ? `/${locale}/blog` : "/blog"}>{t("blog.allPosts")} →</a>
+  </div>
+  <div class="blog-more-grid">
+    {posts.map((post) => <BlogCard post={post} compact />)}
+  </div>
+</section>
+
+<style is:global>
+  /* without the left navigation Starlight widens the content; a post keeps the reading width */
+  :root:has(.blog-more) {
+    --sl-content-width: 45rem;
+  }
+  /* the text starts at the left edge of the overview grid (72rem, centred) */
+  @media (min-width: 72rem) {
+    :root:has(.blog-more) .main-pane {
+      --sl-content-margin-inline: max(0px, (100vw - 72rem) / 2 - var(--sl-content-pad-x)) auto;
+    }
+  }
+</style>
+
+<style>
+  .blog-more {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .blog-more-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+  }
+  .blog-more-head h2 {
+    font-size: var(--sl-text-xl);
+    color: var(--sl-color-white);
+  }
+  .blog-more-head a {
+    color: var(--sl-color-text-accent);
+    font-weight: 500;
+    text-decoration: none;
+  }
+  .blog-more-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+    gap: 1.25rem;
+  }
+  @media (max-width: 40rem) {
+    .blog-more-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+</style>

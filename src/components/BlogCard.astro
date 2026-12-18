@@ -1,0 +1,167 @@
+---
+// Post card for the blog overview and the "more posts" row below a post.
+import { Image } from "astro:assets";
+import { postImage, postKind, postTile, type BlogPost } from "@utils/blog";
+
+interface Props {
+  post: BlogPost;
+  /** wide card with the image beside the text, for the latest post */
+  wide?: boolean;
+  /** without the description */
+  compact?: boolean;
+}
+
+const { post, wide = false, compact = false } = Astro.props;
+const t = Astro.locals.t;
+const kind = postKind(post);
+const image = postImage(post, wide);
+const date = post.createdAt.toLocaleDateString(Astro.locals.starlightRoute.lang, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+---
+
+<a class:list={["blog-card", { "blog-card-wide": wide }]} href={post.href} data-kind={kind}>
+  {image ? (
+    <Image
+      class="blog-card-image"
+      src={image}
+      alt=""
+      width={wide ? 1200 : 640}
+      height={wide ? 800 : 640}
+      fit="cover"
+      loading={wide ? "eager" : "lazy"}
+    />
+  ) : (
+    <div class="blog-card-image blog-card-tile" aria-hidden="true">{postTile(post)}</div>
+  )}
+  <div class="blog-card-body">
+    <p class="blog-card-meta">
+      <strong>{wide ? t("blog.latest") : t(`blog.kind.${kind}`)}</strong> · <time datetime={post.createdAt.toISOString().slice(0, 10)}>{date}</time>
+    </p>
+    <h3 class="blog-card-title">{post.title}</h3>
+    {!compact && <p class="blog-card-desc">{post.entry.data.description}</p>}
+  </div>
+</a>
+
+<style>
+  .blog-card {
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 1rem;
+    background: var(--sl-color-bg);
+    color: inherit;
+    text-decoration: none;
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .blog-card[hidden] {
+    display: none;
+  }
+  .blog-card:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+  .blog-card-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+  .blog-card-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    font-size: 2.75rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .blog-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem 1.125rem 1.25rem;
+  }
+  .blog-card-meta {
+    font-size: var(--sl-text-xs);
+    color: var(--sl-color-gray-3);
+  }
+  .blog-card-meta strong {
+    color: var(--sl-color-accent-high);
+  }
+  .blog-card-title {
+    font-size: 1.125rem;
+    line-height: 1.3;
+    color: var(--sl-color-white);
+  }
+  .blog-card-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    overflow: hidden;
+    font-size: 0.925rem;
+    line-height: 1.5;
+    color: var(--sl-color-text);
+  }
+
+  /* Small screens: a compact row with the image as thumbnail */
+  @media (max-width: 40rem) {
+    .blog-card:not(.blog-card-wide) {
+      flex-direction: row;
+      align-items: center;
+    }
+    .blog-card:not(.blog-card-wide) .blog-card-image {
+      flex: none;
+      width: 7rem;
+    }
+    .blog-card:not(.blog-card-wide) .blog-card-tile {
+      font-size: 1.5rem;
+    }
+    .blog-card:not(.blog-card-wide) .blog-card-body {
+      min-width: 0;
+      gap: 0.25rem;
+      padding: 0.5rem 1rem;
+    }
+    .blog-card:not(.blog-card-wide) .blog-card-title {
+      font-size: 1rem;
+    }
+    .blog-card:not(.blog-card-wide) .blog-card-desc {
+      display: none;
+    }
+  }
+
+  /* Latest post: image beside the text once there is room */
+  .blog-card-wide .blog-card-image {
+    aspect-ratio: 3 / 2;
+  }
+  .blog-card-wide .blog-card-title {
+    font-size: 1.75rem;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+  .blog-card-wide .blog-card-desc {
+    font-size: 1rem;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+  }
+  @media (min-width: 50rem) {
+    .blog-card-wide {
+      flex-direction: row;
+    }
+    .blog-card-wide .blog-card-image {
+      width: 52%;
+    }
+    .blog-card-wide .blog-card-body {
+      flex: 1;
+      justify-content: center;
+      gap: 0.75rem;
+      padding: 2rem 2.5rem;
+    }
+  }
+</style>

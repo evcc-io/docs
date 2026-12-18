@@ -1,0 +1,149 @@
+---
+// Blog overview: the latest post as a wide card, all others as a grid grouped by year.
+// Rendered inside <StarlightPage>, where the blog plugin has attached its post data.
+import BlogCard from "@components/BlogCard.astro";
+import { KINDS, type BlogPost } from "@utils/blog";
+
+const t = Astro.locals.t;
+const [latest, ...rest] = Astro.locals.starlightBlog.posts.filter((p) => !p.draft);
+
+const years = new Map<number, BlogPost[]>();
+for (const post of rest) {
+  const year = post.createdAt.getUTCFullYear();
+  years.set(year, [...(years.get(year) ?? []), post]);
+}
+---
+
+<div class="blog-overview not-content">
+  <div class="blog-head">
+    <p class="blog-intro">{t("blog.intro")}</p>
+    <div class="blog-filter" role="group" aria-label={t("blog.filter.label")}>
+      {(["all", ...KINDS] as const).map((kind) => (
+        <button type="button" data-filter={kind} aria-pressed={kind === "all" ? "true" : "false"}>
+          {t(`blog.filter.${kind}`)}
+        </button>
+      ))}
+    </div>
+  </div>
+
+  {latest && <BlogCard post={latest} wide />}
+
+  {[...years].map(([year, posts]) => (
+    <section class="blog-year">
+      <h2>{year}</h2>
+      <div class="blog-grid">
+        {posts.map((post) => <BlogCard post={post} />)}
+      </div>
+    </section>
+  ))}
+</div>
+
+<script>
+  // Filter chips: a convenience on large screens, everything stays on the one page.
+  const root = document.querySelector<HTMLElement>(".blog-overview");
+  const buttons = root?.querySelectorAll<HTMLButtonElement>("[data-filter]") ?? [];
+  const apply = (filter: string) => {
+    for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.filter === filter));
+    for (const card of root!.querySelectorAll<HTMLElement>("[data-kind]")) {
+      card.hidden = filter !== "all" && card.dataset.kind !== filter;
+    }
+    for (const year of root!.querySelectorAll<HTMLElement>(".blog-year")) {
+      year.hidden = !year.querySelector("[data-kind]:not([hidden])");
+    }
+  };
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      const filter = button.dataset.filter!;
+      apply(filter);
+      history.replaceState(null, "", filter === "all" ? location.pathname : `#${filter}`);
+    });
+  }
+  // The tag link of a post opens the overview with its chip preselected (/blog#release).
+  // Only where the chips are visible, so the filter can always be reset.
+  const preset = [...buttons].find((b) => b.dataset.filter === location.hash.slice(1));
+  if (preset?.offsetParent) apply(preset.dataset.filter!);
+</script>
+
+<style is:global>
+  /* the grid uses the room the sidebar and the page outline leave free */
+  :root:has(.blog-overview) {
+    --sl-content-width: 72rem;
+  }
+</style>
+
+<style>
+  .blog-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 2.5rem;
+  }
+  .blog-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    /* same distance to the title rule above and to the first card below */
+    margin-bottom: -1rem;
+  }
+  .blog-intro {
+    font-size: var(--sl-text-lg);
+    color: var(--sl-color-gray-2);
+  }
+  .blog-filter {
+    display: none;
+    gap: 0.5rem;
+  }
+  @media (min-width: 50rem) {
+    .blog-filter {
+      display: flex;
+    }
+  }
+  .blog-filter button {
+    padding: 0.2rem 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 999px;
+    background: var(--sl-color-bg);
+    color: var(--sl-color-text);
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .blog-filter button:hover {
+    border-color: var(--sl-color-text-accent);
+  }
+  .blog-filter button[aria-pressed="true"] {
+    border-color: var(--sl-color-accent-high);
+    background: var(--sl-color-accent-high);
+    color: var(--sl-color-bg);
+  }
+  .blog-year {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+  .blog-year h2 {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    font-size: var(--sl-text-xl);
+    color: var(--sl-color-white);
+  }
+  .blog-year h2::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--sl-color-gray-5);
+  }
+  .blog-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.5rem;
+  }
+  @media (max-width: 40rem) {
+    .blog-grid {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+</style>

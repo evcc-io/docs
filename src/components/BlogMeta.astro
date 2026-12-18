@@ -1,0 +1,48 @@
+---
+// Date, category and authors of a blog post, shown below the cover in place of the metadata row of
+// the blog plugin. The category links to the overview with its filter chip preselected.
+import { postKind } from "../utils/blog";
+
+const path = Astro.url.pathname.replace(/\/$/, "");
+const post = Astro.locals.starlightBlog.posts.find((p) => p.href.replace(/\/$/, "") === path);
+const kind = post && postKind(post);
+const authors = post?.authors ?? [];
+const lang = path.split("/")[1];
+const { t } = Astro.locals;
+---
+
+{
+  post && kind && (
+    <p class="blog-meta not-content">
+      <time datetime={post.createdAt.toISOString()}>
+        {t("starlightBlog.post.date", { date: post.createdAt })}
+      </time>
+      <span>
+        {t("blog.category")} <a href={`/${lang}/blog#${kind}`}>{t(`blog.kind.${kind}`)}</a>
+      </span>
+      {authors.length > 0 && (
+        <span>
+          {t(authors.length > 1 ? "blog.authors" : "blog.author")}{" "}
+          {authors.map((a, i) => (
+            <>
+              {i > 0 && ", "}
+              {a.url ? <a href={a.url}>{a.name}</a> : a.name}
+            </>
+          ))}
+        </span>
+      )}
+    </p>
+  )
+}
+
+<style>
+  .blog-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    font-size: var(--sl-text-sm);
+  }
+  .blog-meta a {
+    color: var(--sl-color-text-accent);
+  }
+</style>

@@ -246,6 +246,8 @@ The frontmatter `description` becomes the `<meta name="description">` (search sn
 - **Level**: name the concrete outcome or question the page answers (what you can set up, what behaviour it explains, which platform it covers). Use everyday product terms (charger, meter, home battery, charging point, solar). Mention a config key only when it is the thing people look up (e.g. `residualPower`), at most one or two, written without backticks.
 - **Terms**: use the glossary terms (`../evcc/i18n/glossary/`), UI wording from `../evcc/i18n/en.json` and the page's own headings; the pipeline translates the description with the page.
 - **Blog posts**: start with the kind and date so readers and LLMs can judge age, e.g. "Release notes for evcc 0.124 from February 2024 with …" or "Community portrait from August 2024: …".
+- **Blog overview image**: a `square.webp` next to an English post is its image on the blog overview in every locale. Without one the overview crops the `cover`, and posts without any image get a tile with the version number or the month.
+- **Blog tags**: every post has exactly one tag, `release`, `community` or `news`. It is the category shown on the post, the label on the overview card and the filter chip.
 - Good: "Install evcc from the apt repository on Debian, Ubuntu and similar distributions, run it as a systemd service and keep it updated or roll back."
 - Bad: "The mqtt section: broker and topic plus user, password, clientid, insecure, caCert, clientCert and clientKey."
 
