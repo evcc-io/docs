@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Lege in der evcc.yaml Tarife für Netzbezug und Einspeisung sowie CO₂- und PV-Vorhersagen fest, für Ersparnisstatistik, smarte Ladepläne und zeitabhängige Netzentgelte."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 Hier kannst du deinen Energietarif und gegebenenfalls deine Einspeisevergütung angeben.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+Die Konzepte hinter diesen Einstellungen, einschließlich der Aufschläge, der Formeln und des optionalen Parameters `planner`, sind unter [Tarife & Vorhersagen](/de/tariffs) erklärt.
 
 **Beispiel: Konstanter Energiepreis**
 
@@ -82,6 +86,31 @@ Trifft keine Zone zu, gilt der Standardaufschlag `charges`.
 Ist eine `formula` konfiguriert, enthält die Variable `charges` den Zonenwert des jeweiligen Zeitfensters.
 
 Ein `fixed`-Tarif mit `chargesZones` wird wie ein dynamischer Tarif behandelt: Der Planer bevorzugt günstige Zeiträume und das Preisdiagramm wird angezeigt.
+
+## Kombinierter Tarif {#merged}
+
+Ein Tarif vom Typ `merged` verwendet zunächst die Preise des Tarifs `primary` und setzt die Preisreihe ab deren Ende mit dem Tarif `secondary` fort, z. B. mit tatsächlichen Marktpreisen, auf die eine längerfristige Preisvorhersage folgt.
+Der Tarif `secondary` wird auch verwendet, wenn der Tarif `primary` nicht verfügbar ist.
+Wie das funktioniert, erfährst du unter [Kombinierter Tarif](/de/tariffs#merged).
+
+**Beispiel**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # Dienst für Preisvorhersagen
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Feature-Flags
 

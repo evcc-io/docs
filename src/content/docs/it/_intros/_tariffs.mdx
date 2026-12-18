@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Tariffe e previsioni forniscono i dati per la ricarica ottimizzata in base a costi e CO₂ e per le statistiche.
-evcc distingue cinque categorie di dati:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Prezzo da rete** (`grid`): quanto paghi per ogni kWh prelevato dalla rete.
-- **Prezzo di immissione** (`feedin`): quanto ricevi per l’energia solare immessa in rete.
-- **Intensità di CO₂** (`co2`): quanta CO₂ viene emessa per ogni kWh prelevato dalla rete, la base del limite di CO₂.
-- **Previsioni solari** (`solar`): produzione solare prevista, usata per i piani di ricarica e il controllo della batteria.
-- **Previsione temperatura** (`temperature`): temperatura esterna prevista nella tua località, la base per prevedere il fabbisogno di riscaldamento.
+Con le tue tariffe puoi vedere quanto costa la ricarica e ricaricare quando l’energia è economica.
+Le previsioni ti mostrano la produzione solare, l’intensità di CO₂ e la temperatura esterna previste.
+Puoi configurare entrambe in **Configurazione → Tariffe e previsioni**.
+L’[elenco qui sotto](#providers) comprende tutti i fornitori supportati.
 
-## Tipi di tariffa \{#kinds\}
+## La tua tariffa elettrica \{#grid\}
 
-Per i prezzi di prelievo e di immissione sono comuni tre tipi:
+Seleziona **Aggiungi tariffa → Aggiungi tariffa di importazione griglia** e scegli nel campo **Fornitore** l’opzione che corrisponde al tuo contratto.
+Puoi cambiare la valuta in **Configurazione → Generali → Valuta**.
 
-- **Prezzo fisso:** un prezzo costante per kWh.
-  Adatto alla maggior parte dei contratti standard.
-- **Prezzo a fasce orarie:** un prezzo base più fasce fisse per giorni della settimana, ore o mesi.
-  Usalo per tariffe giorno/notte, prezzi estate/inverno o configurazioni con contatore a doppia tariffa.
-- **Prezzo dinamico / di mercato:** prezzi orari del mercato spot ottenuti da un fornitore esterno (ad es. Tibber, awattar, Octopus, Energy Charts).
-  Necessario per la [ricarica automatica nelle ore economiche](/it/features/dynamic-prices).
+### Prezzo fisso \{#fixed\}
 
-Puoi anche usare **fonti dati personalizzate** tramite HTTP, MQTT, script o Modbus.
-Vedi [Dispositivi definiti dall’utente](/it/user-defined-devices) e il [riferimento sulla configurazione delle tariffe](/it/reference/configuration/tariffs).
+Il prezzo per kWh è sempre lo stesso.
+Seleziona **Prezzo fisso** e inserisci il tuo prezzo per kWh.
+
+### Tariffa a fasce orarie \{#time-based\}
+
+Il prezzo varia in base alla fascia oraria, ad es. è più basso di notte o nel fine settimana.
+Seleziona **Tariffa a fasce orarie**, inserisci il prezzo abituale come **Prezzo predefinito** e usa **Aggiungi zona** per ogni periodo con un prezzo diverso.
+Puoi limitare una fascia a determinati mesi, giorni della settimana e orari.
+
+Se durante la giornata cambiano solo gli oneri di rete, usa invece le [fasce di maggiorazione](#charges-zones).
+
+### Tariffa dinamica \{#dynamic\}
+
+Il prezzo segue l’andamento del mercato.
+Se il tuo fornitore è nell’elenco, come Tibber o Octopus Energy, ti basta selezionarlo e inserire i dati di accesso richiesti.
+
+Se il tuo fornitore non è nell’elenco, usa il [prezzo di borsa](#market) e aggiungi i supplementi previsti dal contratto.
+Se i prezzi provengono da un’altra fonte, puoi collegarla con una [tariffa definita dall’utente](/it/user-defined-devices#tariff).
+
+## Prezzi della borsa elettrica \{#market\}
+
+In Europa, la maggior parte delle tariffe dinamiche si basa sui prezzi del mercato del giorno prima di una borsa elettrica come EPEX Spot.
+C’è un prezzo per ogni quarto d’ora e i prezzi del giorno successivo vengono pubblicati nel primo pomeriggio.
+Quando l’offerta di energia elettrica supera la domanda, il prezzo può anche scendere sotto zero.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Prezzo di prelievo dalla rete di una tariffa basata sui prezzi di borsa nella scheda Previsione"
+/>
+
+### Configurare i prezzi di borsa \{#market-setup\}
+
+Come **Fornitore**, scegli **Prezzo di mercato Energy-Charts** e seleziona la tua **Zona di offerta**.
+Il servizio è gratuito, non richiede registrazione e copre molti paesi europei.
+
+### Aggiungere maggiorazione e IVA \{#fees\}
+
+Il prezzo di borsa è solo una parte di quello che paghi.
+Seleziona **Mostra impostazioni avanzate** e aggiungi le altre voci previste dal contratto:
+
+- **Supplemento:** tutto ciò che paghi in più per kWh, ad es. il sovrapprezzo del fornitore, gli oneri di rete e altri prelievi obbligatori.
+- **Imposta:** l’IVA come numero decimale, ad es. `0.19` per il 19%.
+
+| Esempio         |      Per kWh |
+| --------------- | -----------: |
+| Prezzo di borsa |      8,00 ct |
+| + Supplemento   |     15,00 ct |
+| + IVA al 19%    |      4,37 ct |
+| **Paghi**       | **27,37 ct** |
+
+Questi campi sono disponibili anche per la maggior parte degli altri fornitori.
+Alcuni fornitori includono già tutti i supplementi nei prezzi, quindi controlla la descrizione nella finestra di dialogo.
+
+#### Oneri di rete a fasce orarie \{#charges-zones\}
+
+Alcuni gestori di rete applicano oneri diversi a seconda dell’ora del giorno, ad es. in Germania ai sensi del § 14a EnWG.
+In **Fasce di supplemento**, aggiungi una fascia per ogni periodo in cui il valore differisce dal **Supplemento** abituale.
+Il valore della fascia sostituisce l’intera maggiorazione, quindi includi anche tutti gli altri oneri.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="Maggiorazione di 15 ct, 9 ct di notte e 20 ct nelle prime ore della sera"
+/>
+
+Una fascia non può oltrepassare la mezzanotte, quindi creane due.
+Se più fasce si sovrappongono, prevale l’ultima.
+Le fasce di maggiorazione funzionano anche con un prezzo fisso: in questo caso, i piani di ricarica danno la precedenza alle ore con oneri di rete più bassi.
+
+### Formula personalizzata \{#formula\}
+
+Se la maggiorazione e l’imposta non bastano a riprodurre le condizioni del tuo contratto, scrivi il tuo calcolo nel campo **Formula**.
+La formula sostituisce il calcolo standard `(price + charges) * (1 + tax)` e può usare questi valori:
+
+| Nome      | Contenuto                                                                      |
+| --------- | ------------------------------------------------------------------------------ |
+| `price`   | Prezzo comunicato dal fornitore                                                |
+| `charges` | Maggiorazione applicabile in quel momento, tenendo conto delle eventuali fasce |
+| `tax`     | Imposta come numero decimale                                                   |
+| `ts`      | Inizio dell’intervallo, espresso nell’ora locale                               |
+
+Inserisci gli importi in euro (o nella tua valuta principale), non in centesimi: 7 ct si scrive `0.07`.
+La formula usa la sintassi di Go con il [pacchetto `math`](https://pkg.go.dev/math) e i metodi di [`time.Time`](https://pkg.go.dev/time#Time).
+Può occupare più righe e l’ultima riga dà il risultato.
+**Conferma e salva** ti segnala eventuali errori.
+
+#### Esempi comuni \{#formula-examples\}
+
+Se solo gli oneri variano in base all’ora del giorno, al giorno della settimana o al mese, non serve una formula: usa le [fasce di maggiorazione](#charges-zones).
+
+**Maggiorazione percentuale:** il fornitore aggiunge il 3% al prezzo di borsa prima di applicare i supplementi e l’IVA.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Supplementi già comprensivi di IVA:** gli importi in bolletta sono al lordo dell’IVA, quindi l’imposta si applica solo al prezzo di borsa.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Tetto al prezzo:** il contratto prevede un prezzo massimo di 50 ct per kWh.
+La formula calcola il prezzo come di consueto e restituisce 50 ct se il risultato supera tale soglia.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Conversione di valuta:** Energy-Charts fornisce sempre i prezzi di borsa in euro.
+Se la tua zona di offerta usa un’altra valuta, moltiplica il prezzo per il tasso di cambio, in questo caso 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Variazione programmata della maggiorazione:** sai già che la maggiorazione passerà a 17 ct per kWh all’inizio del 2027.
+La formula passa al nuovo valore a partire da quella data, così non devi ricordarti di cambiarlo.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Immissione in rete al prezzo di mercato:** ricevi il prezzo di borsa meno una commissione di 1,2 ct per kWh.
+
+```go
+price - 0.012
+```
+
+Se il contratto non prevede mai addebiti per l’immissione in rete, imposta zero come valore minimo:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Commissione in percentuale sul prezzo di mercato:** alcuni contratti, ad es. in Austria, applicano una commissione percentuale anche quando il prezzo è negativo.
+`math.Abs` elimina il segno meno, così la commissione non si trasforma mai in un accredito.
+In questo esempio, il prelievo dalla rete costa il 3% in più e l’immissione in rete rende il 19% in meno:
+
+```go
+// prelievo dalla rete
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// immissione in rete
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Nessun compenso con prezzi negativi:** in Germania, gli impianti fotovoltaici entrati in esercizio dal 25 febbraio 2025 ricevono il compenso fisso solo quando il prezzo di borsa non è negativo.
+Il gestore di rete può dirti se e da quando questa regola si applica al tuo impianto.
+Aggiungi una tariffa di immissione con **Prezzo di mercato Energy-Charts** come **Fornitore**, seleziona la tua **Zona di offerta** e inserisci nella formula il tuo compenso, in questo caso 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Tariffa di immissione che non riconosce alcun compenso quando il prezzo di borsa è negativo"
+/>
+
+Nel grafico dei prezzi, il compenso scende ora a zero in quelle ore.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Prezzo di prelievo dalla rete come area e prezzo di immissione in rete come linea"
+/>
+
+Con la [priorità all’immissione in rete](/it/features/dynamic-feedin#feed-in-priority), la ricarica solare può quindi spostarsi nelle ore in cui l’immissione in rete non rende nulla.
+
+### Combinare le tariffe \{#merged\}
+
+Una **Tariffa combinata** unisce due tariffe.
+I prezzi della **Tariffa primaria** si usano fino alla fine del periodo che coprono.
+La **Tariffa secondaria**, ad es. una previsione dei prezzi, subentra per il periodo successivo se offre una copertura più lunga.
+Subentra anche quando la tariffa primaria non è disponibile.
+
+<Steps>
+
+1. Aggiungi una tariffa di prelievo e scegli **Tariffa combinata** come **Fornitore**.
+   La trovi in **Integrazioni generiche**.
+2. Configura la fonte principale come **Tariffa primaria**, ad es. Energy-Charts con i supplementi del tuo contratto.
+3. Configura la seconda fonte come **Tariffa secondaria**, ad es. un servizio di previsione dei prezzi.
+   L’[elenco dei fornitori](#providers) mostra quali servizi sono disponibili per il tuo paese.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Tariffa combinata con una tariffa primaria e una secondaria"
+/>
+
+La tariffa secondaria deve proseguire senza interruzioni dal punto in cui finisce la primaria, altrimenti viene ignorata.
+
+Nel grafico, i prezzi stimati sono rappresentati con un tratteggio.
+Anche i piani di ricarica usano queste stime e si aggiornano appena sono disponibili i prezzi definitivi.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Prezzi definitivi seguiti dai prezzi stimati"
+/>
+
+## Tariffa di immissione \{#export\}
+
+È il compenso che ricevi per l’energia solare che immetti in rete.
+Seleziona **Aggiungi tariffa → Aggiungi tariffa di esportazione della rete**.
+Per un compenso fisso seleziona **Prezzo fisso**; negli altri casi puoi usare le stesse opzioni descritte sopra.
+Se il compenso si azzera quando il prezzo di borsa è negativo, usa la [formula per i prezzi negativi](#negative-prices).
 
 ## Previsioni \{#forecasts\}
 
-L’**intensità di CO₂** proviene da servizi esterni come Electricity Maps o Grünstromindex.
-Le **previsioni solari** provengono da fornitori come Solcast, Forecast.Solar o Open-Meteo, di solito in base ai parametri del tuo impianto (posizione, orientamento, potenza).
-Le **previsioni di temperatura** provengono da fornitori come Open-Meteo o DWD.
-La temperatura esterna prevista viene mostrata nell’interfaccia e usata dall’[ottimizzatore](/it/features/optimizer) per prevedere il fabbisogno di riscaldamento.
+Aggiungi le previsioni con **Aggiungi previsioni** e consultale nella scheda **Previsione**.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Scheda Previsione con produzione solare, prezzo di prelievo dalla rete, emissioni di CO₂ e temperatura esterna"
+/>
+
+**Solare:** mostra quanta energia produrrà il tuo impianto nei prossimi giorni in base a posizione, orientamento e potenza di picco.
+Se i pannelli hanno orientamenti diversi, aggiungi una previsione per ogni falda del tetto.
+La scheda **Energia** confronta la previsione con la produzione effettiva e l’opzione **dati reali** corregge la previsione in base alla produzione misurata.
+L’[ottimizzatore](/it/features/optimizer) usa la previsione nei suoi calcoli.
+La [ricarica con surplus solare](/it/features/solar-charging) non richiede una previsione e i piani di ricarica non ne tengono conto.
+
+**CO₂:** indica quanto è pulita l’energia della rete nella tua zona.
+Permette di [ottimizzare la ricarica in base alla CO₂](/it/features/co2) e di calcolare le emissioni di CO₂ delle sessioni di ricarica.
+
+**Temperatura:** mostra la temperatura esterna prevista nella tua località e serve a prevedere il fabbisogno di riscaldamento.
+
+## Previsione per la pianificazione \{#planner\}
+
+I piani di ricarica e i limiti per la ricarica dalla rete con [energia economica](/it/features/dynamic-prices#cheap-grid-charging) o [pulita](/it/features/co2) usano la tua tariffa dinamica di prelievo o, se non ne hai una, la previsione di CO₂.
+Di solito non devi configurare nulla.
+
+Se vuoi pianificare la ricarica in base a un criterio diverso dal prezzo che paghi, seleziona **Aggiungi previsione → Aggiungi previsione del pianificatore**.
+È utile in casi come questi:
+
+- Hai un prezzo fisso, ma vuoi ricaricare quando l’energia costa poco in borsa.
+- Hai una tariffa dinamica, ma vuoi ricaricare quando l’energia è pulita.
+- Vuoi pianificare con una [previsione dei prezzi](#merged) che copra un periodo più lungo, ma calcolare i costi con i prezzi esatti del tuo fornitore.
+
+Per i costi, le statistiche e i calcoli dell’ottimizzatore si continua a usare la tariffa di prelievo.

@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Les tarifs et les prévisions sont les données qui alimentent la charge optimisée selon le coût et le CO₂, ainsi que les statistiques.
-evcc distingue cinq catégories de données :
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Prix du réseau** (`grid`) : ce que vous payez par kWh prélevé sur le réseau.
-- **Prix d’export** (`feedin`) : ce qui vous est payé pour l’énergie solaire exportée.
-- **Intensité de CO₂** (`co2`) : la quantité de CO₂ par kWh d’électricité du réseau, qui sert de base à la limite CO₂.
-- **Prévisions solaires** (`solar`) : la production solaire attendue, utilisée pour les plans de charge et le pilotage de la batterie.
-- **Prévisions de température** (`temperature`) : la température extérieure attendue chez vous, qui sert de base à la prévision des besoins de chauffage.
+Vos tarifs vous permettent de connaître le coût de la charge et de charger quand l’électricité est bon marché.
+Les prévisions vous indiquent la production solaire, l’intensité de CO₂ et la température extérieure à venir.
+Vous pouvez configurer les deux sous **Configuration → Tarifs & prévisions**.
+Tous les fournisseurs pris en charge sont [répertoriés ci-dessous](#providers).
 
-## Types de tarifs \{#kinds\}
+## Votre tarif d’électricité \{#grid\}
 
-Pour les prix du réseau et d’export, trois types sont courants :
+Choisissez **Ajouter un tarif → Ajouter un tarif pour l'import du réseau**, puis sélectionnez l’option qui correspond à votre contrat dans le champ **Fournisseur**.
+Vous pouvez changer de devise sous **Configuration → Général → Devise**.
 
-- **Prix fixe :** un prix constant par kWh.
-  Convient à la plupart des contrats standard.
-- **Prix selon la période :** un prix de base auquel s’ajoutent des zones fixes selon les jours de la semaine, les heures ou les mois.
-  Utilisez-le pour les tarifs jour/nuit, les tarifs été/hiver ou les offres heures pleines/heures creuses.
-- **Prix dynamique / prix du marché :** des prix horaires du marché spot récupérés auprès d’un fournisseur externe (p. ex. Tibber, awattar, Octopus, Energy Charts).
-  Nécessaire pour la [charge automatique pendant les heures bon marché](/fr/features/dynamic-prices).
+### Prix fixe \{#fixed\}
 
-Vous pouvez aussi utiliser des **sources de données personnalisées** via HTTP, MQTT, des scripts ou Modbus.
-Consultez [Appareils personnalisés](/fr/user-defined-devices) et la [référence des tarifs](/fr/reference/configuration/tariffs).
+Votre prix par kWh est toujours le même.
+Choisissez **Prix fixe** et saisissez votre prix par kWh.
+
+### Tarif selon la période \{#time-based\}
+
+Votre prix varie selon la période : il peut par exemple être plus bas la nuit ou le week-end.
+Choisissez **Tarif selon la période**, saisissez votre prix habituel dans **Prix par défaut**, puis cliquez sur **Ajouter une zone** pour chaque période où le prix est différent.
+Vous pouvez limiter une zone à certains mois, jours de la semaine et créneaux horaires.
+
+Si seuls vos frais de réseau varient au cours de la journée, utilisez plutôt des [zones de majoration](#charges-zones).
+
+### Tarif dynamique \{#dynamic\}
+
+Votre prix suit le marché.
+Si votre fournisseur figure dans la liste, comme Tibber ou Octopus Energy, il vous suffit de le sélectionner et de renseigner les données d’accès demandées.
+
+Si votre fournisseur ne figure pas dans la liste, utilisez le [prix de bourse](#market) et ajoutez vos frais.
+Si vos prix proviennent d’une autre source, vous pouvez la connecter à l’aide d’un [tarif personnalisé](/fr/user-defined-devices#tariff).
+
+## Prix de l’électricité en bourse \{#market\}
+
+En Europe, la plupart des tarifs dynamiques se basent sur les prix du marché journalier de l’électricité, par exemple ceux d’EPEX Spot.
+Un prix est fixé pour chaque quart d’heure et les prix du lendemain sont publiés en début d’après-midi.
+Quand l’offre d’électricité dépasse la demande, le prix peut même devenir négatif.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Prix du réseau pour un tarif indexé sur le prix de bourse dans l’onglet Prévisions"
+/>
+
+### Configurer les prix de bourse \{#market-setup\}
+
+Choisissez **Prix du marché Energy-Charts** dans le champ **Fournisseur**, puis sélectionnez votre **Zone de marché**.
+Ce service est gratuit, ne nécessite pas d’inscription et couvre de nombreux pays européens.
+
+### Ajouter les frais et la TVA \{#fees\}
+
+Le prix de bourse ne représente qu’une partie du prix que vous payez.
+Cliquez sur **Afficher les paramètres avancés** et ajoutez les autres montants prévus par votre contrat :
+
+- **Charge :** tout ce que vous payez en plus par kWh, par exemple la majoration du fournisseur, les frais de réseau et les prélèvements.
+- **Taxe :** le taux de TVA sous forme décimale, par exemple `0.19` pour 19 %.
+
+| Exemple          |      Par kWh |
+| ---------------- | -----------: |
+| Prix de bourse   |      8,00 ct |
+| + Majoration     |     15,00 ct |
+| + TVA à 19 %     |      4,37 ct |
+| **Prix à payer** | **27,37 ct** |
+
+Ces champs sont aussi disponibles pour la plupart des autres fournisseurs.
+Certains fournisseurs incluent déjà tous les frais dans leurs prix, alors vérifiez la description dans la boîte de dialogue.
+
+#### Frais de réseau variables selon l’heure \{#charges-zones\}
+
+Certains gestionnaires de réseau appliquent des frais de réseau différents selon l’heure de la journée, par exemple en vertu du § 14a de la loi allemande EnWG.
+Ajoutez une zone sous **Zones de majoration** pour chaque période où le montant diffère de votre valeur habituelle dans **Charge**.
+La zone remplace la majoration dans son intégralité : incluez donc tous les autres frais dans le montant indiqué.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="Majoration de 15 ct, de 9 ct la nuit et de 20 ct en début de soirée"
+/>
+
+Une zone ne peut pas s’étendre de part et d’autre de minuit : créez plutôt deux zones.
+Si des zones se chevauchent, la dernière s’applique.
+Les zones de majoration fonctionnent aussi avec un prix fixe, et les plans de charge privilégient alors les heures où les frais de réseau sont faibles.
+
+### Formule personnalisée \{#formula\}
+
+Si la majoration et la TVA ne suffisent pas à reproduire le calcul prévu par votre contrat, saisissez votre propre calcul dans le champ **Formule**.
+Cette formule remplace le calcul standard `(price + charges) * (1 + tax)` et peut utiliser les valeurs suivantes :
+
+| Nom       | Signification                                           |
+| --------- | ------------------------------------------------------- |
+| `price`   | Prix fourni par le fournisseur                          |
+| `charges` | Majoration à cet instant, zones de majoration comprises |
+| `tax`     | Taux de TVA sous forme décimale                         |
+| `ts`      | Début du créneau horaire en heure locale                |
+
+Saisissez les montants en euros (ou dans votre devise principale), et non en centimes : 7 ct s’écrit `0.07`.
+La formule utilise la syntaxe de Go, avec le [paquet `math`](https://pkg.go.dev/math) et les méthodes de [`time.Time`](https://pkg.go.dev/time#Time).
+Elle peut s’étendre sur plusieurs lignes, la dernière donnant le résultat.
+**Valider & enregistrer** vous signale les éventuelles erreurs.
+
+#### Exemples courants \{#formula-examples\}
+
+Si seuls vos frais dépendent de l’heure, du jour de la semaine ou du mois, vous n’avez pas besoin de formule : utilisez plutôt les [zones de majoration](#charges-zones).
+
+**Majoration en pourcentage :** votre fournisseur majore de 3 % le prix de bourse avant d’ajouter les frais et la TVA.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Frais déjà TTC :** les montants facturés incluent la TVA, qui ne s’applique donc qu’au prix de bourse.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Prix plafond :** votre contrat plafonne le prix à 50 ct par kWh.
+La formule calcule le prix comme d’habitude et renvoie 50 ct si le résultat dépasse ce plafond.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Conversion de devise :** Energy-Charts fournit toujours les prix de bourse en euros.
+Si votre zone de marché utilise une autre devise, multipliez le prix par le taux de change, ici 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Changement de frais prévu :** vous savez déjà que vos frais passeront à 17 ct par kWh au début de 2027.
+La formule applique le nouveau montant à cette date, sans que vous ayez à vous en souvenir.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Export vers le réseau au prix du marché :** vous recevez le prix de bourse moins 1,2 ct de frais par kWh.
+
+```go
+price - 0.012
+```
+
+Si votre contrat ne vous oblige jamais à payer pour exporter vers le réseau, ramenez tout résultat négatif à zéro :
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Frais proportionnels au prix du marché :** certains contrats, par exemple en Autriche, appliquent un pourcentage même lorsque le prix est négatif.
+`math.Abs` retire le signe moins pour que les frais ne se transforment jamais en bonus.
+Ici, l’import du réseau coûte 3 % de plus et l’export vers le réseau rapporte 19 % de moins :
+
+```go
+// import du réseau
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// export vers le réseau
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Pas de rémunération en cas de prix négatifs :** en Allemagne, les installations photovoltaïques mises en service depuis le 25 février 2025 ne perçoivent leur rémunération fixe que lorsque le prix de bourse n’est pas négatif.
+Votre gestionnaire de réseau peut vous indiquer si cette règle vous concerne et à partir de quand.
+Ajoutez un tarif d’export vers le réseau en sélectionnant **Prix du marché Energy-Charts** dans le champ **Fournisseur**, choisissez votre **Zone de marché** et saisissez votre rémunération dans la formule, ici 7 ct :
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Tarif d’export vers le réseau sans rémunération lorsque le prix de bourse est négatif"
+/>
+
+Dans le graphique des prix, votre rémunération tombe alors à zéro pendant ces heures.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Prix d’import du réseau représenté par une surface et prix d’export vers le réseau par une courbe"
+/>
+
+Avec la [priorité à l’export vers le réseau](/fr/features/dynamic-feedin#feed-in-priority), la charge solaire peut alors être décalée vers les heures où l’export vers le réseau ne rapporte rien.
+
+### Combiner des tarifs \{#merged\}
+
+Un **Tarif combiné** associe deux tarifs.
+Le **Tarif principal** est utilisé jusqu’à la fin de la période couverte par ses prix.
+Le **Tarif secondaire** prend le relais au-delà de cette période si ses prix vont plus loin dans le temps, par exemple s’il s’agit d’une prévision de prix.
+Il prend aussi le relais si le tarif principal est indisponible.
+
+<Steps>
+
+1. Ajoutez un tarif d’import du réseau et choisissez **Tarif combiné** dans le champ **Fournisseur**.
+   Vous le trouverez sous **Intégrations génériques**.
+2. Configurez votre source principale comme **Tarif principal**, par exemple Energy-Charts avec vos frais.
+3. Configurez la deuxième source comme **Tarif secondaire**, par exemple un service de prévision des prix.
+   La [liste des fournisseurs](#providers) indique les services disponibles dans votre pays.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Tarif combiné avec un tarif principal et un tarif secondaire"
+/>
+
+Le tarif secondaire doit prendre la suite du tarif principal sans interruption, sinon il est ignoré.
+
+Les prix estimés sont hachurés dans le graphique des prix.
+Les plans de charge les utilisent aussi et s’ajustent dès que les prix définitifs sont connus.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Prix définitifs suivis de prix estimés"
+/>
+
+## Tarif d’export vers le réseau \{#export\}
+
+Ce tarif indique ce que vous rapporte l’énergie solaire que vous exportez vers le réseau.
+Choisissez **Ajouter un tarif → Ajouter un tarif d'exportation de réseau**.
+Pour une rémunération fixe, sélectionnez **Prix fixe** ; dans les autres cas, les mêmes options que ci-dessus sont disponibles.
+Si votre rémunération est suspendue lorsque le prix de bourse est négatif, utilisez la [formule pour les prix négatifs](#negative-prices).
 
 ## Prévisions \{#forecasts\}
 
-L’**intensité de CO₂** provient de services externes comme Electricity Maps ou Grünstromindex.
-Les **prévisions solaires** proviennent de fournisseurs comme Solcast, Forecast.Solar ou Open-Meteo, généralement à partir des paramètres de votre installation (emplacement, orientation, puissance).
-Les **prévisions de température** proviennent de fournisseurs comme Open-Meteo ou DWD.
-La température extérieure attendue est affichée dans l’interface et utilisée par l’[optimiseur](/fr/features/optimizer) pour prévoir les besoins de chauffage.
+Ajoutez-les avec **Ajouter une prévision**, puis consultez-les dans l’onglet **Prévisions**.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Onglet Prévisions avec la production solaire, le prix du réseau, les émissions de CO₂ et la température extérieure"
+/>
+
+**Solaire :** indique la quantité d’énergie que votre installation photovoltaïque produira dans les prochains jours en fonction de son emplacement, de son orientation et de sa puissance crête.
+Si vos panneaux sont orientés dans différentes directions, ajoutez une prévision par pan de toiture.
+L’onglet **Énergie** compare la prévision à votre production réelle, et l’option **ajustement des données réelles** corrige la prévision en fonction de cette production.
+L’[optimiseur](/fr/features/optimizer) utilise cette prévision dans ses calculs.
+La [charge avec le surplus solaire](/fr/features/solar-charging) ne nécessite pas de prévision, et les plans de charge n’en tiennent pas compte.
+
+**CO₂ :** indique l’intensité de CO₂ de l’électricité du réseau dans votre région.
+Cette prévision permet d’[optimiser la charge selon le CO₂](/fr/features/co2) et de calculer les émissions de CO₂ de vos sessions de charge.
+
+**Température :** indique la température extérieure chez vous et sert à prévoir vos besoins de chauffage.
+
+## Prévisions du planificateur \{#planner\}
+
+Les plans de charge et les limites de charge depuis le réseau avec de l’énergie [bon marché](/fr/features/dynamic-prices#cheap-grid-charging) ou [propre](/fr/features/co2) s’appuient sur votre tarif dynamique d’import du réseau, ou sur la prévision de CO₂ si vous n’avez pas de tarif dynamique.
+En général, vous n’avez rien à configurer.
+
+Si vous voulez planifier la charge selon d’autres critères que le prix que vous payez, choisissez **Ajouter une prévision → Ajouter prévisions du planificateur**.
+Cette option est utile dans les cas suivants :
+
+- Vous avez un prix fixe, mais souhaitez charger quand l’électricité est bon marché en bourse.
+- Vous avez un tarif dynamique, mais souhaitez charger quand l’électricité est propre.
+- Vous voulez planifier la charge à partir d’une [prévision des prix](#merged) qui couvre une période plus longue, tout en calculant vos coûts à partir des prix exacts de votre fournisseur.
+
+Le calcul de vos coûts et de vos statistiques, ainsi que l’optimiseur, continuent de s’appuyer sur le tarif d’import du réseau.

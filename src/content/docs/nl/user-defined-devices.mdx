@@ -3,7 +3,7 @@ title: Gebruikersgedefinieerde apparaten
 description: "Toont hoe u een lader, meter, voertuig of verwarmingstoestel zonder ingebouwde template koppelt door uitlezen en aansturen zelf via HTTP, MQTT of Modbus in te stellen."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Precies één van `price` en `forecast` moet zijn geconfigureerd.
 | `charges`      | `float`    | nee       | Vaste opslag per kWh die bij elke waarde wordt opgeteld. Standaard `0`.                                                                                                                                                        |
 | `chargesZones` | `list`     | nee       | Tijdsafhankelijke opslagen (bijv. netbeheerkosten) die `charges` voor bepaalde periodes vervangen. Zie [tijdsafhankelijke netbeheerkosten](/nl/reference/configuration/tariffs#charges-zones).                                 |
 | `tax`          | `float`    | nee       | Belastingpercentage dat op het resultaat wordt toegepast, bijv. `0.2` voor 20%. Standaard `0`.                                                                                                                                 |
-| `formula`      | `string`   | nee       | Go-expressie voor een eigen berekening, waarin `price`, `charges` en `tax` beschikbaar zijn. Zie [voorbeelden](#formula-examples).                                                                                             |
+| `formula`      | `string`   | nee       | Go-expressie voor een eigen berekening. Zie [Eigen formule](/nl/tariffs#formula) voor de syntaxis en voorbeelden.                                                                                                              |
 | `interval`     | `duration` | nee       | Opvraaginterval voor `forecast`. Standaard `1h`.                                                                                                                                                                               |
 | `cache`        | `duration` | nee       | Cacheduur voor `price`. Standaard `15m`.                                                                                                                                                                                       |
 
@@ -526,6 +526,8 @@ forecast:
 De plugin moet een JSON-structuur teruggeven met een lijst van tijdvakken en prijzen.
 Datumvelden moeten de vorm `YYYY-MM-DDTHH:MM:SSZ` hebben en de prijs moet in de juiste valuta-eenheid staan (bijv. EUR).
 evcc werkt intern met intervallen van 15 minuten; plugins mogen ook uurwaarden teruggeven, die automatisch worden omgezet.
+Een prijs die nog kan veranderen, bijv. uit een prijsverwachting, kunt u markeren met `"estimate": true`.
+De prijs wordt [gearceerd weergegeven in de prijsgrafiek](/nl/tariffs#merged) en laadplannen gebruiken die net als elke andere prijs.
 
 ```json
 [
@@ -547,34 +549,11 @@ evcc werkt intern met intervallen van 15 minuten; plugins mogen ook uurwaarden t
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Het veld `formula` accepteert een Go-expressie waarin `price`, `charges`, `tax` en het tijdstempel van het tijdvak `ts` beschikbaar zijn.
-De [`math`-bibliotheek](https://pkg.go.dev/math) en de methoden van [`time.Time`](https://pkg.go.dev/time#Time) op `ts` zijn beschikbaar.
-De formule wordt uitgevoerd voor de actuele prijs en voor elk tijdvak van de voorspelling.
-
-**Prijsplafond**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Begrenst het resultaat tot 50 ct/kWh.
-
-**Geen terugleververgoeding bij negatieve day-aheadprijzen** (Duitse zonnepanelensystemen die na 25 februari 2025 in gebruik zijn genomen):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Betaalt een vaste terugleververgoeding van 7 ct/kWh, behalve wanneer de prijs op de day-aheadmarkt negatief is.
 
 ## Externe limiet \{#external-limit\}
 

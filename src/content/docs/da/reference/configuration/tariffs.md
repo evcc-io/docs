@@ -3,7 +3,7 @@ title: "tariffs"
 description: "Sådan konfigurerer du import- og eksporttarif samt CO₂- og solprognose i evcc.yaml til besparelsesstatistik og smarte ladeplaner og angiver tidsafhængige nettariffer."
 sidebar:
   order: 12
-translatedFrom: "104e48d142a6"
+translatedFrom: "eb474ec4620f"
 ---
 
 Du kan angive din importtarif og eventuelt din eksporttarif.
@@ -24,7 +24,11 @@ tariffs:
     type: ...
   temperature:
     type: ...
+  planner:
+    type: ...
 ```
+
+Du kan læse om begreberne bag disse indstillinger, herunder tillæg, formler og den valgfrie indstilling `planner`, under [Tariffer og prognoser](/da/tariffs).
 
 **Eksempel: Fast energipris**
 
@@ -82,6 +86,31 @@ Hvis zoner overlapper, vinder den sidste zone, der passer.
 Når der er konfigureret en `formula`, indeholder variablen `charges` zoneværdien for det pågældende tidsinterval.
 
 En `fixed` tarif med `chargesZones` behandles som en dynamisk tarif: Planlæggeren foretrækker billige perioder, og prisgrafen vises.
+
+## Kombineret tarif {#merged}
+
+En tarif af typen `merged` bruger priserne fra `primary`-tariffen og fortsætter med priserne fra `secondary`-tariffen, når perioden med priser fra den primære tarif slutter, f.eks. med faktiske markedspriser efterfulgt af en prisprognose, der rækker længere frem.
+`secondary`-tariffen bruges også, hvis `primary`-tariffen ikke er tilgængelig.
+Se [Kombineret tarif](/da/tariffs#merged) for at læse mere om, hvordan det fungerer.
+
+**Eksempel**:
+
+```yaml
+tariffs:
+  grid:
+    type: merged
+    primary:
+      type: template
+      template: energy-charts-api
+      bzn: DE-LU
+      charges: 0.15
+      tax: 0.19
+    secondary:
+      type: template
+      template: ... # tjeneste til prisprognoser
+      charges: 0.15
+      tax: 0.19
+```
 
 ## Funktionsflag
 

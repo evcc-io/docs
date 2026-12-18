@@ -3,7 +3,7 @@ title: Brugerdefinerede enheder
 description: "Du kan integrere en oplader, en måler, et køretøj eller en varmeenhed uden indbygget skabelon ved selv at definere aflæsning og styring via HTTP, MQTT eller Modbus."
 tableOfContents:
   maxHeadingLevel: 4
-translatedFrom: "a6fee257aa50"
+translatedFrom: "e980a752e926"
 ---
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
@@ -493,7 +493,7 @@ Enten `price` eller `forecast` skal være konfigureret, ikke begge.
 | `charges`      | `float`    | nej      | Fast tillæg pr. kWh, der lægges til hver værdi. Standard `0`.                                                                                                                                                |
 | `chargesZones` | `list`     | nej      | Tidsafhængige tillæg (f.eks. nettariffer), der erstatter `charges` i bestemte perioder. Se [tidsafhængige nettariffer](/da/reference/configuration/tariffs#charges-zones).                                   |
 | `tax`          | `float`    | nej      | Procentvis afgift, der lægges på resultatet, f.eks. `0.2` for 20 %. Standard `0`.                                                                                                                            |
-| `formula`      | `string`   | nej      | Go-udtryk til din egen beregning med `price`, `charges` og `tax` tilgængelige. Se [eksempler](#formula-examples).                                                                                            |
+| `formula`      | `string`   | nej      | Go-udtryk til din egen beregning. Se [Brugerdefineret formel](/da/tariffs#formula) for syntaks og eksempler.                                                                                                 |
 | `interval`     | `duration` | nej      | Hentningsinterval for `forecast`. Standard `1h`.                                                                                                                                                             |
 | `cache`        | `duration` | nej      | Cachevarighed for `price`. Standard `15m`.                                                                                                                                                                   |
 
@@ -526,6 +526,8 @@ forecast:
 Pluginet skal returnere en JSON-struktur med en liste over tidsperioder og priser.
 Datofelter skal have formatet `YYYY-MM-DDTHH:MM:SSZ`, og prisen skal være i den korrekte valutaenhed (f.eks. EUR).
 evcc arbejder internt med 15-minutters intervaller. Plugins må gerne returnere timedata, som så konverteres automatisk.
+En pris, der stadig kan ændre sig, f.eks. en pris fra en prisprognose, kan markeres med `"estimate": true`.
+Prisen [vises med skravering i prisdiagrammet](/da/tariffs#merged), og ladeplanerne bruger den som enhver anden pris.
 
 ```json
 [
@@ -547,34 +549,11 @@ evcc arbejder internt med 15-minutters intervaller. Plugins må gerne returnere 
   {
     "start": "2025-01-01T00:45:00Z",
     "end": "2025-01-01T01:00:00Z",
-    "value": 27.2
+    "value": 27.2,
+    "estimate": true
   }
 ]
 ```
-
-<a id="formula-examples"></a>
-
-Feltet `formula` accepterer et Go-udtryk, hvor `price`, `charges`, `tax` og intervallets tidsstempel `ts` er tilgængelige.
-[`math`-biblioteket](https://pkg.go.dev/math) og [`time.Time`](https://pkg.go.dev/time#Time)-metoderne på `ts` kan bruges.
-Formlen udføres for den aktuelle pris og for hvert prognoseinterval.
-
-**Prisloft**:
-
-```yaml
-charges: 0.22
-tax: 0.19
-formula: math.Min(0.5, (price + charges) * (1 + tax))
-```
-
-Begrænser resultatet til højst 50 ct/kWh.
-
-**Ingen eksporttarif ved negative day-ahead-priser** (tyske solcelleanlæg, der er idriftsat efter 25. februar 2025):
-
-```yaml
-formula: factor := 1.0; if price < 0 { factor = 0.0 }; factor * 0.07
-```
-
-Udbetaler en fast eksporttarif på 7 ct/kWh, undtagen når day-ahead-markedsprisen er negativ.
 
 ## Ekstern grænse \{#external-limit\}
 

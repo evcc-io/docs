@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Tarife und Vorhersagen sind die Datengrundlage für kosten- und CO₂-optimiertes Laden sowie für die Statistik.
-evcc unterscheidet fünf Arten von Daten:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Netzpreis** (`grid`): was du pro kWh aus dem Netz bezahlst.
-- **Einspeisevergütung** (`feedin`): was du für eingespeisten PV-Strom bekommst.
-- **CO₂-Intensität** (`co2`): wie viel CO₂ pro kWh Netzstrom anfällt. Das ist die Grundlage für das CO₂-Limit.
-- **PV-Vorhersage** (`solar`): erwartete PV-Erzeugung für Ladepläne und Batteriesteuerung.
-- **Temperaturvorhersage** (`temperature`): erwartete Außentemperatur an deinem Standort als Grundlage für die Vorhersage des Heizbedarfs.
+Mit deinen Tarifen siehst du, was das Laden kostet, und kannst laden, wenn der Strom günstig ist.
+Vorhersagen zeigen dir, wie sich PV-Erzeugung, CO₂-Intensität und Außentemperatur entwickeln.
+Beides richtest du unter **Konfiguration → Tarife & Vorhersagen** ein.
+Alle unterstützten Anbieter findest du [weiter unten](#providers).
 
-## Tarifarten \{#kinds\}
+## Dein Stromtarif \{#grid\}
 
-Für Netzbezug und Einspeisung kommen in der Praxis drei Tarifarten vor:
+Wähle **Tarif hinzufügen → Netzbezugstarif hinzufügen** und wähle im Feld **Anbieter** den Eintrag, der zu deinem Vertrag passt.
+Die Währung kannst du unter **Konfiguration → Allgemein → Währung** ändern.
 
-- **Fester Preis:** ein konstanter Preis pro kWh.
-  Das passt zu den meisten Standardverträgen.
-- **Zeitabhängiger Preis:** ein Basispreis pro kWh mit festen Preiszonen nach Wochentag, Tageszeit oder Monat.
-  Das eignet sich für HT/NT-Tarife, Sommer-/Wintertarife oder Nachtstromtarife.
-- **Dynamischer Preis / Börsenpreis:** stündliche Spotmarktpreise, abgerufen über einen externen Anbieter (z. B. Tibber, awattar, Octopus, Energy Charts).
-  Das ist die Voraussetzung für das [automatische Laden in günstigen Stunden](/de/features/dynamic-prices).
+### Fester Preis \{#fixed\}
 
-Über HTTP, MQTT, Skript oder Modbus kannst du auch **benutzerdefinierte Datenquellen** einbinden.
-Mehr dazu unter [Benutzerdefinierte Geräte](/de/user-defined-devices) und in der [Tarifreferenz](/de/reference/configuration/tariffs).
+Dein Preis pro kWh ist immer gleich.
+Wähle **Fester Preis** und gib deinen Preis pro kWh ein.
+
+### Zeitabhängiger Tarif \{#time-based\}
+
+Dein Preis hängt von der Zeit ab, z. B. ist er nachts oder am Wochenende niedriger.
+Wähle **Zeitabhängiger Tarif**, gib deinen regulären Preis als **Standardpreis** ein und lege über **Zone hinzufügen** für jeden Zeitraum mit einem anderen Preis eine Zone an.
+Eine Zone lässt sich auf bestimmte Monate, Wochentage und Stunden beschränken.
+
+Wenn sich im Tagesverlauf nur deine Netzentgelte ändern, verwende stattdessen [Aufschlagszonen](#charges-zones).
+
+### Dynamischer Tarif \{#dynamic\}
+
+Dein Preis folgt dem Markt.
+Wenn dein Anbieter in der Liste steht, z. B. Tibber oder Octopus Energy, wähle ihn aus und gib die abgefragten Zugangsdaten ein, dann ist die Einrichtung abgeschlossen.
+
+Wenn dein Anbieter nicht in der Liste steht, verwende den [Börsenpreis](#market) und ergänze deine Aufschläge.
+Wenn deine Preise aus einer anderen Quelle stammen, kannst du diese Quelle über einen [benutzerdefinierten Tarif](/de/user-defined-devices#tariff) einbinden.
+
+## Strombörsenpreise \{#market\}
+
+In Europa basieren die meisten dynamischen Tarife auf dem Day-Ahead-Preis einer Strombörse wie EPEX Spot.
+Für jede Viertelstunde gibt es einen Preis, und die Preise für den nächsten Tag werden am frühen Nachmittag veröffentlicht.
+Wenn das Stromangebot die Nachfrage übersteigt, kann der Preis sogar unter null fallen.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Netzpreis eines börsenbasierten Tarifs im Tab Vorhersage"
+/>
+
+### Börsenpreise einrichten \{#market-setup\}
+
+Wähle **Energy-Charts Börsenpreis** als **Anbieter** und wähle deine **Gebotszone** aus.
+Der Dienst ist kostenlos, erfordert keine Registrierung und deckt viele europäische Länder ab.
+
+### Aufschläge und Steuern hinzufügen \{#fees\}
+
+Der Börsenpreis ist nur ein Teil dessen, was du bezahlst.
+Klicke auf **Erweiterte Einstellungen anzeigen** und ergänze die übrigen Preisbestandteile aus deinem Vertrag:
+
+- **Aufschlag:** alles, was du pro kWh zusätzlich bezahlst, z. B. den Aufschlag deines Anbieters, Netzentgelte und Umlagen.
+- **Steuer:** Mehrwertsteuer als Dezimalzahl, z. B. `0.19` für 19%.
+
+| Beispiel      |      Pro kWh |
+| ------------- | -----------: |
+| Börsenpreis   |      8,00 ct |
+| + Aufschlag   |     15,00 ct |
+| + 19% Steuer  |      4,37 ct |
+| **Du zahlst** | **27,37 ct** |
+
+Diese Felder gibt es auch bei den meisten anderen Anbietern.
+Bei manchen Anbietern sind alle Aufschläge bereits im Preis enthalten, deshalb lohnt sich ein Blick in die Beschreibung im Dialog.
+
+#### Zeitabhängige Netzentgelte \{#charges-zones\}
+
+Manche Netzbetreiber verlangen je nach Tageszeit unterschiedliche Netzentgelte, z. B. nach § 14a EnWG in Deutschland.
+Lege unter **Aufschlagszonen** für jeden Zeitraum, in dem der Aufschlag von deinem regulären **Aufschlag** abweicht, eine Zone an.
+Die Zone ersetzt den gesamten **Aufschlag**, daher muss ihr Wert auch alle anderen Aufschläge enthalten.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="15 ct Aufschlag, nachts 9 ct und am frühen Abend 20 ct"
+/>
+
+Eine Zone kann nicht über Mitternacht hinausreichen, lege dafür stattdessen zwei Zonen an.
+Wenn sich Zonen überschneiden, gilt die letzte Zone.
+Aufschlagszonen funktionieren auch mit einem festen Preis, und Ladepläne bevorzugen dann die Stunden mit niedrigen Netzentgelten.
+
+### Benutzerdefinierte Formel \{#formula\}
+
+Wenn sich dein Vertrag mit Aufschlag und Steuer nicht abbilden lässt, gib deine eigene Berechnung in das Feld **Formel** ein.
+Sie ersetzt die Standardberechnung `(price + charges) * (1 + tax)` und kann diese Werte verwenden:
+
+| Name      | Inhalt                                              |
+| --------- | --------------------------------------------------- |
+| `price`   | Vom Anbieter gelieferter Preis                      |
+| `charges` | Aufschlag zu diesem Zeitpunkt inkl. Aufschlagszonen |
+| `tax`     | Steuer als Dezimalzahl                              |
+| `ts`      | Beginn des Zeitintervalls in Ortszeit               |
+
+Gib Beträge in Euro (oder in deiner Hauptwährung) ein, nicht in Cent: 7 ct entsprechen `0.07`.
+Die Formel verwendet Go-Syntax mit dem [Paket `math`](https://pkg.go.dev/math) und den Methoden von [`time.Time`](https://pkg.go.dev/time#Time).
+Sie kann sich über mehrere Zeilen erstrecken, wobei die letzte Zeile das Ergebnis liefert.
+**Überprüfen & speichern** zeigt dir an, ob die Formel einen Fehler enthält.
+
+#### Häufige Beispiele \{#formula-examples\}
+
+Wenn sich nur deine Aufschläge nach Tageszeit, Wochentag oder Monat richten, brauchst du keine Formel und kannst stattdessen [Aufschlagszonen](#charges-zones) verwenden.
+
+**Prozentualer Aufschlag:** Dein Anbieter erhöht den Börsenpreis um 3%, bevor weitere Aufschläge und Steuern hinzukommen.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Aufschläge enthalten bereits die Steuer:** Die Beträge auf deiner Rechnung sind Bruttobeträge, daher fällt die Steuer nur auf den Börsenpreis an.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Preisobergrenze:** Dein Vertrag begrenzt den Preis auf höchstens 50 ct pro kWh.
+Die Formel berechnet den Preis wie gewohnt und gibt 50 ct zurück, wenn das Ergebnis höher wäre.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Währungsumrechnung:** Energy-Charts liefert Börsenpreise immer in Euro.
+Wenn in deiner Gebotszone eine andere Währung gilt, multipliziere den Preis mit dem Wechselkurs, hier 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Aufschlag ändert sich zu einem festen Termin:** Du weißt schon, dass sich dein Aufschlag Anfang 2027 auf 17 ct pro kWh ändert.
+Die Formel verwendet ab diesem Datum den neuen Wert, sodass du nicht selbst daran denken musst.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Einspeisung zum Börsenpreis:** Du erhältst den Börsenpreis abzüglich einer Gebühr von 1,2 ct pro kWh.
+
+```go
+price - 0.012
+```
+
+Wenn du laut Vertrag für die Einspeisung nie etwas zahlen musst, begrenze das Ergebnis nach unten auf null:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Gebühr als Anteil am Börsenpreis:** Bei manchen Verträgen, z. B. in Österreich, fällt eine prozentuale Gebühr an, die auch bei negativen Preisen gilt.
+`math.Abs` entfernt das Minuszeichen, damit aus der Gebühr keine Gutschrift wird.
+Hier kostet der Netzbezug 3% mehr und die Einspeisung bringt 19% weniger:
+
+```go
+// Netzbezug
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// Einspeisung
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Keine Vergütung bei negativen Preisen:** In Deutschland erhalten PV-Anlagen, die seit dem 25. Februar 2025 in Betrieb genommen wurden, ihre feste Vergütung nur, wenn der Börsenpreis nicht negativ ist.
+Dein Netzbetreiber kann dir sagen, ob und ab wann das für dich gilt.
+Füge eine Einspeisevergütung mit **Energy-Charts Börsenpreis** als **Anbieter** hinzu, wähle deine **Gebotszone** aus und gib deine Vergütung in der Formel ein, hier 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Einspeisevergütung, die bei negativen Börsenpreisen aussetzt"
+/>
+
+Im Preisdiagramm fällt deine Vergütung in diesen Stunden nun auf null.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Netzbezugspreis als Fläche, Einspeisevergütung als Linie"
+/>
+
+Mit [Einspeisevorrang](/de/features/dynamic-feedin#feed-in-priority) lässt sich das Laden mit PV-Strom dann in die Stunden verschieben, in denen die Einspeisung nichts einbringt.
+
+### Tarife kombinieren \{#merged\}
+
+Ein **Kombinierter Tarif** verbindet zwei Preistarife.
+Der **Primäre Tarif** wird für den gesamten Zeitraum verwendet, den seine Preise abdecken.
+Der **Sekundäre Tarif** übernimmt danach, wenn er weiter in die Zukunft reicht, etwa mit einer Preisvorhersage.
+Er springt auch ein, wenn der primäre Tarif nicht verfügbar ist.
+
+<Steps>
+
+1. Füge einen Netzbezugstarif hinzu und wähle **Kombinierter Tarif** als **Anbieter**.
+   Du findest ihn unter **Generische Integrationen**.
+2. Richte deine Hauptquelle als **Primärer Tarif** ein, z. B. Energy-Charts mit deinen Aufschlägen.
+3. Richte die zweite Quelle als **Sekundärer Tarif** ein, z. B. einen Dienst für Preisvorhersagen.
+   Die [Anbieterliste](#providers) zeigt dir, welche Dienste für dein Land verfügbar sind.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Kombinierter Tarif mit einem primären und einem sekundären Tarif"
+/>
+
+Der sekundäre Tarif muss lückenlos an das Ende des primären Tarifs anschließen, sonst wird er nicht berücksichtigt.
+
+Geschätzte Preise sind im Preisdiagramm schraffiert.
+Ladepläne berücksichtigen auch diese Preise und passen sich an, sobald die endgültigen Preise feststehen.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Endgültige Preise, gefolgt von geschätzten Preisen"
+/>
+
+## Einspeisevergütung \{#export\}
+
+Das ist der Betrag, den du für den ins Netz eingespeisten PV-Strom erhältst.
+Wähle **Tarif hinzufügen → Einspeisevergütung hinzufügen**.
+Wähle für eine feste Vergütung **Fester Preis**, für alle anderen Fälle stehen dir dieselben Optionen wie oben zur Verfügung.
+Setzt deine Vergütung bei negativen Börsenpreisen aus, verwende die [Formel für negative Preise](#negative-prices).
 
 ## Vorhersagen \{#forecasts\}
 
-Daten zur **CO₂-Intensität** liefern externe Dienste wie Electricity Maps oder der Grünstromindex.
-**PV-Vorhersagen** liefern z. B. Solcast, Forecast.Solar oder Open-Meteo, meist auf Basis deiner Anlagenparameter (Standort, Ausrichtung, Leistung).
-**Temperaturvorhersagen** liefern z. B. Open-Meteo oder der DWD.
-Die erwartete Außentemperatur wird in der Oberfläche angezeigt und vom [Optimizer](/de/features/optimizer) für die Vorhersage des Heizbedarfs verwendet.
+Füge sie über **Vorhersage hinzufügen** hinzu und rufe sie im Tab **Vorhersage** auf.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Tab Vorhersage mit PV-Erzeugung, Netzpreis, CO₂-Emissionen und Außentemperatur"
+/>
+
+**PV:** zeigt anhand von Standort, Ausrichtung und Spitzenleistung, wie viel Strom deine Anlage in den nächsten Tagen erzeugen wird.
+Wenn deine PV-Module unterschiedlich ausgerichtet sind, füge für jede Dachfläche eine eigene Vorhersage hinzu.
+Im Tab **Energie** siehst du den Vergleich zwischen Vorhersage und tatsächlicher Erzeugung, und mit **an reale Erzeugungsdaten anpassen** wird die Vorhersage anhand dieser Daten korrigiert.
+Der [Optimizer](/de/features/optimizer) nutzt die Vorhersage für seine Berechnungen.
+[Laden mit PV-Überschuss](/de/features/solar-charging) braucht keine Vorhersage, und Ladepläne berücksichtigen sie nicht.
+
+**CO₂:** zeigt, wie sauber der Netzstrom in deiner Region ist.
+Die Vorhersage ermöglicht [CO₂-optimiertes Laden](/de/features/co2) und liefert die Grundlage für die CO₂-Werte deiner Ladevorgänge.
+
+**Temperatur:** zeigt die Außentemperatur an deinem Standort und dient dazu, deinen Heizbedarf vorherzusagen.
+
+## Planer-Vorhersage \{#planner\}
+
+Ladepläne und die Limits für das Netzladen mit [günstiger](/de/features/dynamic-prices#cheap-grid-charging) oder [sauberer](/de/features/co2) Energie verwenden deinen dynamischen Netzbezugstarif oder, falls du keinen hast, die CO₂-Vorhersage.
+Normalerweise musst du dafür nichts einrichten.
+
+Wenn du für die Planung eine andere Grundlage als deinen tatsächlichen Strompreis verwenden möchtest, wähle **Vorhersage hinzufügen → Planer-Vorhersage hinzufügen**.
+Das hilft z. B. in diesen Fällen:
+
+- Du hast einen festen Preis, möchtest aber laden, wenn der Strom an der Börse günstig ist.
+- Du hast einen dynamischen Tarif, möchtest aber laden, wenn der Strom sauber ist.
+- Du möchtest mit einer längerfristigen [Preisvorhersage](#merged) planen, deine Kosten aber anhand der genauen Preise deines Anbieters berechnen.
+
+Deine Kosten, die Statistik und der Optimizer basieren weiterhin auf dem Netzbezugstarif.

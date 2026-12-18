@@ -1,33 +1,271 @@
 ---
-translatedFrom: "389fe3f831de"
+translatedFrom: "92b7fe837c39"
 ---
 
-Tarieven en voorspellingen vormen de basis voor kostenbewust en CO₂-bewust laden en voor de statistieken.
-evcc onderscheidt vijf soorten gegevens:
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
 
-- **Netafnametarief** (`grid`): wat u betaalt per kWh die u van het net afneemt.
-- **Terugleververgoeding** (`feedin`): wat u ontvangt voor teruggeleverde zonne-energie.
-- **CO₂-intensiteit** (`co2`): hoeveel CO₂ er per kWh netstroom vrijkomt, de basis voor de CO₂-limiet.
-- **Voorspelling van zonne-energie** (`solar`): verwachte productie van zonne-energie voor de planning en de batterijsturing.
-- **Temperatuurvoorspelling** (`temperature`): verwachte buitentemperatuur op uw locatie, de basis voor het voorspellen van de warmtevraag.
+Met uw tarieven ziet u wat laden kost en kunt u laden wanneer stroom goedkoop is.
+Verwachtingen laten zien wat eraan komt: de productie van zonne-energie, de CO₂-intensiteit en de buitentemperatuur.
+U stelt beide in onder **Configuratie → Tarieven & verwachtingen**.
+Alle ondersteunde aanbieders staan [hieronder](#providers).
 
-## Prijsmodellen \{#kinds\}
+## Uw stroomtarief \{#grid\}
 
-Voor netafname en teruglevering zijn drie prijsmodellen gebruikelijk:
+Kies **Tarief toevoegen → Net-import Tarief Toevoegen** en selecteer in het veld **Aanbieder** de optie die bij uw contract past.
+U kunt de valuta wijzigen onder **Configuratie → Algemeen → Valuta**.
 
-- **Vaste prijs:** een constante prijs per kWh.
-  Past bij de meeste standaardcontracten.
-- **Tijdsafhankelijke prijs:** een basisprijs plus vaste tijdvakken per weekdag, uur of maand.
-  Gebruik dit voor dag-/nachttarieven, zomer-/wintertarieven of opstellingen met een aparte nachtmeter.
-- **Dynamische prijs / marktprijs:** spotmarktprijzen per uur van een externe aanbieder (bijv. Tibber, awattar, Octopus, Energy Charts).
-  Vereist voor [automatisch laden tijdens goedkope uren](/nl/features/dynamic-prices).
+### Vaste prijs \{#fixed\}
 
-U kunt ook **eigen gegevensbronnen** gebruiken, via HTTP, MQTT, scripts of Modbus.
-Zie [Gebruikersgedefinieerde apparaten](/nl/user-defined-devices) en de [tariefreferentie](/nl/reference/configuration/tariffs).
+Uw prijs per kWh is altijd hetzelfde.
+Kies **Vaste prijs** en voer uw prijs per kWh in.
+
+### Tijdsafhankelijk tarief \{#time-based\}
+
+Uw prijs hangt af van het tijdstip: stroom is bijvoorbeeld ’s nachts of in het weekend goedkoper.
+Kies **Tijdsafhankelijk tarief**, voer uw gebruikelijke prijs in als **Standaardprijs** en gebruik **Zone toevoegen** voor elke periode met een afwijkende prijs.
+U kunt een zone beperken tot bepaalde maanden, weekdagen en uren.
+
+Als alleen uw netkosten in de loop van de dag veranderen, gebruikt u in plaats daarvan [opslagzones](#charges-zones).
+
+### Dynamisch tarief \{#dynamic\}
+
+Uw prijs volgt de markt.
+Als uw aanbieder in de lijst staat, zoals Tibber of Octopus Energy, selecteert u die en hoeft u alleen nog de gevraagde toegangsgegevens in te voeren.
+
+Staat uw aanbieder niet in de lijst, gebruik dan de [beursprijs](#market) en voeg uw opslagen toe.
+Komen uw prijzen uit een andere bron, dan kunt u die koppelen met een [gebruikersgedefinieerd tarief](/nl/user-defined-devices#tariff).
+
+## Prijzen op de stroombeurs \{#market\}
+
+In Europa zijn de meeste dynamische tarieven gebaseerd op de prijs voor de volgende dag op een stroombeurs zoals EPEX Spot.
+Er is een prijs voor elk kwartier en de prijzen voor morgen worden aan het begin van de middag gepubliceerd.
+Als het aanbod van stroom groter is dan de vraag, kan de prijs zelfs onder nul dalen.
+
+<Screenshot
+  name="features/screenshots/tariffs-market"
+  caption="Netafnameprijs van een tarief op basis van beursprijzen op het tabblad Verwachting"
+/>
+
+### Beursprijzen instellen \{#market-setup\}
+
+Kies **Energy-Charts-marktprijs** als **Aanbieder** en selecteer uw **Biedzone**.
+Dit is gratis, vereist geen registratie en werkt in veel Europese landen.
+
+### Opslag en btw toevoegen \{#fees\}
+
+De beursprijs is maar een deel van wat u betaalt.
+Open **Toon geavanceerde instellingen** en voeg de overige bedragen uit uw contract toe:
+
+- **Laden:** alles wat u per kWh boven op de beursprijs betaalt, zoals de opslag van uw aanbieder, netkosten en heffingen.
+- **Btw:** de btw als decimaal getal, bijv. `0.19` voor 19%.
+
+| Voorbeeld     |      Per kWh |
+| ------------- | -----------: |
+| Beursprijs    |      8,00 ct |
+| + Opslag      |     15,00 ct |
+| + 19% btw     |      4,37 ct |
+| **U betaalt** | **27,37 ct** |
+
+Deze velden zijn ook beschikbaar bij de meeste andere aanbieders.
+Sommige aanbieders verwerken alle opslagen al in hun prijzen, dus controleer de beschrijving in het venster.
+
+#### Tijdsafhankelijke netkosten \{#charges-zones\}
+
+Sommige netbeheerders rekenen verschillende netkosten afhankelijk van het tijdstip, bijvoorbeeld op grond van § 14a EnWG in Duitsland.
+Voeg onder **Opslagzones** een zone toe voor elke periode waarin de opslag afwijkt van uw gebruikelijke waarde voor **Laden**.
+De zone vervangt de volledige opslag, dus neem alle overige opslagen op in het bedrag voor die zone.
+
+<Screenshot
+  name="features/screenshots/tariffs-charges-zones"
+  caption="15 ct opslag, 9 ct ’s nachts en 20 ct aan het begin van de avond"
+/>
+
+Een zone kan niet over middernacht heen lopen, dus maak in dat geval twee zones aan.
+Als zones elkaar overlappen, geldt de laatste.
+Opslagzones werken ook met een vaste prijs, en laadplannen geven dan de voorkeur aan uren met lage netkosten.
+
+### Eigen formule \{#formula\}
+
+Als u uw contract niet met alleen opslag en btw kunt weergeven, voert u uw eigen berekening in het veld **Formule** in.
+Die vervangt de standaardberekening `(price + charges) * (1 + tax)` en kan de volgende waarden gebruiken:
+
+| Naam      | Betekenis                                     |
+| --------- | --------------------------------------------- |
+| `price`   | Prijs die de aanbieder doorgeeft              |
+| `charges` | Opslag op dit tijdstip, inclusief opslagzones |
+| `tax`     | Btw als decimaal getal                        |
+| `ts`      | Begin van het tijdvak in lokale tijd          |
+
+Voer bedragen in euro’s (of in uw hoofdvaluta) in, niet in centen: 7 ct is `0.07`.
+De formule gebruikt Go-syntaxis met het [`math`-pakket](https://pkg.go.dev/math) en de methoden van [`time.Time`](https://pkg.go.dev/time#Time).
+De formule mag meerdere regels beslaan en de laatste regel geeft het resultaat.
+Met **Valideren & opslaan** ziet u of er een fout in de formule zit.
+
+#### Veelvoorkomende voorbeelden \{#formula-examples\}
+
+Als alleen uw opslagen afhangen van het tijdstip, de weekdag of de maand, hebt u geen formule nodig en kunt u [opslagzones](#charges-zones) gebruiken.
+
+**Procentuele opslag:** uw aanbieder verhoogt de beursprijs met 3% voordat de overige opslagen en de btw worden toegevoegd.
+
+```go
+(price * 1.03 + charges) * (1 + tax)
+```
+
+**Opslagen zijn inclusief btw:** de bedragen op uw factuur zijn brutobedragen, dus u telt de btw alleen bij de beursprijs op.
+
+```go
+price * (1 + tax) + charges
+```
+
+**Prijsplafond:** uw contract begrenst de prijs op maximaal 50 ct per kWh.
+De formule berekent de prijs zoals gebruikelijk en geeft 50 ct als de uitkomst hoger zou zijn.
+
+```go
+math.Min(0.5, (price + charges) * (1 + tax))
+```
+
+**Valuta omrekenen:** Energy-Charts geeft beursprijzen altijd in euro’s door.
+Als uw biedzone een andere valuta gebruikt, vermenigvuldigt u de prijs met de wisselkoers, hier 11,2.
+
+```go
+(price * 11.2 + charges) * (1 + tax)
+```
+
+**Geplande wijziging van de opslag:** u weet al dat uw opslag vanaf begin 2027 17 ct per kWh bedraagt.
+De formule schakelt op die datum over op het nieuwe bedrag, zodat u er niet zelf aan hoeft te denken.
+
+```go
+fee := charges
+if ts.Year() >= 2027 {
+  fee = 0.17
+}
+(price + fee) * (1 + tax)
+```
+
+**Teruglevering tegen marktprijs:** u ontvangt de beursprijs min 1,2 ct per kWh.
+
+```go
+price - 0.012
+```
+
+Als u volgens uw contract nooit hoeft te betalen voor teruglevering, begrens dan de uitkomst op minimaal nul:
+
+```go
+math.Max(price - 0.012, 0)
+```
+
+**Kosten als percentage van de marktprijs:** bij sommige contracten, bijvoorbeeld in Oostenrijk, wordt ook bij een negatieve prijs een percentage in rekening gebracht.
+`math.Abs` haalt het minteken weg, zodat de kosten nooit in een bonus veranderen.
+In dit voorbeeld kost netafname 3% meer en levert teruglevering 19% minder op:
+
+```go
+// netafname
+(price + math.Abs(price) * 0.03 + charges) * (1 + tax)
+```
+
+```go
+// teruglevering
+price - math.Abs(price) * 0.19
+```
+
+<a id="negative-prices"></a>
+
+**Geen terugleververgoeding bij negatieve prijzen:** in Duitsland krijgen zonnepanelensystemen die sinds 25 februari 2025 in gebruik zijn genomen alleen hun vaste terugleververgoeding als de beursprijs niet negatief is.
+Uw netbeheerder kan u vertellen of en vanaf wanneer dit voor u geldt.
+Voeg een terugleververgoeding toe met **Energy-Charts-marktprijs** als **Aanbieder**, selecteer uw **Biedzone** en voer uw vergoeding in de formule in, hier 7 ct:
+
+```go
+rate := 0.07
+if price < 0 {
+  rate = 0
+}
+rate
+```
+
+<Screenshot
+  name="features/screenshots/tariffs-formula"
+  caption="Terugleververgoeding die bij een negatieve beursprijs niets oplevert"
+/>
+
+In de prijsgrafiek daalt uw terugleververgoeding tijdens die uren nu naar nul.
+
+<Screenshot
+  name="features/screenshots/tariffs-feedin-negative"
+  caption="Netafnameprijs als vlak, terugleververgoeding als lijn"
+/>
+
+Met [voorrang voor teruglevering](/nl/features/dynamic-feedin#feed-in-priority) kan laden met zonne-energie dan worden verschoven naar de uren waarin teruglevering niets oplevert.
+
+### Tarieven combineren \{#merged\}
+
+Een **Gecombineerd tarief** combineert twee tarieven.
+Het **Primaire tarief** wordt gebruikt zolang er prijzen voor beschikbaar zijn.
+Het **Secundaire tarief** neemt het daarna over als het verder vooruitkijkt, bijvoorbeeld met een prijsverwachting.
+Het neemt het ook over als het primaire tarief niet beschikbaar is.
+
+<Steps>
+
+1. Voeg een netafnametarief toe en kies **Gecombineerd tarief** als **Aanbieder**.
+   U vindt het onder **Generieke integraties**.
+2. Stel uw belangrijkste bron in als **Primair tarief**, bijvoorbeeld Energy-Charts met uw opslagen.
+3. Stel de tweede bron in als **Secundair tarief**, bijvoorbeeld een dienst die prijsverwachtingen levert.
+   In de [lijst met aanbieders](#providers) ziet u welke diensten voor uw land beschikbaar zijn.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/tariffs-merged"
+  caption="Gecombineerd tarief met een primair en een secundair tarief"
+/>
+
+Het secundaire tarief moet zonder onderbreking aansluiten op het einde van het primaire tarief, anders wordt het genegeerd.
+
+Geschatte prijzen worden in de prijsgrafiek gearceerd weergegeven.
+Laadplannen gebruiken deze prijzen ook en worden aangepast zodra de definitieve prijzen bekend zijn.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast-estimate"
+  caption="Definitieve prijzen, gevolgd door geschatte prijzen"
+/>
+
+## Terugleververgoeding \{#export\}
+
+Dit is wat u ontvangt voor de zonne-energie die u aan het net teruglevert.
+Kies **Tarief toevoegen → Net-export tarief toevoegen**.
+Selecteer voor een vaste terugleververgoeding **Vaste prijs**; voor andere vergoedingen hebt u dezelfde opties als hierboven.
+Als u bij een negatieve beursprijs geen terugleververgoeding krijgt, gebruikt u de [formule voor negatieve prijzen](#negative-prices).
 
 ## Voorspellingen \{#forecasts\}
 
-**CO₂-intensiteit** komt van externe diensten zoals Electricity Maps of Grünstromindex.
-**Voorspellingen van zonne-energie** komen van aanbieders zoals Solcast, Forecast.Solar of Open-Meteo, meestal op basis van uw systeemparameters (locatie, oriëntatie, vermogen).
-**Temperatuurvoorspellingen** komen van aanbieders zoals Open-Meteo of DWD.
-De verwachte buitentemperatuur wordt in de interface getoond en door de [optimizer](/nl/features/optimizer) gebruikt om de warmtevraag te voorspellen.
+Voeg verwachtingen toe met **Verwachting toevoegen** en bekijk ze op het tabblad **Verwachting**.
+
+<Screenshot
+  name="features/screenshots/tariffs-forecast"
+  caption="Tabblad Verwachting met productie van zonne-energie, netafnameprijs, CO₂-uitstoot en buitentemperatuur"
+/>
+
+**PV:** toont hoeveel zonne-energie uw systeem de komende dagen naar verwachting produceert op basis van de locatie, oriëntatie en het piekvermogen.
+Als uw panelen in verschillende richtingen liggen, voegt u per dakvlak een verwachting toe.
+Het tabblad **Energie** vergelijkt de verwachting met uw werkelijke productie en de functie **pas aan op basis van gemeten data** corrigeert de verwachting aan de hand van die productie.
+De [optimizer](/nl/features/optimizer) gebruikt de verwachting voor zijn berekeningen.
+[Laden met een overschot aan zonne-energie](/nl/features/solar-charging) heeft geen verwachting nodig en laadplannen houden er geen rekening mee.
+
+**CO₂:** toont hoe hoog de CO₂-intensiteit van de netstroom in uw regio is.
+Deze verwachting maakt [CO₂-bewust laden](/nl/features/co2) mogelijk en levert de CO₂-cijfers voor uw laadsessies.
+
+**Temperatuur:** toont de buitentemperatuur op uw locatie en wordt gebruikt om uw warmtevraag te voorspellen.
+
+## Plannerverwachting \{#planner\}
+
+Laadplannen en de limieten voor [goedkoop laden met netstroom](/nl/features/dynamic-prices#cheap-grid-charging) of [laden met ecologische netstroom](/nl/features/co2) gebruiken uw dynamische netafnametarief, of de CO₂-verwachting als u geen dynamisch netafnametarief hebt.
+Meestal hoeft u niets in te stellen.
+
+Wilt u plannen op basis van andere gegevens dan uw eigen tarief, kies dan **Verwachting toevoegen → Plannerverwachting toevoegen**.
+Dat is handig in de volgende situaties:
+
+- U hebt een vaste prijs, maar wilt laden wanneer stroom op de beurs goedkoop is.
+- U hebt een dynamisch tarief, maar wilt laden wanneer de CO₂-intensiteit van de netstroom laag is.
+- U wilt verder vooruit plannen met een [prijsverwachting](#merged), maar uw kosten berekenen met de exacte prijzen van uw aanbieder.
+
+Voor uw kosten, de statistieken en de optimizer blijft het netafnametarief gelden.
