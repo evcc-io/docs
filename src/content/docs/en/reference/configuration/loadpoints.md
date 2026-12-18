@@ -69,6 +69,21 @@ Where the value `charge` corresponds to the value of the `name` parameter in the
 
 ---
 
+### `tempSensor` {#tempsensor}
+
+Reference to a `tempsensors` entry, for heaters only.
+Adds a temperature reading or replaces the temperature reported by the heating device (see [Supported temperature sensors](/en/heating#temperature-sensors)).
+
+**Example**:
+
+```yaml
+tempSensor: tank_temp
+```
+
+Set `tempSensor` to the `name` of a sensor defined under `tempsensors:` (see [User-defined temperature sensor](/en/user-defined-devices#tempsensor)).
+
+---
+
 ### `vehicle`
 
 `vehicle`: Reference to a `vehicle` configuration that is assigned as the default vehicle to the charging point.

@@ -1,56 +1,139 @@
+import { Steps } from "@astrojs/starlight/components";
+import Screenshot from "@components/Screenshot.astro";
 import sgready from "../devices/heating/sgready.svg?url";
 
 :::caution[Under development]
 Heat generation support is still in the testing phase.<br />
-For the devices listed here, a [sponsorship](/en/sponsorship) will be required in the future.
+Some devices already require a [sponsorship](/en/sponsorship), and further devices may require one in the future.
 :::
 
-evcc supports different types of heating devices.
-Simple devices like heaters or fans can be switched on/off via [smart switches](/en/smartswitches).
-On this page you'll learn how to control **heat pumps** and **electric water heaters** directly.
+Heat pumps and electric heating rods turn solar surplus and cheap grid electricity into room heating and hot water.
+Simple on/off appliances without heating features can be switched via [smart switches](/en/smartswitches).
 
-Set up your heat pump or electric heater in the web interface under **Configuration → Charging points & heaters**.
-All devices listed here are selectable there.
+Set up a heater in the web interface under **Configuration → Charging points & heaters** via **Add charging point or heater → Add heater**.
 
 :::tip[Buyer's guide]
 Looking for a heat pump?
 The [buyer's guide](/en/buyers-guide#heatpumps) explains what to look for.
 :::
 
-## Heat pumps \{#heat-pumps\}
+## Heat Pumps \{#heat-pumps\}
 
-Many heat pumps support the SG-Ready model, allowing their operation to be adapted to the local energy situation.
-Up to four predefined scenarios can be triggered.
-Besides **normal operation**, an **enhanced operation (boost)** and a **reduced operation (dim)** can be signalled.
+Your heat pump stays in charge of room and hot water temperatures.
+evcc only tells it when extra consumption makes sense, and the heat pump decides whether and when to act based on its minimum runtimes, blocking periods and temperature limits.
 
-In **Smart** mode, if [solar surplus is available](/en/features/solar-charging) or the [grid power is particularly cheap](/en/features/dynamic-prices) or [clean](/en/features/co2), evcc can switch the heat pump to **Boost**.
-For **dim**, the power consumption is reduced, useful during grid constraints or within § 14a EnWG.
+Depending on what your heat pump supports, evcc works with it in one of two ways:
 
-With the loadpoint set to **Normal**, the heat pump is kept in **normal operation**.
+- **SG Ready**: if your heat pump supports SG Ready, it receives one of three signals: **Normal** (own schedule), **Boost** (use more energy now, e.g. to heat hot water early) or **Dim** (reduce consumption during grid constraints, e.g. under § 14a EnWG; see [External Limit](/en/external-limit)).
+- **Surplus power**: if your heat pump can adjust its output, it continuously receives the available surplus power and adapts its operation to changing conditions in the house.
+  This leads to fewer start/stop cycles and better use of your solar surplus.
 
-### Direct communication \{#direct-communication\}
+Some models support both, e.g. surplus power reporting alongside dimming under § 14a EnWG.
 
-Many modern heat pumps offer API interfaces that can set the operating mode and read out device state (power consumption, temperatures …).
-If your heat pump has an interface we don't yet support, please open a [GitHub issue](https://github.com/evcc-io/evcc/issues).
+On the Charge page, choose between **Normal**, **Smart** and **Boost** (see [Modes](/en/features/modes#heat-pumps)).
+In **Smart** mode, your heat pump receives a boost signal or a power target whenever [solar surplus](/en/features/solar-charging), [cheap energy](/en/features/dynamic-prices) or [clean energy](/en/features/co2) is available.
+If your heat pump reports its actual compressor state, the status shows **Boost requested…** until it reacts, then **Boost active**.
+With SG Ready relays and most other integrations, **Boost active** only means that the signal is set; your heat pump still decides when to start.
 
-### Via relay contacts \{#relay-contacts\}
+### Direct Communication \{#direct-communication\}
 
-Older heat pumps often have SG-Ready relay contacts through which the desired operating state can be signalled.
-Controllable relays are used for this, e.g. Shelly 1.
+If your heat pump has a network interface (Modbus, HTTP, EEBUS or a manufacturer API), you can connect it directly.
+Many models also report power consumption and temperatures.
+Select your model under **Configuration → Charging points & heaters → Add charging point or heater → Add heater** (see [Supported heating devices](#supported)).
 
-The relays are connected to the SG-Ready contacts of the heat pump.
-The exact wiring, the required logic, and the configuration depend on the device and should be discussed with the installer.
-If there is solar surplus or cheap energy, evcc switches the relays and signals the heat pump to enter the desired operating mode.
-Ultimately the device itself decides, based on its current state and configuration, whether and how far it follows that request.
+### SG Ready via Relays \{#relay-contacts\}
 
-The following diagram shows the setup with a single relay for boost mode:
+If your heat pump has SG Ready inputs without a network interface, you can switch them using relays with potential-free contacts, e.g. a Shelly 1.
+The relays are wired to the heat pump's SG Ready terminals.
+Exact wiring, contact logic and heat pump settings depend on the model and should be checked with your installer.
 
 <img
   src={sgready}
-  alt="Diagram for controlling a heat pump via an SG-Ready relay"
+  alt="Diagram for controlling a heat pump via an SG Ready relay"
   style="max-width: 700px; width: 100%; height: auto;"
 />
 
-If you want to accurately measure the power and energy consumption of the heat pump, you can optionally install a meter at the device's power supply.
-This is recommended in almost every case, since the internally reported figures are estimates on many models, or don't cover all components.
-The diagram shows a Shelly 3EM, but any [meter](/en/meters) can be used.
+To set up the relays:
+
+<Steps>
+
+1. Open **Configuration → Charging points & heaters**, click **Add charging point or heater** and choose **Add heater**.
+2. Enter a **Title** and click **Add heating device**.
+3. Select **SG Ready via relays** under **Generic integrations**.
+4. Under **Boost relay**, click **Add switchable socket** and add the relay wired to the boost contact (e.g. a Shelly 1).
+5. Optionally add a **Dim relay** if your heat pump has a second contact for dimming (§ 14a EnWG), then click **Validate & save**.
+
+</Steps>
+
+<Screenshot
+  name="features/screenshots/heating-sgready-relays"
+  caption="SG Ready via relays with a Shelly relay for the boost contact"
+/>
+
+To track power and energy accurately, add a **Dedicated energy meter** in the heater dialog (e.g. a Shelly 3EM or any other [meter](/en/meters)).
+This is recommended for relay setups and for many directly connected heat pumps whose internal readings are estimates or exclude auxiliary heaters.
+
+## Heater Settings \{#settings\}
+
+Open a configured heater under **Configuration → Charging points & heaters** to tune how it reacts to surplus and how temperatures are shown.
+
+### Avoiding Frequent Switching \{#delays\}
+
+In general, evcc only sends operating recommendations and relies on the heat pump's internal controller to manage start frequency and protect the compressor.
+Still, because solar surplus fluctuates with passing clouds and household appliances, you can adjust the delays under **Solar surplus behaviour** to reduce frequent switching between **Normal** and **Boost** recommendations.
+The defaults are 1 and 3 minutes:
+
+- **Enable delay** sets how long enough surplus must be available before switching to a **Boost** recommendation, so brief sunny spells do not trigger one.
+- **Disable delay** keeps the **Boost** recommendation active after surplus drops, so short dips do not end it immediately (15 to 30 minutes are common).
+
+If you have several charging points or heaters, **Priority** decides which one gets solar surplus first.
+
+If you want the heater to tolerate small amounts of grid power during solar operation, adjust the **Solar Share** slider in the heater settings on the Charge page (see [Solar Surplus Charging](/en/features/solar-charging)).
+For special cases, you can set explicit **Enable grid power** and **Disable grid power** thresholds under **Show advanced settings**.
+This disables the **Solar Share** slider.
+
+<Screenshot
+  name="features/screenshots/heating-delays"
+  caption="Enable and disable delays under Solar surplus behaviour"
+/>
+
+### Temperature Display and Range \{#temperature-display\}
+
+Whether a temperature is shown on the Charge page, and which sensor it represents (e.g. hot water tank, buffer tank or flow temperature), depends on your device.
+
+Under **Temperature range**, **Minimum temperature** and **Maximum temperature** set the visual scale of the temperature bar on the Charge page and the selectable values for temperature limits.
+This range does not itself trigger heating.
+If heating should also use grid power below a certain temperature, set **Min. temperature** in the heater's settings dialog on the Charge page (see [Limits](/en/features/limits#heating-devices)).
+This applies in **Smart** mode and requires a temperature reading.
+
+<Screenshot
+  name="features/screenshots/heating-temp-range"
+  caption="Display range for the temperature bar in the heater settings"
+/>
+
+### Dedicated Temperature Sensor \{#dedicated-temperature-sensor\}
+
+If your heating device does not report a temperature (such as **SG Ready via relays** or **Staged heating rod**), or if you prefer to use a different tank sensor instead of the built-in reading, add a **Dedicated temperature sensor** in the heater dialog.
+This temperature is also used for **Min. temperature** and **Temp. limit**, so pick the sensor you want to control by.
+Choose one of the [supported temperature sensors](#temperature-sensors) or select **User-defined device** to read the temperature from any HTTP, MQTT or Modbus source (see [User-defined temperature sensor](/en/user-defined-devices#tempsensor)).
+
+<Screenshot
+  name="features/screenshots/heating-tempsensor"
+  caption="Heater with a dedicated energy meter and temperature sensor"
+/>
+
+## Electric Heating Rods \{#electric-water-heaters\}
+
+Depending on how your heating rod is controlled, there are three ways to integrate it:
+
+- **Adjustable heating rods**: if your heating rod can regulate its power continuously (e.g. my-PV, Askoma, E.G.O.), look for your model under [Supported heating devices](#supported) below.
+  evcc continuously passes the available surplus power to the heating rod, similar to charging a vehicle.
+  If a temperature reading is available, you can set **Temp. limit** on the Charge page, though this is not a safety limit.
+- **On/off heating rods**: if your single-stage heating rod has no control interface of its own, you can switch it via a [smart switch](/en/smartswitches).
+- **Staged heating rods**: if your three-phase heating rod has one to three equal-power elements wired in star with neutral and switched individually by relays, use the [Staged heating rod](/en/heating/staged-heating-rod) template under **Generic integrations**.
+  It combines up to three switches directly in the dialog, where you assign one relay per stage and enter the power per stage (at least 500 W).
+  See the device page for meter and current requirements.
+
+:::danger
+Your electric heating rod must always have its own hardware thermostat that reliably prevents overheating if evcc fails, malfunctions or is misconfigured.
+:::

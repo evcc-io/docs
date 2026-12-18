@@ -7,9 +7,9 @@ tableOfContents:
 
 import { Tabs, TabItem } from "@astrojs/starlight/components";
 
-When creating a charger, heater, grid meter, home battery, solar system, other consumer, vehicle, tariff, curtailment device or notification service, you can pick the **User-defined device** option from the device type list and describe your own logic based on the [plugin system](/en/reference/plugins).
+If your device isn't covered by a built-in template, select the user-defined option in the device type list and describe your own logic based on the [plugin system](/en/reference/plugins).
 
-That way you can integrate devices that aren't covered by a built-in template, e.g. read the current power from an HTTP endpoint, or write a target current via Modbus.
+That way you can integrate unsupported chargers, heaters, temperature sensors, meters, vehicles, tariffs, curtailment devices or notification services, e.g. read the current power from an HTTP endpoint, or write a target current via Modbus.
 
 ## How to define a device
 
@@ -34,9 +34,26 @@ meters:
       topic: home/current/imsys/chn2/raw
 ```
 
-All other examples on this page use the flat attribute-block form you enter in the UI.
+Unless noted otherwise, the examples on this page use the flat attribute-block form you enter in the UI.
 
 For the list of available plugin sources (`http`, `mqtt`, `modbus`, …) and helpers (`calc`, `map`, `watchdog`, …) see the [plugins reference](/en/reference/plugins).
+
+### Nested Devices \{#nested-devices\}
+
+Some templates combine other devices, e.g. **SG Ready via relays**, **Staged heating rod** or **Merged tariff**.
+In the UI, each sub-device field opens its own dialog offering compatible templates or a user-defined device (e.g. switchable sockets for relays).
+
+In `evcc.yaml`, write nested devices inline:
+
+```yaml
+chargers:
+  - name: heatpump
+    type: sgready-relay
+    boost:
+      type: template
+      template: shelly
+      host: 192.0.2.10
+```
 
 ## Attributes and features
 
@@ -332,7 +349,7 @@ Full setup details are under [Smart switches](/en/smartswitches).
 | `enable`       | `bool`  | yes      | Switch socket on/off                                                                     |
 | `standbypower` | `float` | no       | Power threshold in W. Above it: charging; below: standby. Negative: static (no metering) |
 
-### Heat pumps \{#charger-heating\}
+### Heating Devices \{#charger-heating\}
 
 Heat pumps and similar heating devices use dedicated charger types, each with its own attributes.
 The full setup is described under [Heat pumps, electric heaters](/en/heating).
@@ -345,51 +362,110 @@ The full setup is described under [Heat pumps, electric heaters](/en/heating).
 For inverter-controlled heat pumps that accept a continuous power setpoint over Modbus, HTTP or similar.
 The target heating power is written directly via `setmaxpower`.
 
-| Attribute     | Type    | Required | Description                             |
-| ------------- | ------- | -------- | --------------------------------------- |
-| `power`       | `float` | no       | Current power in W                      |
-| `energy`      | `float` | no       | Meter reading in kWh                    |
-| `temp`        | `float` | no       | Current temperature in °C               |
-| `limittemp`   | `int`   | no       | Device-internal temperature limit in °C |
-| `setmaxpower` | `int`   | yes      | Set maximum heating power in W          |
-| `getmaxpower` | `float` | no       | Current maximum heating power in W      |
+| Attribute     | Type    | Required | Description                                                                                 |
+| ------------- | ------- | -------- | ------------------------------------------------------------------------------------------- |
+| `power`       | `float` | no       | Current power in W                                                                          |
+| `energy`      | `float` | no       | Meter reading in kWh                                                                        |
+| `temp`        | `float` | no       | Current temperature in °C                                                                   |
+| `limittemp`   | `int`   | no       | Device-internal temperature limit in °C                                                     |
+| `setmaxpower` | `int`   | yes      | Set maximum heating power in W                                                              |
+| `getmaxpower` | `int`   | no       | Current maximum heating power in W                                                          |
+| `dim`         | `bool`  | no       | Signal dimmed operation (must be configured together with `dimmed`)                         |
+| `dimmed`      | `bool`  | no       | Read dimmed state (must be configured together with `dim`)                                  |
+| `dimpower`    | `float` | no       | Assumed maximum consumption while dimmed in W (declarative). Negative values exempt dimming |
 
   </TabItem>
-  <TabItem label="SG-Ready">
+  <TabItem label="SG Ready">
 
 **`type: sgready`**
 
-For heat pumps that expose the standard SG-Ready interface as a single mode value.
+For heat pumps that expose the standard SG Ready interface as a single mode value.
 Three modes are supported: `1` reduced, `2` normal, `3` boost.
 
-| Attribute     | Type    | Required | Description                                            |
-| ------------- | ------- | -------- | ------------------------------------------------------ |
-| `power`       | `float` | no       | Current power in W                                     |
-| `energy`      | `float` | no       | Meter reading in kWh                                   |
-| `temp`        | `float` | no       | Current temperature in °C                              |
-| `limittemp`   | `int`   | no       | Device-internal temperature limit in °C                |
-| `setmode`     | `int`   | yes      | Change SG-Ready mode (1: reduced, 2: normal, 3: boost) |
-| `getmode`     | `int`   | no       | Current SG-Ready mode (1, 2, 3)                        |
-| `setmaxpower` | `int`   | no       | Set maximum heating power in W                         |
+| Attribute     | Type    | Required | Description                                                                                      |
+| ------------- | ------- | -------- | ------------------------------------------------------------------------------------------------ |
+| `power`       | `float` | no       | Current power in W                                                                               |
+| `energy`      | `float` | no       | Meter reading in kWh                                                                             |
+| `temp`        | `float` | no       | Current temperature in °C                                                                        |
+| `limittemp`   | `int`   | no       | Device-internal temperature limit in °C                                                          |
+| `setmode`     | `int`   | yes      | Change SG Ready mode (1: reduced, 2: normal, 3: boost)                                           |
+| `getmode`     | `int`   | no       | Current SG Ready mode (1, 2, 3)                                                                  |
+| `setmaxpower` | `int`   | no       | Set maximum heating power in W                                                                   |
+| `dimpower`    | `float` | no       | Assumed maximum consumption while dimmed in W (not enforced by SG Ready). Negative values exempt |
 
   </TabItem>
-  <TabItem label="SG-Ready via relays">
+  <TabItem label="SG Ready via relays">
 
 **`type: sgready-relay`**
 
-For heat pumps whose SG-Ready input is wired as two dry relay contacts (boost + dim).
-Each contact is driven by a separate sub-charger referenced by type, not via plugins.
+For heat pumps whose SG Ready input is wired as dry relay contacts (boost and optional dim).
+Each contact is a [nested device](#nested-devices) written inline.
+In the UI, use the **SG Ready via relays** template directly instead of writing YAML.
 
-| Attribute   | Type            | Required | Description                             |
-| ----------- | --------------- | -------- | --------------------------------------- |
-| `power`     | `float`         | no       | Current power in W                      |
-| `energy`    | `float`         | no       | Meter reading in kWh                    |
-| `temp`      | `float`         | no       | Current temperature in °C               |
-| `limittemp` | `int`           | no       | Device-internal temperature limit in °C |
-| `boost`     | `charger-typed` | yes      | Relay for the SG-Ready boost contact    |
-| `dim`       | `charger-typed` | no       | Relay for the SG-Ready dim contact      |
+| Attribute   | Type            | Required | Description                                                                                      |
+| ----------- | --------------- | -------- | ------------------------------------------------------------------------------------------------ |
+| `power`     | `float`         | no       | Current power in W                                                                               |
+| `energy`    | `float`         | no       | Meter reading in kWh                                                                             |
+| `temp`      | `float`         | no       | Current temperature in °C                                                                        |
+| `limittemp` | `int`           | no       | Device-internal temperature limit in °C                                                          |
+| `boost`     | `charger-typed` | yes      | Relay for the SG Ready boost contact                                                             |
+| `dim`       | `charger-typed` | no       | Relay for the SG Ready dim contact                                                               |
+| `dimpower`  | `float`         | no       | Assumed maximum consumption while dimmed in W (not enforced by SG Ready). Negative values exempt |
 
   </TabItem>
+  <TabItem label="Staged heating rod">
+
+**`type: staged-heater`**
+
+For three-phase heating rods with one to three equal-power elements wired in star with neutral and switched individually via relays.
+Each stage is a [nested device](#nested-devices) written inline (`stage3` requires `stage2`).
+In the UI, use the **Staged heating rod** template directly.
+
+| Attribute   | Type            | Required | Description                                  |
+| ----------- | --------------- | -------- | -------------------------------------------- |
+| `stage1`    | `charger-typed` | yes      | Relay for stage 1 (L1)                       |
+| `steppower` | `float`         | yes      | Rated power per stage in W (minimum `500` W) |
+| `stage2`    | `charger-typed` | no       | Relay for stage 2 (L2)                       |
+| `stage3`    | `charger-typed` | no       | Relay for stage 3 (L3, requires `stage2`)    |
+
+  </TabItem>
+</Tabs>
+
+## Temperature Sensor \{#tempsensor\}
+
+A user-defined temperature sensor supplies a temperature reading for a heater, either adding one or replacing the heating device's own reading.
+In the UI, open a heater under **Configuration → Charging points & heaters**, click **Add temperature sensor** under **Dedicated temperature sensor**, and choose **User-defined device**.
+In `evcc.yaml`, define sensors under `tempsensors:` and link them via [`tempSensor`](/en/reference/configuration/loadpoints#tempsensor) on the heater's `loadpoints` entry.
+See also [Supported temperature sensors](/en/heating#temperature-sensors).
+
+### Read Attributes
+
+| Attribute | Type    | Required | Description               |
+| --------- | ------- | -------- | ------------------------- |
+| `temp`    | `float` | yes      | Current temperature in °C |
+
+### Examples
+
+<Tabs>
+<TabItem label="HTTP">
+
+```yaml
+temp:
+  source: http
+  uri: http://sensor.local/api/temperature
+  jq: .value
+```
+
+</TabItem>
+<TabItem label="MQTT">
+
+```yaml
+temp:
+  source: mqtt
+  topic: heating/tank/temperature
+```
+
+</TabItem>
 </Tabs>
 
 ## Vehicle \{#vehicle\}
