@@ -69,6 +69,17 @@ const deviceSchema = z.object({
   product: productSchema,
   description: z.string().optional(),
   render: z.array(renderSchema),
+  protocols: z.array(z.string()).optional(),
+  cloud: z.boolean().optional(),
+  modbus: z
+    .object({
+      rs485serial: z.boolean().optional(),
+      rs485tcpip: z.boolean().optional(),
+      tcpip: z.boolean().optional(),
+      udp: z.boolean().optional(),
+    })
+    .loose()
+    .optional(),
   capabilities: z.array(z.string()).optional(),
   requirements: z.array(z.string()).optional(),
   caveats: z.array(caveatSchema).optional(),
