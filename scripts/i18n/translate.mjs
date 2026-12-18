@@ -17,7 +17,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { checkPage } from "./check-page.mjs";
+import { checkPage, localiseAssets } from "./check-page.mjs";
 import {
   DOCS,
   I18N,
@@ -290,14 +290,52 @@ function hunkJob(lang, rel, en, old, { enOld, hunks }) {
   };
 }
 
+// [English name, name in the UI of the locale] of the "Device templates" table in the terms file
+const templateNames = (lang) => {
+  const file = join(SCRIPTS, "terms", `${lang}.md`);
+  const table = existsSync(file)
+    ? (read(file).split("## Device templates")[1] ?? "")
+    : "";
+  return [...table.matchAll(/^\| (.+?) \| (.+?) \|$/gm)]
+    .map((m) => [m[1], m[2]])
+    .filter(([en]) => en !== "en" && en !== "---");
+};
+
+// A template name in bold, in a label or as link text has to be the name from the table.
+// Only lines that are new compared to the previous translation count, so an old line never blocks an update.
+export function nameErrors(names, en, tr, old = []) {
+  const off = tr.length - en.length; // a partial has frontmatter only in the translation
+  if (off < 0 || shape(tr.slice(off)) !== shape(en)) return [];
+  const known = new Set(old);
+  const errors = [];
+  en.forEach((line, i) => {
+    const t = tr[i + off];
+    if (known.has(t)) return;
+    for (const [name, want] of names)
+      if (
+        [`**${name}**`, `"${name}"`, `[${name}](`].some((w) =>
+          line.includes(w),
+        ) &&
+        !t.includes(want)
+      )
+        errors.push(
+          `the template "${name}" is called "${want}" in the UI, use exactly that name in: ${t}`,
+        );
+  });
+  return errors;
+}
+
 // write, check, stamp; the line structure is required on all but the last attempt
-async function gate(lang, rel, text, strict) {
+async function gate(lang, rel, text, strict, old) {
   const file = join(DOCS, lang, rel);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, text);
+  writeFileSync(file, localiseAssets(lang, rel, text));
   const { errors } = await checkPage(lang, rel, { stamp: true });
   const en = read(join(DOCS, "en", rel)).split("\n");
   const tr = dropStamp(text);
+  errors.push(
+    ...nameErrors(templateNames(lang), en, tr, old ? dropStamp(old) : []),
+  );
   if (strict && !errors.length && shape(en) !== shape(tr))
     errors.push(
       `line structure differs from the English (${en.length} lines in en, ${tr.length} in the translation): keep every English line on its own line and blank lines at the same positions`,
@@ -321,7 +359,13 @@ async function produce(lang, rel, job, extra = "") {
       );
     try {
       const text = job.build(answer);
-      errors = await gate(lang, rel, text, job.align && i < ATTEMPTS - 1);
+      errors = await gate(
+        lang,
+        rel,
+        text,
+        job.align && i < ATTEMPTS - 1,
+        job.old,
+      );
       if (!errors.length) return { text, answer };
     } catch (e) {
       errors = [e.message];
@@ -339,6 +383,7 @@ async function translatePage(lang, rel) {
   const job =
     (change && hunkJob(lang, rel, en, old, change)) ||
     fullJob(lang, rel, en, old, change);
+  job.old = old;
   const out = { lang, rel, file, old, mode: job.mode, findings: 0 };
   try {
     const first = await produce(lang, rel, job);
@@ -356,7 +401,7 @@ async function translatePage(lang, rel) {
       `\n\n---\nYour translation:\n${first.answer}\n---\nAn independent reviewer reported the findings below. Apply those that are valid under the rules, leave everything else as it is, and return the complete answer in the same format:\n${findings}`,
     );
     // a fix that breaks the page loses against the version that passed
-    if (fixed.errors) await gate(lang, rel, first.text, false);
+    if (fixed.errors) await gate(lang, rel, first.text, false, old);
     return out;
   } catch (e) {
     return restore({ ...out, errors: [e.message] });
@@ -535,12 +580,22 @@ async function main() {
   const jobs = [];
   const results = [];
   let removed = 0;
+  let assets = 0;
   for (const lang of langs) {
     const st = pageStatus(lang);
     for (const rel of [...st.missing, ...st.outdated])
       if (!only || only.includes(rel))
         jobs.push(() => translatePage(lang, rel));
     if (only) continue;
+    // pages that are up to date still get the locale's own assets, without a model
+    for (const rel of st.current) {
+      const file = join(DOCS, lang, rel);
+      const text = read(file);
+      const fixed = localiseAssets(lang, rel, text);
+      if (fixed === text) continue;
+      writeFileSync(file, fixed);
+      assets++;
+    }
     jobs.push(() => translateChrome(lang));
     for (const rel of st.orphaned) {
       rmSync(join(DOCS, lang, rel)); // English page is gone
@@ -577,7 +632,7 @@ async function main() {
   const count = (mode) =>
     results.filter((r) => !r.errors && r.mode === mode).length;
   const summary = [
-    `Translations (${MODEL}): ${count("hunks")} pages updated, ${count("update")} updated as a whole page, ${count("full")} newly translated, ${count("chrome")} UI dictionaries, ${removed} orphaned pages removed, ${failed.length} failed.`,
+    `Translations (${MODEL}): ${count("hunks")} pages updated, ${count("update")} updated as a whole page, ${count("full")} newly translated, ${count("chrome")} UI dictionaries, ${removed} orphaned pages removed, ${assets} pages switched to localised assets, ${failed.length} failed.`,
     ...failed.map(
       (r) => `- FAILED ${r.lang} ${r.rel}: ${r.errors.slice(0, 3).join("; ")}`,
     ),

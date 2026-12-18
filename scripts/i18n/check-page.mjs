@@ -138,6 +138,17 @@ function localised(enAbs, lang) {
 
 // localised external links must exist; set I18N_OFFLINE=1 to skip the request
 const linkStatus = new Map();
+// Point references to an English asset at the locale's own version where one exists.
+export function localiseAssets(lang, rel, text) {
+  const dir = dirname(join(DOCS, lang, rel));
+  return text.replace(/(["'(])(\.{1,2}\/[^"')\s?#]+)/g, (m, open, p) => {
+    const own = localised(resolve(dir, p), lang);
+    if (!own) return m;
+    const r = relative(dir, own);
+    return open + (r.startsWith(".") ? r : `./${r}`);
+  });
+}
+
 async function verifyUrl(url) {
   if (process.env.I18N_OFFLINE) return "skipped";
   if (!linkStatus.has(url)) {
