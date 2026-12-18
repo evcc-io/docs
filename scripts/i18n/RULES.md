@@ -80,9 +80,15 @@ The one exception is a localised version that already exists in the locale folde
 - Bold UI names (**Smart**, **Configuration**) and navigation paths (**Configuration → EEBUS**) use the exact UI translation from the terms file.
 - When a UI string is missing from the terms file, look it up with `node scripts/i18n/terms.mjs <lang> "<English string>"`.
 - When the lookup finds nothing, the bold text is not a UI string: translate it naturally.
+- Names of device templates (**Staged heating rod**, **SG Ready via relays**) use the name from the "Device templates" table of the terms file, in bold, in tab labels and in link texts.
+  Where the table gives the English name, the UI has no translation: keep the English name.
 - When the UI string is marked `(untranslated in UI)`, keep the English UI text in bold and do not invent a translation.
 - In running prose, use the glossary term for each concept, inflected as the grammar requires.
-- Use one term per concept across the whole batch; never alternate between synonyms.
+- Use one term per concept; never alternate between synonyms.
+  You see one page at a time, so the terms file, the style sheet and the "Page titles" table are what keeps pages consistent: a term or title given there wins over your own wording.
+- A link text or mention that names a page uses the title of that page from the "Page titles" table, inflected as the grammar requires (a link to `/<lang>/smartswitches` reads like the title of that page).
+- A name from "Keep Byte-Identical" inside a compound follows the compound rules of the style sheet (German: SG-Ready-Eingang, EEBUS-Schnittstelle).
+  Do not paraphrase to avoid the compound ("Eingang für SG Ready").
 - Inside bold UI references the UI string wins over the glossary; in prose the glossary wins.
 - Record doubts instead of stalling.
 

@@ -2,12 +2,21 @@
 // Usage:
 //   node scripts/i18n/terms.mjs <lang>                    writes scripts/i18n/terms/<lang>.md
 //   node scripts/i18n/terms.mjs <lang> "English string"   prints matching UI keys with the <lang> value
-// Sources: ../evcc/i18n/glossary/{en,<lang>}.json, ../evcc/i18n/{en,<lang>}.json and the en docs.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// Sources: ../evcc/i18n/glossary/{en,<lang>}.json, ../evcc/i18n/{en,<lang>}.json, the en docs and
+// the template names in templates/release/{en,<lang>}.
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import YAML from "yaml";
 import {
   DOCS,
   EVCC,
+  REPO,
   langName,
   SCRIPTS,
   evccI18n,
@@ -147,6 +156,34 @@ for (const [p, segs] of [...paths].sort()) {
   });
   out.push(`| ${cell(p)} | ${cell(t.join(" → "))} |`);
 }
+
+// 4. device templates named in the en docs
+const TEMPLATES = join(REPO, "templates/release");
+const product = (l, f) =>
+  existsSync(join(TEMPLATES, l, f))
+    ? YAML.parse(readFileSync(join(TEMPLATES, l, f), "utf8")).product
+    : undefined;
+out.push(
+  "",
+  "## Device templates",
+  "",
+  "Template names as the UI shows them. Use them exactly, also in bold and in link texts; where the name is English, the UI has no translation and the English name stays.",
+  "",
+  `| en | ${lang} |`,
+  "| --- | --- |",
+);
+const names = new Map();
+for (const f of readdirSync(join(TEMPLATES, "en"), { recursive: true })) {
+  if (!f.endsWith(".yaml")) continue;
+  // generic templates only: a product of a brand is a product name and stays anyway.
+  // A name that is also a UI string is in the table above.
+  const { brand, description: en } = product("en", f) ?? {};
+  if (brand || typeof en !== "string") continue;
+  if (found.has(en.toLowerCase()) && !byValue.has(en.toLowerCase()))
+    names.set(en, product(lang, f)?.description ?? en);
+}
+for (const [en, v] of [...names].sort())
+  out.push(`| ${cell(en)} | ${cell(v)} |`);
 
 mkdirSync(join(SCRIPTS, "terms"), { recursive: true });
 const file = join(SCRIPTS, "terms", `${lang}.md`);

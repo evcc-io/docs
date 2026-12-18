@@ -52,11 +52,14 @@ const tr = (key) =>
       .map(([lang, d]) => [lang, d[key]]),
   );
 // Sidebar entry label: English text plus all translations of `sidebar.<id>`.
-/** @param {string} id */
-const label = (id) => {
-  const { en, ...translations } = tr(`sidebar.${id}`);
+/** @param {string} id @param {string} [key] */
+const label = (id, key = `sidebar.${id}`) => {
+  const { en, ...translations } = tr(key);
   return { label: en, translations };
 };
+// Device list pages have one string for menu entry, page title and breadcrumb: `list.<id>.title`.
+/** @param {string} id */
+const listLabel = (id) => label(id, `list.${id}.title`);
 
 export default defineConfig({
   site: "https://docs.evcc.io",
@@ -302,23 +305,23 @@ export default defineConfig({
           items: [
             { ...label("buyersGuide"), slug: "buyers-guide" },
             {
-              ...label("chargers"),
+              ...listLabel("chargers"),
               link: "/chargers",
             },
             {
-              ...label("meters"),
+              ...listLabel("meters"),
               link: "/meters",
             },
             {
-              ...label("vehicles"),
+              ...listLabel("vehicles"),
               link: "/vehicles",
             },
             {
-              ...label("smartswitches"),
+              ...listLabel("smartswitches"),
               link: "/smartswitches",
             },
             {
-              ...label("heating"),
+              ...listLabel("heating"),
               link: "/heating",
             },
             {
@@ -328,7 +331,7 @@ export default defineConfig({
           ],
         },
         {
-          ...label("tariffs"),
+          ...listLabel("tariffs"),
           link: "/tariffs",
         },
         {
@@ -336,7 +339,7 @@ export default defineConfig({
           items: [
             { autogenerate: { directory: "features", collapsed: true } },
             {
-              ...label("externalLimit"),
+              ...listLabel("external-limit"),
               link: "/external-limit",
             },
           ],
@@ -356,7 +359,7 @@ export default defineConfig({
               slug: "integrations/ocpp-forwarding",
             },
             {
-              ...label("notifications"),
+              ...listLabel("notifications"),
               link: "/notifications",
             },
           ],
