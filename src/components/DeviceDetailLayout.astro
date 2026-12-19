@@ -1,9 +1,10 @@
 ---
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
+import ConnectionIcon from "@components/ConnectionIcon.astro";
 import DeviceConfig from "@components/DeviceConfig.astro";
 import DeviceFeatures from "@components/DeviceFeatures.astro";
 import DeviceParams from "@components/DeviceParams.astro";
-import SponsorshipBadge from "@components/SponsorshipBadge.astro";
+import HeartIcon from "@components/HeartIcon.astro";
 import NightlyIcon from "@components/NightlyIcon.astro";
 import {
   renderMarkdown,
@@ -11,6 +12,10 @@ import {
   nightlyPageHead,
   deviceTitle,
   plainText,
+  accessFor,
+  connectionFor,
+  connectionSentence,
+  modbusCategoriesFor,
 } from "@utils/devices";
 import type { Channel } from "@utils/devices";
 import { deviceIconSvg } from "@utils/deviceIcon";
@@ -54,11 +59,22 @@ const isNightly = channel === "nightly";
 
 const title = deviceTitle(entry);
 const requiresSponsorship = entry.data.requirements?.includes("sponsorship");
-const isSponsorFree = !requiresSponsorship && features.includes("sponsorfree");
 const iconSvg = await deviceIconSvg(type, entry.id);
-// "sponsorfree" is a synthetic feature added by featuresFor() for chargers.
-// It's surfaced as a header badge here, so drop it from the bullet list.
+// "sponsorfree" is a synthetic list-only feature added by featuresFor().
 const visibleFeatures = features.filter((f) => f !== "sponsorfree");
+// Tariffs are almost all cloud services, so there is nothing to tell apart.
+const connection =
+  type === "tariffs" ? undefined : connectionFor(entry, lang);
+const cloudConnection = accessFor(entry) === "cloud";
+const modbusConnection = modbusCategoriesFor(entry.data.params ?? []).length
+  ? connection?.protocols.find((p) => p.href === `/${lang}/reference/modbus`)
+  : undefined;
+const displayedProtocols = connection?.protocols ?? [];
+const protocolParts = new Intl.ListFormat(lang, { type: "conjunction" })
+  .formatToParts(displayedProtocols.map((p) => p.label));
+const [connectionPrefix, connectionSuffix] = connection
+  ? connectionSentence(lang, connection.access, displayedProtocols.length ? "\uFFF0" : "").split("\uFFF0")
+  : [];
 
 // Back link points at the overview of the same channel.
 const overviewHref = `/${lang}${isNightly ? "/nightly" : ""}/${type}`;
@@ -125,7 +141,6 @@ const frontmatter = {
   <div class="device-detail" data-pagefind-ignore={isNightly ? "" : undefined}>
     <div class="device-header">
       <a class="device-back" href={overviewHref}>← {categoryLabel}</a>
-      {isSponsorFree && <SponsorshipBadge variant="free" />}
     </div>
 
     {
@@ -149,6 +164,15 @@ const frontmatter = {
     }
 
     {
+      type === "vehicles" && entry.data.requirements?.includes("remoteaccess") && (
+        <p set:html={renderMarkdownInline(Astro.locals.t("detail.remoteAccess", {
+          href: `/${lang}/features/remote-access`,
+          interpolation: { escapeValue: false },
+        }))} />
+      )
+    }
+
+    {
       providerLink && (
         <p class="device-link">
           {t("detail.moreInfo")}:{" "}
@@ -164,40 +188,79 @@ const frontmatter = {
     <slot name="after-features" />
 
     {
-      requiresSponsorship && (
-        <aside
-          class="starlight-aside starlight-aside--tip"
-          aria-label={t("sponsor.required")}
-        >
-          <p class="starlight-aside__title">💚 {t("sponsor.required")}</p>
-          <div
-            class="starlight-aside__content"
-            set:html={renderMarkdown(t("detail.sponsorBody"))}
-          />
-        </aside>
+      entry.data.caveats?.length > 0 && (
+        <section class="detail-section">
+          <h2>{t("detail.caveats")}</h2>
+          <ul class="detail-icon-list" role="list">
+            {entry.data.caveats.map((c: { description?: string; link?: string }) => (
+              <li class="detail-icon-row">
+                <span class="feature-list-icon" aria-hidden="true">
+                  <span class="tag tag-feature detail-icon">
+                    {/* Material Symbols, Apache-2.0: https://github.com/google/material-design-icons */}
+                    <svg class="feature-icon" viewBox="0 0 24 24" fill="currentColor">
+                      <path d="M12 21q-1.625 0-3.012-.8T6.8 18H5q-.425 0-.712-.288T4 17t.288-.712T5 16h1.1q-.075-.5-.088-1T6 14H5q-.425 0-.713-.288T4 13t.288-.712T5 12h1q0-.5.013-1t.087-1H5q-.425 0-.712-.288T4 9t.288-.712T5 8h1.8q.35-.575.788-1.075T8.6 6.05l-.925-.95Q7.4 4.825 7.4 4.413t.3-.713q.275-.275.7-.275t.7.275l1.45 1.45q.7-.225 1.425-.225t1.425.225l1.5-1.475q.275-.275.687-.275t.713.3q.275.275.275.7t-.275.7l-.95.95q.575.375 1.037.863T17.2 8H19q.425 0 .713.288T20 9t-.288.713T19 10h-1.1q.075.5.088 1T18 12h1q.425 0 .712.288T20 13t-.288.713T19 14h-1q0 .5-.012 1t-.088 1H19q.425 0 .713.288T20 17t-.288.713T19 18h-1.8q-.8 1.4-2.187 2.2T12 21m0-2q1.65 0 2.825-1.175T16 15v-4q0-1.65-1.175-2.825T12 7T9.175 8.175T8 11v4q0 1.65 1.175 2.825T12 19m-1-3h2q.425 0 .713-.288T14 15t-.288-.712T13 14h-2q-.425 0-.712.288T10 15t.288.713T11 16m0-4h2q.425 0 .713-.288T14 11t-.288-.712T13 10h-2q-.425 0-.712.288T10 11t.288.713T11 12m1 1" />
+                    </svg>
+                  </span>
+                </span>
+                <span class="feature-list-text">
+                  <span set:html={renderMarkdownInline(c.description)} />
+                  {c.link && (
+                    <> <a href={c.link} target="_blank" rel="noopener noreferrer">{t("detail.caveatsMore")}</a></>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
       )
     }
 
     {
-      entry.data.caveats?.length > 0 && (
-        <aside
-          class="starlight-aside starlight-aside--note device-caveats"
-          aria-label={t("detail.caveats")}
-        >
-          <p class="starlight-aside__title">🐜 {t("detail.caveats")}</p>
-          <div class="starlight-aside__content">
-            {entry.data.caveats.map((c: { description?: string; link?: string }) => (
-              <p
-                set:html={
-                  renderMarkdownInline(c.description) +
-                  (c.link
-                    ? ` <a href="${c.link}" target="_blank" rel="noopener noreferrer">${t("detail.caveatsMore")}</a>`
-                    : "")
-                }
-              />
-            ))}
-          </div>
-        </aside>
+      requiresSponsorship && (
+        <section class="detail-section">
+          <h2>{t("sponsor.required")}</h2>
+          <p class="detail-icon-row">
+            <span class="feature-list-icon" aria-hidden="true">
+              <span class="tag tag-sponsorship detail-icon">
+                <HeartIcon />
+              </span>
+            </span>
+            <span class="feature-list-text" set:html={renderMarkdownInline(t("detail.sponsorBody"))} />
+          </p>
+        </section>
+      )
+    }
+
+    {
+      connection && (
+        <section class="detail-section">
+          <h2>{t("connection.label")}</h2>
+          <p class="detail-icon-row">
+            <span class="feature-list-icon" aria-hidden="true">
+              <span class:list={["tag", "detail-icon", "connection-icon", cloudConnection ? "tag-caution" : "tag-usages"]}>
+                <ConnectionIcon local={!cloudConnection} />
+              </span>
+            </span>
+            <span class="feature-list-text">
+              {connectionPrefix}
+              {protocolParts.map((part) => {
+                const protocol = part.type === "element"
+                  ? displayedProtocols.find((p) => p.label === part.value)
+                  : undefined;
+                return protocol ? (
+                  <>
+                    {protocol.href && protocol !== modbusConnection ? <a href={protocol.href}>{protocol.label}</a> : protocol.label}
+                    {protocol.detail && protocol !== modbusConnection && ` (${protocol.detail})`}
+                  </>
+                ) : part.value;
+              })}
+              {connectionSuffix}
+              {connection.ocppHint && (
+                <>{" "}<span class="ocpp-hint" set:html={renderMarkdownInline(t("connection.ocppHint"))} /></>
+              )}
+            </span>
+          </p>
+        </section>
       )
     }
 
@@ -231,19 +294,46 @@ const frontmatter = {
 </StarlightPage>
 
 <style>
-  /* Provider link line under the description: quiet, one line, domain only. */
+  .device-detail {
+    --detail-icon-gap: 0.5rem;
+  }
+  .device-detail :global(section > h2) {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .detail-section {
+    margin: 2rem 0;
+  }
+  .detail-section > h2 + * {
+    margin-top: 0;
+  }
+  .ocpp-hint :global(code) {
+    overflow-wrap: anywhere;
+  }
+  /* Provider link under the description. */
   .device-link {
     margin: 1rem 0 0;
     color: var(--sl-color-gray-3);
   }
-
-  /* Tighten spacing between individual caveats so it matches the
-     title-to-content gap rather than the default paragraph margin. */
-  .device-caveats :global(.starlight-aside__content p) {
+  .detail-icon-list {
+    display: flow-root;
+    list-style: none;
     margin: 0;
+    padding: 0;
   }
-  .device-caveats :global(.starlight-aside__content p + p) {
-    margin-top: 0.35rem;
+  .detail-icon-list li {
+    margin: 0.4rem 0;
+  }
+  .detail-icon-list li:first-child {
+    margin-top: 0;
+  }
+  .detail-icon-list li:last-child {
+    margin-bottom: 0;
+  }
+  .detail-icon-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--detail-icon-gap);
   }
 
   .params-block {
@@ -255,7 +345,7 @@ const frontmatter = {
     align-items: baseline;
     justify-content: space-between;
     gap: 0.5rem 1rem;
-    margin: 2rem 0 0.75rem;
+    margin: 2rem 0 1rem;
   }
   .params-title {
     margin: 0;

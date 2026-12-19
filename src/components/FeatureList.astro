@@ -1,6 +1,8 @@
 ---
-import { featureLabel, featureDescription } from "./features";
+import { featureLabel, featureDescription, hasFeatureIcon } from "./features";
 import { renderMarkdownInline } from "@utils/devices";
+import ConnectionIcon from "./ConnectionIcon.astro";
+import FeatureIcon from "./FeatureIcon.astro";
 
 interface Props {
   keys: string[];
@@ -8,12 +10,21 @@ interface Props {
 const lang = Astro.currentLocale;
 ---
 
-<ul>
+<ul class="usage-list feature-list">
   {
     Astro.props.keys.map((f) => (
       <li>
-        <strong>{featureLabel(f, lang)}:</strong>{" "}
-        <span set:html={renderMarkdownInline(featureDescription(f, lang))} />
+        {(f === "cloud" || hasFeatureIcon(f)) && (
+          <span class="feature-list-icon" aria-hidden="true">
+            <span class:list={["tag", f === "cloud" ? "tag-caution" : "tag-feature"]}>
+              {f === "cloud" ? <ConnectionIcon /> : <FeatureIcon feature={f} />}
+            </span>
+          </span>
+        )}
+        <span class="feature-list-text">
+          <strong>{f === "cloud" ? Astro.locals.t("feature.cloud.only") : featureLabel(f, lang)}:</strong>{" "}
+          <span set:html={renderMarkdownInline(featureDescription(f, lang))} />
+        </span>
       </li>
     ))
   }

@@ -1,0 +1,38 @@
+---
+import UsageIcons from "./UsageIcons.astro";
+import DeviceFeatureTag from "./DeviceFeatureTag.astro";
+import FeatureIcon from "./FeatureIcon.astro";
+import { featureLabel, hasFeatureIcon } from "./features";
+
+interface Props {
+  usages: string[];
+  features: string[];
+  protocol: string;
+  lang: string;
+}
+
+const { usages, features, protocol, lang } = Astro.props;
+const iconFeatures = features.filter(hasFeatureIcon);
+const otherFeatures = features.filter((f) => !hasFeatureIcon(f) && f !== "cloud" && f !== "local" && f !== "sponsorship" && f !== "sponsorfree");
+const accessFeatures = features.filter((f) => f === "cloud" || f === "local");
+const sponsorFeatures = features.filter((f) => f === "sponsorship" || f === "sponsorfree");
+---
+
+{(usages.length > 0 || features.length > 0 || protocol) && (
+  <span class="tags">
+    {usages.length > 0 && (
+      <span class="tag tag-usages"><UsageIcons usages={usages} lang={lang} /></span>
+    )}
+    {iconFeatures.length > 0 && (
+      <span class="tag tag-feature feature-icons" role="img" aria-label={iconFeatures.map((f) => featureLabel(f, lang)).join(", ")}>
+        {iconFeatures.map((f) => (
+          <span title={featureLabel(f, lang)}><FeatureIcon feature={f} /></span>
+        ))}
+      </span>
+    )}
+    {otherFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+    {protocol && <span class="tag tag-feature">{protocol}</span>}
+    {accessFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+    {sponsorFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+  </span>
+)}

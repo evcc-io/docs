@@ -1,7 +1,7 @@
 ---
-import { featureShortLabel } from "./features";
-import { overviewFeaturesFor } from "@utils/devices";
-import UsageIcons from "./UsageIcons.astro";
+import { overviewFeaturesFor, protocolsFor, protocolSummary } from "@utils/devices";
+import type { Access } from "@utils/devices";
+import DeviceTags from "./DeviceTags.astro";
 
 interface Device {
   id: string;
@@ -15,6 +15,8 @@ interface Device {
     requirements?: string[];
     countries?: string[];
     render: Array<{ usage?: string }>;
+    protocols?: string[];
+    cloud?: boolean;
   };
 }
 
@@ -34,6 +36,11 @@ interface Props {
   showSponsorFree?: boolean;
   /** Surface the green "sponsoring" chip on token-required devices. */
   showSponsorRequired?: boolean;
+  hideRemoteAccess?: boolean;
+  /** One label per device with all of its protocols. */
+  showProtocols?: boolean;
+  /** Chip only the devices on this side of the cloud/local split. */
+  access?: Access;
   /** Stable identifier so the device filter can target this list (`data-device-list="…"`). */
   filterId?: string;
   /** Group label for devices without a brand (default "Other"/"Sonstige"). */
@@ -42,7 +49,7 @@ interface Props {
   unbrandedFirst?: boolean;
 }
 
-const { devices, lang, basePath, showUsages = false, showFeatures = true, flat = false, showBrand = false, showSponsorFree = false, showSponsorRequired = false, filterId, noBrandLabel, unbrandedFirst = false } = Astro.props;
+const { devices, lang, basePath, showUsages = false, showFeatures = true, flat = false, showBrand = false, showSponsorFree = false, showSponsorRequired = false, hideRemoteAccess = false, showProtocols = false, access, filterId, noBrandLabel, unbrandedFirst = false } = Astro.props;
 
 const NO_BRAND = noBrandLabel ?? Astro.locals.t("list.other");
 
@@ -73,13 +80,17 @@ function usages(d: Device): string[] {
 }
 
 function features(d: Device): string[] {
-  return overviewFeaturesFor(d as any, { showSponsorFree, showSponsorRequired });
+  return overviewFeaturesFor(d as any, { showSponsorFree, showSponsorRequired, hideRemoteAccess, access });
 }
 
-function featureClass(f: string): string {
-  if (f === "sponsorship") return "tag tag-sponsorship";
-  if (f === "sponsorfree") return "tag tag-sponsorfree";
-  return "tag tag-feature";
+/** Protocol values for the filter. */
+function protocols(d: Device): string[] {
+  return showProtocols ? protocolsFor(d as any) : [];
+}
+
+/** All protocol names of a device as one label. */
+function protocolText(d: Device): string {
+  return showProtocols ? protocolSummary(d as any, lang) : "";
 }
 
 function singleRowLabel(d: Device): string {
@@ -91,67 +102,21 @@ function singleRowLabel(d: Device): string {
   return `${brand} ${desc}`;
 }
 
-type TagKind = "usages" | "feature" | "sponsorship";
-type Slot = { kind: TagKind; value: string; label: string };
-
-const SPONSOR_KEYS = new Set(["sponsorship", "sponsorfree"]);
-
-/** Slots for a single device, used only to build the column union. */
-function slotsFor(d: Device): Slot[] {
-  const slots: Slot[] = [];
-  if (showUsages && usages(d).length > 0) {
-    slots.push({ kind: "usages", value: "usages", label: "" });
-  }
-  if (showFeatures) {
-    for (const f of features(d)) {
-      const kind: TagKind = SPONSOR_KEYS.has(f) ? "sponsorship" : "feature";
-      slots.push({ kind, value: f, label: featureShortLabel(f, lang) });
-    }
-  }
-  return slots;
-}
-
-/**
- * Stable column union across a brand group: usages → features → sponsorship
- * (sponsorship column is last so the coloured chip sits at the right edge of
- * every row).
- */
-function brandColumns(list: Device[]): Slot[] {
-  const seen = new Map<string, Slot>();
-  const kindOrder: Record<TagKind, number> = { usages: 0, feature: 1, sponsorship: 2 };
-  for (const d of list) {
-    for (const s of slotsFor(d)) {
-      const key = `${s.kind}:${s.value}`;
-      if (!seen.has(key)) seen.set(key, s);
-    }
-  }
-  return [...seen.values()].sort((a, b) => {
-    const k = kindOrder[a.kind] - kindOrder[b.kind];
-    return k !== 0 ? k : a.label.localeCompare(b.label, lang);
-  });
-}
 ---
 
 <div class="device-brand-list not-content" data-device-list={filterId}>
   {flat && devices.map((d) => {
     const u = showUsages ? usages(d) : [];
     const f = showFeatures ? features(d) : [];
+    const p = protocols(d);
+    const pt = protocolText(d);
     const label = showBrand ? singleRowLabel(d) : descLabel(d) || singleRowLabel(d);
     const brand = brandKey(d);
     return (
-      <div class="group group-leaf" data-device-row data-device-countries={d.data.countries?.join(" ").toUpperCase()} data-device-name={`${showBrand || brand === NO_BRAND ? "" : brand} ${label}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")}>
+      <div class="group group-leaf" data-device-row data-device-countries={d.data.countries?.join(" ").toUpperCase()} data-device-name={`${showBrand || brand === NO_BRAND ? "" : brand} ${label}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")}>
         <a class="row row-brand" href={`${basePath}/${d.id}`}>
           <span class="name">{label}</span>
-          {(u.length > 0 || f.length > 0) && (
-            <span class="tags">
-              {u.length > 0 && (
-                <span class="tag tag-usages"><UsageIcons usages={u} lang={lang} /></span>
-              )}
-              {f.map((feat) => (
-                <span class={featureClass(feat)}>{featureShortLabel(feat, lang)}</span>
-              ))}
-            </span>
-          )}
+          <DeviceTags usages={u} features={f} protocol={pt} lang={lang} />
         </a>
       </div>
     );
@@ -166,38 +131,30 @@ function brandColumns(list: Device[]): Slot[] {
       if (isLeafBrand) {
         const u = showUsages ? usages(only) : [];
         const f = showFeatures ? features(only) : [];
+        const p = protocols(only);
+        const pt = protocolText(only);
         return (
-          <div class="group group-leaf" data-device-row data-device-name={`${brand} ${descLabel(only)}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")}>
+          <div class="group group-leaf" data-device-row data-device-name={`${brand} ${descLabel(only)}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")}>
             <a class="row row-brand" href={`${basePath}/${only.id}`}>
               <span class="name">{brand}</span>
-              {(u.length > 0 || f.length > 0) && (
-                <span class="tags">
-                  {u.length > 0 && (
-                    <span class="tag tag-usages"><UsageIcons usages={u} lang={lang} /></span>
-                  )}
-                  {f.map((feat) => (
-                    <span class={featureClass(feat)}>{featureShortLabel(feat, lang)}</span>
-                  ))}
-                </span>
-              )}
+              <DeviceTags usages={u} features={f} protocol={pt} lang={lang} />
             </a>
           </div>
         );
       }
 
-      const columns = brandColumns(list);
       return (
         <div
-          class="group group-aligned"
+          class="group"
           data-device-group
           data-device-group-brand={brand}
-          style={`--tag-cols: ${columns.length}`}
         >
           <div class="group-header">{brand}</div>
           {list.map((d) => {
             const devUsages = showUsages ? usages(d) : [];
             const devFeatures = showFeatures ? features(d) : [];
-            const devFeatureSet = new Set(devFeatures);
+            const devProtocols = protocols(d);
+            const devProtocolText = protocolText(d);
             const label = descLabel(d) || singleRowLabel(d);
             return (
               <a
@@ -207,22 +164,10 @@ function brandColumns(list: Device[]): Slot[] {
                 data-device-name={`${brand} ${label}`.toLowerCase()}
                 data-device-features={devFeatures.join(" ")}
                 data-device-usages={devUsages.join(" ")}
+                data-device-protocols={devProtocols.join(" ")}
               >
                 <span class="name">{label}</span>
-                {columns.map((s) => {
-                  if (s.kind === "usages") {
-                    return devUsages.length > 0 ? (
-                      <span class="tag tag-usages"><UsageIcons usages={devUsages} lang={lang} /></span>
-                    ) : (
-                      <span class="tag-empty" aria-hidden="true"></span>
-                    );
-                  }
-                  return devFeatureSet.has(s.value) ? (
-                    <span class={featureClass(s.value)}>{s.label}</span>
-                  ) : (
-                    <span class="tag-empty" aria-hidden="true"></span>
-                  );
-                })}
+                <DeviceTags usages={devUsages} features={devFeatures} protocol={devProtocolText} lang={lang} />
               </a>
             );
           })}

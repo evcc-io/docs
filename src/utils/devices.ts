@@ -123,6 +123,14 @@ export interface DeviceEntry {
     /** Provider / integration documentation link. */
     link?: string;
     countries?: string[];
+    protocols?: string[];
+    cloud?: boolean;
+    modbus?: {
+      rs485serial?: boolean;
+      rs485tcpip?: boolean;
+      tcpip?: boolean;
+      udp?: boolean;
+    };
   };
 }
 
@@ -203,10 +211,10 @@ function stableStringify(value: any): string {
 }
 
 // Compare release and nightly entries on the fields the user actually sees:
-// description, capabilities + requirements, params, and render (the YAML
-// config block). Deprecated params are dropped from both sides — DeviceParams
-// hides them anyway, so a nightly-only `deprecated: true` row shouldn't
-// surface the toggle.
+// description, capabilities + requirements, connection metadata, params, and
+// render (the YAML config block). Deprecated params are dropped from both
+// sides — DeviceParams hides them anyway, so a nightly-only `deprecated: true`
+// row shouldn't surface the toggle.
 export function nightlyDiffersFromRelease(
   release: DeviceEntry,
   nightly: DeviceEntry | undefined,
@@ -220,6 +228,9 @@ export function nightlyDiffersFromRelease(
     requirements: [...(e.data.requirements ?? [])].sort(),
     params: stripParams((e.data as any).params),
     render: (e.data as any).render ?? [],
+    protocols: protocolsFor(e),
+    cloud: e.data.cloud === true,
+    modbus: e.data.modbus ?? null,
   });
   return (
     stableStringify(snapshot(release)) !== stableStringify(snapshot(nightly))
@@ -237,17 +248,35 @@ const OVERVIEW_HIDDEN = new Set([
   "eebus",
 ]);
 
+export interface OverviewFeatureOptions {
+  showSponsorFree?: boolean;
+  showSponsorRequired?: boolean;
+  hideRemoteAccess?: boolean;
+  /** Chip only the devices on this side of the cloud/local split, the outlier of the category. */
+  access?: Access;
+}
+
 export function overviewFeaturesFor(
   d: DeviceEntry,
-  opts: { showSponsorFree?: boolean; showSponsorRequired?: boolean } = {},
+  opts: OverviewFeatureOptions = {},
 ): string[] {
   const base = [
     ...(d.data.capabilities ?? []),
     ...(d.data.requirements ?? []),
-  ].filter((f) => !OVERVIEW_HIDDEN.has(f));
+  ].filter(
+    (f) =>
+      !OVERVIEW_HIDDEN.has(f) &&
+      !(opts.hideRemoteAccess && f === "remoteaccess"),
+  );
   const requiresSponsorship = (d.data.requirements ?? []).includes(
     "sponsorship",
   );
+  if (
+    opts.access &&
+    accessFor(d) === opts.access &&
+    !(opts.access === "local" && d.data.template === "offline")
+  )
+    base.push(opts.access);
   // The two sponsor chips are independent: enable the green "sponsorship" chip,
   // the grey "sponsorfree" inverse, or both.
   if (opts.showSponsorRequired && requiresSponsorship) base.push("sponsorship");
@@ -259,7 +288,7 @@ import { FEATURE_KEYS } from "@components/features";
 
 export function availableOverviewFeatures(
   devices: DeviceEntry[],
-  opts: { showSponsorFree?: boolean; showSponsorRequired?: boolean } = {},
+  opts: OverviewFeatureOptions = {},
 ): string[] {
   const seen = new Set<string>();
   for (const d of devices)
@@ -289,6 +318,128 @@ export function availableUsages(
   );
 }
 
+const PROTOCOL_NAMES: Record<string, string> = {
+  eebus: "EEBUS",
+  http: "HTTP",
+  modbus: "Modbus",
+  mqtt: "MQTT",
+  ocpp: "OCPP",
+  websocket: "WebSocket",
+};
+
+/** Template value for proprietary protocols, omitted from the UI. */
+const OTHER_PROTOCOL = "other";
+
+export function protocolLabel(protocol: string, lang: string): string {
+  if (protocol === OTHER_PROTOCOL) return useTranslations(lang)("list.other");
+  return PROTOCOL_NAMES[protocol] ?? protocol;
+}
+
+// Named protocols alphabetically, "other" last.
+function compareProtocols(a: string, b: string): number {
+  return (
+    Number(a === OTHER_PROTOCOL) - Number(b === OTHER_PROTOCOL) ||
+    a.localeCompare(b, "en")
+  );
+}
+
+/** Protocol values of a device in display order. */
+export function protocolsFor(d: DeviceEntry): string[] {
+  return [...(d.data.protocols ?? [])].sort(compareProtocols);
+}
+
+/** Named protocol values used in a category, for its filter. */
+export function availableProtocols(devices: DeviceEntry[]): string[] {
+  return [...new Set(devices.flatMap(protocolsFor))]
+    .filter((p) => p !== OTHER_PROTOCOL)
+    .sort(compareProtocols);
+}
+
+/** Protocol names of a device as one label, e.g. "HTTP · Modbus". */
+export function protocolSummary(d: DeviceEntry, lang: string): string {
+  return protocolsFor(d)
+    .filter((p) => p !== OTHER_PROTOCOL)
+    .map((p) => protocolLabel(p, lang))
+    .join(" · ");
+}
+
+export type Access = "cloud" | "local";
+
+/** Templates mark cloud services with `cloud: true`; everything else is local. */
+export function accessFor(d: DeviceEntry): Access {
+  return d.data.cloud === true ? "cloud" : "local";
+}
+
+export function modbusCategoriesFor(
+  params: Array<{
+    name?: string;
+    deprecated?: boolean;
+    choice?: (string | number)[];
+  }>,
+): string[] {
+  const modbus = params.find((p) => p.name === "modbus" && !p.deprecated);
+  const categories: Record<string, string[]> = {
+    rs485: ["serial", "network"],
+    tcpip: ["network"],
+  };
+  return [
+    ...new Set(
+      (modbus?.choice ?? []).flatMap(
+        (choice) => categories[String(choice)] ?? [],
+      ),
+    ),
+  ];
+}
+
+/**
+ * Connection facts for a detail page and its markdown twin: cloud or local,
+ * the protocols and, for Modbus, whether the device is reached over the
+ * network, via RS485 or both. Undefined when a local device names no protocol.
+ */
+export function connectionFor(entry: DeviceEntry, lang: string) {
+  const t = useTranslations(lang);
+  const access = accessFor(entry);
+  const modbus = entry.data.modbus;
+  const protocols = protocolsFor(entry)
+    .filter((p) => p !== OTHER_PROTOCOL)
+    .map((p) => ({
+      label: protocolLabel(p, lang),
+      href: p === "modbus" ? `/${lang}/reference/modbus` : undefined,
+      detail:
+        p === "modbus"
+          ? [
+              modbus?.rs485serial && "RS485",
+              (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) &&
+                t("params.network"),
+            ]
+              .filter(Boolean)
+              .join(", ")
+          : "",
+    }));
+  if (access === "local" && protocols.length === 0) return undefined;
+  return {
+    access,
+    protocols,
+    ocppHint: (entry.data.protocols ?? []).includes("ocpp"),
+  };
+}
+
+export function connectionSentence(
+  lang: string,
+  access: Access,
+  protocols: string,
+): string {
+  const t = useTranslations(lang);
+  if (!protocols)
+    return access === "local"
+      ? t("connection.localSentence")
+      : t("connection.cloudSentence");
+  const options = { protocols, interpolation: { escapeValue: false } };
+  return access === "local"
+    ? t("connection.localProtocolSentence", options)
+    : t("connection.cloudProtocolSentence", options);
+}
+
 export function featuresFor(
   type:
     | "charger"
@@ -313,7 +464,9 @@ export function featuresFor(
     ...(entry.data.capabilities ?? []),
     ...(entry.data.requirements ?? []),
     ...countryList,
-  ].filter((f) => f !== "skiptest");
+  ].filter(
+    (f) => f !== "skiptest" && !(type === "vehicle" && f === "remoteaccess"),
+  );
 
   // "sponsorship" is surfaced via the info box (and, for chargers, the grey
   // "sponsorfree" inverse badge) — never as a plain feature chip.
@@ -576,20 +729,50 @@ export function deviceMarkdown(
   const out: string[] = [`# ${deviceTitle(entry)}`, ""];
   out.push(`${t("md.source")}: ${url}`, "");
   if (entry.data.description) out.push(entry.data.description.trim(), "");
+  if (kind === "vehicle" && entry.data.requirements?.includes("remoteaccess")) {
+    out.push(
+      t("detail.remoteAccess", {
+        href: `https://docs.evcc.io/${lang}/features/remote-access`,
+        interpolation: { escapeValue: false },
+      }),
+      "",
+    );
+  }
   if (entry.data.link)
     out.push(`${t("detail.moreInfo")}: ${entry.data.link}`, "");
   if (features.length) {
     out.push(`${t("feature.heading")}: ${features.join(", ")}`, "");
   }
-  if (entry.data.requirements?.includes("sponsorship")) {
-    out.push(t("md.sponsor"), "");
-  }
   if (entry.data.caveats?.length) {
     out.push(`## ${t("detail.caveats")}`, "");
     for (const c of entry.data.caveats) {
-      out.push(`- ${c.description ?? ""}${c.link ? ` (${c.link})` : ""}`);
+      const prefix = entry.data.caveats.length > 1 ? "- " : "";
+      out.push(
+        `${prefix}${c.description?.trim() ?? ""}${c.link ? ` (${c.link})` : ""}`,
+      );
     }
     out.push("");
+  }
+  if (entry.data.requirements?.includes("sponsorship")) {
+    out.push(t("md.sponsor"), "");
+  }
+  const c = kind === "tariff" ? undefined : connectionFor(entry, lang);
+  if (c) {
+    const protocols = c.protocols.map(
+      (p) =>
+        (p.href ? `[${p.label}](https://docs.evcc.io${p.href})` : p.label) +
+        (p.detail ? ` (${p.detail})` : ""),
+    );
+    out.push(
+      `## ${t("connection.label")}`,
+      "",
+      connectionSentence(
+        lang,
+        c.access,
+        new Intl.ListFormat(lang, { type: "conjunction" }).format(protocols),
+      ) + (c.ocppHint ? ` ${t("connection.ocppHint")}` : ""),
+      "",
+    );
   }
   if (params.length) {
     out.push(`## ${t("detail.params")}`, "");
