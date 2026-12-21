@@ -1,6 +1,6 @@
 ---
 title: "Optimizer 🧪"
-description: "The experimental optimizer uses forecasts and your consumption history to work out cost-optimal charging and battery decisions, currently for information only."
+description: "The experimental optimizer plans home battery and vehicle charging at the lowest cost from forecasts and your consumption and can control both automatically."
 sidebar:
   order: 13
 ---
@@ -8,79 +8,265 @@ sidebar:
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Experimental]
-The optimizer is in an early stage of development.
-The displayed data is currently informational only.
-Control actions will follow in future versions.
+The optimizer is still under development.
+Behaviour and settings can change between versions.
+Check from time to time whether the plan fits your home and [report results](#feedback) that look implausible.
 :::
 
-The optimizer analyses forecasts, consumption data, and the current state of your energy system to make cost-optimal decisions.
-It complements evcc's rule-based control with predictive optimisation.
+The optimizer creates a plan for the coming days that keeps your energy costs as low as possible.
+It uses forecasts for solar yield, electricity prices, household consumption and outdoor temperature.
+The regular behaviour, in contrast, only reacts to what is happening in your home right now, e.g. it charges when solar surplus is available or the price is low.
+You decide what happens with the plan: the optimizer either only shows suggestions or applies them itself with [automatic control](#automatic).
 
-## Why an Optimizer?
+## Comparison \{#why\}
 
-evcc works rule-based and deterministically.
-This works great for many setups.
-E.g. a solar system, home battery, and one vehicle.
+Without the optimizer, decisions are based on current measurements and the limits you have set:
 
-More complex scenarios push this approach to its limits:
+- **Solar surplus:** A vehicle charges as soon as surplus is available.
+  Solar yield expected later is not considered.
+- **Prices:** Grid charging starts when the price is below the configured limit.
+- **Home battery:** Priority and charging buffer are fixed values.
+- **Charging plans:** Each plan is calculated separately.
+  Other vehicles and the home battery are not considered.
 
-- **Multiple vehicles:** Which one should be charged first?
-- **Home battery or vehicle:** Where should the available energy go?
-- **Dynamic tariffs:** Is it worth charging from the grid tonight, or will there be enough solar energy tomorrow?
+This is sufficient for many setups, e.g. a solar system, a home battery and one vehicle.
+The optimizer is useful when several devices use the same energy or prices vary over the day:
 
-The optimizer can answer these questions.
-Currently, you set values like price limits or home battery priorities yourself.
-In the future, you can let the optimizer handle these decisions.
-It will then automatically find the optimal values.
-We're working on this step by step.
+- **Multiple vehicles:** The order in which the vehicles are charged
+- **Home battery or vehicle:** Where the available energy goes
+- **Dynamic tariffs:** Whether grid charging at night pays off or the solar energy of the next day is enough
 
-## What Does the Optimizer Do?
+The optimizer calculates one plan for the home battery, all vehicles and their charging plans together.
+Price limits and priorities then result from the plan and no longer have to be set by hand.
+
+## Planning \{#plan\}
 
 The optimizer collects various data:
 
 - **Forecast data:** [Solar yield](/en/tariffs#solar), [electricity prices](/en/tariffs#price), [grid export tariffs](/en/features/dynamic-feedin), [outdoor temperature](/en/tariffs#temperature) to predict heating demand
 - **Historical data:** Your household's typical consumption profile
-- **Current state:** Home battery charge level, connected vehicles, heating demand
+- **Current state:** Home battery charge level, connected vehicles and their charging plans, modes and limits
 
-Based on this data, an optimisation algorithm calculates the expected behaviour of your energy system.
-It identifies cost-optimal actions: efficient [charging plans](/en/features/plans), battery control (hold, grid charging).
-It also predicts when the home battery will be full or empty.
+From this data it calculates a plan in 15-minute steps for roughly the next two days, as far as the forecasts reach.
+The primary goal is always the lowest cost: what you pay for grid import minus what you earn for grid export.
+Energy still stored at the end of the plan is valued as well, so the home battery is not emptied towards the end.
 
-Goal: **Minimise energy costs.**
+If several plans cost the same, a secondary goal decides between them.
+You choose it on the [optimizer page](#page):
 
-## Using the Optimizer
+- **Fill battery first:** Solar surplus is stored as early as possible before it is exported.
+  This is the default.
+- **Reduce grid import peaks:** Charging from the grid is spread out so that the highest import power stays low.
+- **Reduce grid feed-in peaks:** Charging from solar surplus is spread over the day so that the highest export power stays low.
+- **Reduce grid peaks:** Both of the above.
+- **No preference:** Any of the equally cheap plans is used.
 
-Enable via the user interface:
+The plan is recalculated once per 15-minute step, and every 5 minutes when automatic control is enabled.
+A change triggers a new plan right away, e.g. when you connect a vehicle, switch the mode or edit a charging plan or limit.
+
+### Household Consumption \{#consumption\}
+
+The consumption forecast is based on your household's typical profile over the last four weeks.
+Days when nobody was home, e.g. a holiday, and unusually high days are left out automatically, so the forecast is right again as soon as you are back.
+The forecast also follows your current consumption level.
+If the last hours were clearly below or above the usual pattern, the coming hours are adjusted and return to the usual profile within two days.
+
+Heating devices get their own forecast from their past consumption.
+Open the heating device under **Configuration → Charging points & heaters** and select a **Profile** under **Demand forecast**:
+
+- **Daily average:** Average of the recent days.
+  Suitable for devices with the same pattern every day.
+- **Weekday:** Average of the same weekday.
+  Suitable for devices on a weekly schedule, e.g. water or pool heaters.
+- **Temperature:** Past consumption at similar outdoor temperatures.
+  Suitable for room heating, e.g. heat pumps.
+  Requires a [temperature forecast](/en/tariffs#temperature).
+
+Without a selection, the default of the device applies.
+
+### Forecast Errors \{#risk\}
+
+Forecasts deviate from what actually happens, so the optimizer plans with a safety margin.
+It assumes that up to two hours per day deliver 30% less solar energy and consume 20% more energy than forecast, and keeps a matching reserve in the home battery.
+The margin can be [changed](/integrations/rest-api/operations/setoptimizerriskprofile) through the REST API.
+
+## Setup \{#enable\}
+
+Enable it via the user interface:
 
 1. **Configuration → Experimental** → enable
-2. **Configuration → Optimizer 🧪** → enable
+2. **Configuration → Optimizer 🧪** → **Enable Optimizer**
 
-The optimizer requires an active [sponsorship](/en/sponsorship).
+The optimizer service requires an active [sponsorship](/en/sponsorship), unless you [run it yourself](#technical).
 For new installations, it can take up to 24 hours to collect enough data to show first results.
 
-- **Main view → Energy flow (expand):** Shows when the home battery is expected to be full or empty.
-- **Menu → Optimizer:** Graphs showing how your home battery and charging points should behave over the coming hours and what the expected energy cost over the optimisation horizon will be (see screenshot below).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Optimizer debug view with forecasts and optimisation results."
+  name="features/screenshots/optimizer-settings"
+  caption="Optimizer settings with automatic control enabled for home battery and charging points."
 />
 
-## Current State & Next Steps
+Once enabled, the suggestions show up in several places:
 
-The optimizer is currently informational only.
-It shows forecasts and potential savings but does not yet actively control anything.
+- **Battery:** The suggested battery action and when the home battery is expected to reach its highest and lowest charge level.
+  The chart continues with the planned charge level.
+- **Charging points:** An icon at the vehicle status tells you when the optimizer recommends starting or pausing the charge.
+- **More → Optimize 🧪:** The complete plan, see [optimizer page](#page).
+- **Notifications:** A [notification](/en/notifications) can inform you when a suggestion changes.
 
-Next steps:
+## Automatic Control \{#automatic\}
 
-- Integrate actions: actively control the home battery
-- Let the optimizer optimise [charging plans](/en/features/plans)
-- Enable users to hand over specific settings to the optimizer
+When **Automatic control** is enabled, the optimizer applies its plan instead of only showing suggestions.
+You enable it in the optimizer settings and select under **Controls** which devices it controls.
+Settings that the optimizer takes over are disabled in the user interface and show a hint.
+Their values are kept and apply again when you switch automatic control off.
+
+### Home Battery \{#automatic-battery\}
+
+The optimizer sets the mode of your home battery: normal operation, prevent discharging, prevent charging or charge from grid.
+Discharging to the grid is only planned if you have allowed it on the **Battery** page.
+This requires a battery with [active battery control](/en/features/battery#battery-control).
+The [grid charging](/en/features/battery#gridcharge) price limit and the discharge lock are replaced by the plan.
+
+Your charging points keep following your own settings and charging plans.
+The optimizer includes their planned charging in the battery plan.
+While a device the optimizer cannot plan, e.g. a heating device or a vehicle with unknown battery capacity, runs at full power or on its price limit, the home battery is not discharged.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Battery page with the planned charge level. Grid charging and discharge lock are handed over to the optimizer."
+/>
+
+### Home Battery & Charging Points \{#automatic-full\}
+
+In addition, the optimizer decides when vehicles in **Smart** mode start and pause charging.
+Charging current and phase switching stay with the charging point.
+When the plan charges from solar surplus, charging follows the measured surplus and not the forecast.
+
+For these charging points the optimizer replaces:
+
+- Price and CO₂ limits and the feed-in limit
+- Solar share
+- Home battery priority and battery as charging buffer
+- The slots of your [charging plans](#plans)
+
+Unchanged:
+
+- **Off** and **Fast** mode are not changed.
+  The optimizer takes them into account in its plan.
+- **Always charge** keeps charging at minimum power while the optimizer pauses.
+- Heating devices, switchable sockets and vehicles with unknown battery capacity keep their own rules and price limits.
+  Heating devices are included through their demand forecast, the others only with their current power.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Charge page with automatic control enabled. The icon at the vehicle status marks charging points the optimizer controls."
+/>
+
+### Fallback \{#fallback\}
+
+If the optimizer service is not reachable and the last plan is older than 30 minutes, automatic control is suspended.
+Charging points return to regular **Smart** mode with your own limits and charging plans, and the home battery returns to normal operation.
+
+## Charging Plans \{#plans\}
+
+A [charging plan](/en/features/plans) belongs to one vehicle and consists of a goal and a time.
+With **Home battery & charging points** the optimizer takes the goals of all vehicles as fixed requirements and chooses the charging slots itself.
+It considers all plans together with the home battery, the solar forecast and the prices, instead of each plan on its own.
+The charging plan dialog shows the resulting slots and a note that the plan was created by the optimizer.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Charging plan with slots chosen by the optimizer."
+/>
+
+- **Optimization** is fixed to **cheapest**.
+  Charging may be interrupted.
+  For continuous charging, limit automatic control to **Home battery**.
+- [Late charging](/en/features/plans#late-charging) stays available.
+  The optimizer holds back the required energy so that it is charged in the selected time before departure.
+- If a goal can no longer be reached in time, the charging plan starts charging regardless of the optimizer's suggestion.
+
+With **Home battery** only, your charging plans work as before.
+Their charging slots are included in the battery plan as fixed consumption.
+
+## Limits \{#limits\}
+
+- **Home battery:** Capacity, charge and discharge power and the minimum and maximum charge level of the battery.
+- **Vehicles:** Battery capacity, charging limit and the minimum and maximum charging power of the charging point.
+- **Grid connection:** The limit of the root circuit in [load management](/en/features/loadmanagement), including an active consumption limit from an [external limit](/en/external-limit).
+- **Sub-circuits:** Charging points on a shared circuit are only planned up to the power limit of that circuit, e.g. two 11 kW charging points on a 20 A feed.
+- **Grid export limit:** If your grid export is capped, enter the value under [**Configuration → External Limit → Static limits 🧪**](/en/external-limit#export-limit).
+  The optimizer respects this limit and plans charging so that as little solar energy as possible is lost.
+  An active curtailment signal from a dynamic limit takes precedence.
+- **External battery control:** If another system sets the battery mode through the API, the plan takes this mode as given.
+
+## Optimizer Page \{#page\}
+
+**More → Optimize 🧪** shows the complete plan.
+The page is a debug view and only available in English.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Optimizer page with summary, charging plan, prices and charge level projections."
+/>
+
+The summary at the top shows the primary and secondary goal, the result and the net grid cost over the planned period.
+The result is **optimal** when the best plan was found and **feasible** when a usable plan was found within the time limit but not proven to be the best.
+Below it you see whether automatic control is active.
+
+The plan card combines three charts on one time axis:
+
+- **Power:** Grid power, solar forecast, consumption and the planned charging and discharging of every vehicle and home battery
+- **Prices:** Grid import and grid export price
+- **Charge level:** Projection for every vehicle and home battery, with the goals of your charging plans
+
+### Explanation \{#explanation\}
+
+**Explain plan** generates an AI description of the plan in your language.
+It covers what each vehicle and the home battery will do and why.
+A new explanation is possible whenever the plan has changed.
+With **Helpful?** you can rate the explanation.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Explanation of the current plan."
+/>
+
+### Inputs and Timeline \{#timeline\}
+
+**Battery Inputs** lists what the optimizer knows about every vehicle and home battery.
+**Timeline** shows all inputs and planned values per time step.
+Below it, the raw request and response are available for copying.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Battery inputs and timeline with all values per time step."
+/>
+
+### Feedback \{#feedback\}
+
+If a plan looks implausible, open an issue at [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) and attach the request and response from the optimizer page.
+See also [Report a Problem](/en/report-a-problem).
+
+## Limitations \{#limitations\}
+
+- **Battery modes:** The plan assumes that your home battery can prevent charging and discharging.
+  If it does not support a mode, the closest supported one is applied and the battery can behave differently from the plan.
+- **Multiple home batteries:** The plan applies to all batteries combined, not to each one individually.
+  All batteries receive the same mode.
+- **Goals beyond the plan:** A charging plan goal later than the forecasts reach is not shown in the plan.
+  Only the energy that cannot be charged afterwards is planned in advance.
+- **Continuous charging:** Not available while the optimizer controls a charging point.
+- **Sub-circuits:** Limits are planned as total power.
+  A current limit per phase can still reduce charging while it runs.
+- **Heating devices and switchable sockets:** They are not controlled.
+  Heating devices are included through their demand forecast, switchable sockets only with their current power.
+- **Vehicles with unknown battery capacity:** They are not controlled either.
+  Enter the capacity in the vehicle settings.
 
 ## Technical Background \{#technical\}
 
-The optimizer is Python-based and leverages the strong ecosystem for mathematical optimisation and statistics.
-It is not part of evcc itself but a standalone service.
+The optimizer is a standalone Python service and not part of evcc itself.
 
 When enabled, the cloud service `optimizer.evcc.io` is called.
 The service is **stateless**.
@@ -89,7 +275,9 @@ For privacy details, see our [privacy policy](https://evcc.io/en/datenschutz/).
 
 Like evcc itself, the optimizer is open source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 You can also install the Docker image [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer) locally.
-Use the `OPTIMIZER_URI` environment variable to point evcc to your own endpoint.
+Use the `OPTIMIZER_URI` environment variable to point your evcc instance to your own endpoint.
+Your own optimizer works without a sponsorship.
+The plan explanation is only available with the cloud service.
 
 To keep the calculation fast, evcc merges the slots beyond 48 hours into hourly slots.
 With your own optimizer, you can move this boundary with the `OPTIMIZER_COARSEN_AFTER` environment variable in hours, e.g. `72`.
