@@ -3,7 +3,7 @@ product:
   identifier: easee-home-ocpp
   brand: Easee
   description: Home (OCPP)
-capabilities: ["rfid", "dim"]
+capabilities: ["rfid", "1p3p", "meter", "dim"]
 protocols: [ocpp]
 requirements: ["sponsorship", "skiptest"]
 description: |
@@ -21,6 +21,9 @@ description: |
   * Verbindung über das lokale Netzwerk
   * Minimales Meter-Intervall: 30s
 
+caveats:
+  - description: |
+      Aufgrund eines Firmwareproblems kann sich der Ladestart bei 6 A nach einer Phasenumschaltung um etwa fünf Minuten verzögern. Die Wallbox kann währenddessen `SuspendedEVSE` melden und startet den Ladevorgang danach automatisch. Um die Verzögerung zu vermeiden, den minimalen Ladestrom am Ladepunkt auf 7 A einstellen.
 render:
   - default: |
       type: template
@@ -35,8 +38,11 @@ render:
       remotestart: # Remote-Transaktion bei Fahrzeugverbindung starten, Diese Option nur aktivieren wenn keinerlei Möglichkeit besteht Transaktionen seitens des Ladepunktes zu initiieren! Das ist nur der Fall wenn z. B. kein RFID-Lesegerät vorhanden ist und Ladevorgänge grundsätzlich einzeln per App freigeschaltet werden müssten. Normalerweise sollte der Ladepunkt am Gerät immer so konfiguriert werden, dass entweder eine RFID-Karte zur Freischaltung verwendet wird oder der Ladepunkt auf "Autostart", "Freies Laden" o.ä. eingestellt ist. Zunächst die Dokumentation und die Konfigurationsmöglichkeiten des Ladepunktes prüfen, ggf. beim Hersteller nachfragen! (Verwendet OCPP RemoteStartTransaction) (optional)
       idtag: evcc # Authentifizierungs-Token, Nur wirksam, wenn der Remote-Start aktiviert ist. Diese Option ist nur in Ausnahmefällen erforderlich wenn der Ladepunkt für die Annahme externer Transaktionen einen spezifischen Token erfordert. Ohne Angabe wird ein Standard-Token verwendet. (Verwendet OCPP RemoteStartTransaction) (optional)
       connecttimeout: 5m # Zeitlimit für die Registrierung, Zeitlimit für die Registrierung des Ladepunktes (optional)
-      meterinterval: 10s # Übertragungsintervall der Zählerwerte, Zeitintervall für die Übertragung der Zählerwerte (MeterValueSampleInterval) (optional)
+      meterinterval: 30s # Übertragungsintervall der Zählerwerte, Zeitintervall für die Übertragung der Zählerwerte (MeterValueSampleInterval) (optional)
       metervalues: Energy.Active.Import.Register,Power.Active.Import,Current.Import # Zählerwerte für die Übertragung, Manuelle Vorgabe der zu konfigurierenden Zählerwerte (MeterValuesSampledData) (optional)
+      cloudphases: # Phasenumschaltung über Easee Cloud, Experimentell. Benötigt eine explizite Station-ID (Seriennummer) und Easee-Zugangsdaten. Bei einem einzelnen Ladepunkt im TN-Stromkreis darf kein anderer Dienst die dynamischen Stromkreisgrenzen steuern. (optional)
+      user: # Benutzerkonto, bspw. E-Mail Adresse, User Id, etc. (optional)
+      password: # Passwort, Zugangspasswort des Dienstes (optional)
 params:
   - name: stationid
     example: EVB-P12354
@@ -94,7 +100,7 @@ params:
     optional: true
   - name: meterinterval
     example:
-    default: 10s
+    default: 30s
     choice: []
     unit:
     description: Übertragungsintervall der Zählerwerte
@@ -108,5 +114,32 @@ params:
     unit:
     description: Zählerwerte für die Übertragung
     help: Manuelle Vorgabe der zu konfigurierenden Zählerwerte (MeterValuesSampledData)
+    advanced: true
+    optional: true
+  - name: cloudphases
+    example:
+    default:
+    choice: []
+    unit:
+    description: Phasenumschaltung über Easee Cloud
+    help: Experimentell. Benötigt eine explizite Station-ID (Seriennummer) und Easee-Zugangsdaten. Bei einem einzelnen Ladepunkt im TN-Stromkreis darf kein anderer Dienst die dynamischen Stromkreisgrenzen steuern.
+    advanced: true
+    optional: true
+  - name: user
+    example:
+    default:
+    choice: []
+    unit:
+    description: Benutzerkonto
+    help: bspw. E-Mail Adresse, User Id, etc.
+    advanced: true
+    optional: true
+  - name: password
+    example:
+    default:
+    choice: []
+    unit:
+    description: Passwort
+    help: Zugangspasswort des Dienstes
     advanced: true
     optional: true
