@@ -1,87 +1,273 @@
 ---
 title: "Ottimizzatore 🧪"
-description: "L’ottimizzatore sperimentale usa previsioni e consumi passati e decide quando conviene ricaricare i veicoli e la batteria domestica, per ora solo a titolo informativo."
+description: "L’ottimizzatore sperimentale usa previsioni e consumi per pianificare la ricarica della batteria domestica e dei veicoli al minor costo e può controllarli in automatico."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Sperimentale]
-L’ottimizzatore è in una fase iniziale di sviluppo.
-I dati mostrati sono per ora solo informativi.
-Le azioni di controllo arriveranno nelle prossime versioni.
+L’ottimizzatore è ancora in fase di sviluppo.
+Il comportamento e le impostazioni possono cambiare da una versione all’altra.
+Verifica di tanto in tanto che il piano sia adatto alla tua casa e [segnala i risultati](#feedback) che ti sembrano poco plausibili.
 :::
 
-L’ottimizzatore analizza previsioni, dati di consumo e stato attuale del tuo sistema energetico per prendere le decisioni più convenienti.
-Integra il controllo basato su regole di evcc con un’ottimizzazione predittiva.
+L’ottimizzatore crea un piano per i prossimi giorni per ridurre al minimo i costi energetici.
+Usa le previsioni di produzione solare, dei prezzi dell’elettricità, dei consumi domestici e della temperatura esterna.
+Il funzionamento normale, invece, reagisce solo a ciò che accade in casa in quel momento: ad es. avvia la ricarica quando c’è surplus solare o il prezzo è basso.
+Decidi tu cosa fare del piano: l’ottimizzatore può limitarsi a mostrare suggerimenti oppure applicarli con il [controllo automatico](#automatic).
 
-## Perché un ottimizzatore?
+## Confronto \{#why\}
 
-evcc lavora in modo deterministico e basato su regole.
-Per molte configurazioni questo approccio va benissimo.
-Ad es. un impianto fotovoltaico, una batteria domestica e un veicolo.
+Senza l’ottimizzatore, le decisioni si basano sulle misurazioni del momento e sui limiti che hai impostato:
 
-Gli scenari più complessi portano questo approccio al limite:
+- **Surplus solare:** il veicolo si ricarica non appena c’è surplus.
+  La produzione solare prevista per un momento successivo non viene considerata.
+- **Prezzi:** la ricarica dalla rete inizia quando il prezzo è inferiore al limite impostato.
+- **Batteria domestica:** la priorità e il tampone di carica sono valori fissi.
+- **Piani di ricarica:** ogni piano viene calcolato separatamente.
+  Gli altri veicoli e la batteria domestica non vengono considerati.
 
-- **Più veicoli:** quale va ricaricato per primo?
-- **Batteria domestica o veicolo:** dove deve andare l’energia disponibile?
-- **Tariffe dinamiche:** conviene caricare dalla rete stanotte o domani ci sarà abbastanza energia solare?
+Questo basta per molte configurazioni, ad es. un impianto fotovoltaico, una batteria domestica e un veicolo.
+L’ottimizzatore è utile quando più dispositivi si contendono l’energia disponibile o quando i prezzi variano nel corso della giornata:
 
-L’ottimizzatore può rispondere a queste domande.
-Per ora imposti tu stesso valori come i limiti di prezzo o le priorità della batteria domestica.
-In futuro potrai lasciare queste decisioni all’ottimizzatore.
-Sarà lui a trovare automaticamente i valori ottimali.
-Ci stiamo lavorando passo dopo passo.
+- **Più veicoli:** in quale ordine ricaricarli
+- **Batteria domestica o veicolo:** a chi destinare l’energia disponibile
+- **Tariffe dinamiche:** se conviene ricaricare dalla rete di notte o se basta l’energia solare del giorno dopo
 
-## Cosa fa l’ottimizzatore?
+L’ottimizzatore calcola un unico piano che tiene conto della batteria domestica, di tutti i veicoli e dei relativi piani di ricarica.
+I limiti di prezzo e le priorità derivano quindi dal piano e non devi più impostarli a mano.
+
+## Pianificazione \{#plan\}
 
 L’ottimizzatore raccoglie diversi dati:
 
 - **Dati di previsione:** [resa solare](/it/tariffs#solar), [prezzi dell’elettricità](/it/tariffs#price), [tariffe di immissione](/it/features/dynamic-feedin), [temperatura esterna](/it/tariffs#temperature) per prevedere il fabbisogno di riscaldamento
 - **Dati storici:** il profilo di consumo tipico della tua casa
-- **Stato attuale:** livello di carica della batteria domestica, veicoli collegati, fabbisogno di riscaldamento
+- **Stato attuale:** livello di carica della batteria domestica, veicoli collegati e relativi piani di ricarica, modalità e limiti
 
-Sulla base di questi dati, un algoritmo di ottimizzazione calcola il comportamento previsto del tuo sistema energetico.
-Individua le azioni più convenienti: [piani di ricarica](/it/features/plans) efficienti, controllo della batteria (blocco della scarica, carica dalla rete).
-Prevede anche quando la batteria domestica sarà piena o vuota.
+Con questi dati calcola un piano in intervalli di 15 minuti per circa due giorni, fin dove arrivano le previsioni.
+L’obiettivo principale è sempre ridurre al minimo il costo, cioè la differenza tra quanto paghi per il prelievo dalla rete e quanto incassi per l’immissione in rete.
+Il calcolo attribuisce un valore anche all’energia che resta accumulata alla fine del piano, così la batteria domestica non si scarica completamente verso la fine.
 
-Obiettivo: **ridurre al minimo i costi energetici.**
+Se più piani hanno lo stesso costo, la scelta dipende da un obiettivo secondario.
+Puoi sceglierlo nella [pagina dell’ottimizzatore](#page):
 
-## Usare l’ottimizzatore
+- **Carica prima la batteria:** il surplus solare viene accumulato il prima possibile, prima di immetterlo in rete.
+  È l’opzione predefinita.
+- **Riduci i picchi di prelievo dalla rete:** la ricarica dalla rete viene distribuita nel tempo per contenere la potenza massima di prelievo.
+- **Riduci i picchi di immissione in rete:** la ricarica con surplus solare viene distribuita durante la giornata per contenere la potenza massima di immissione.
+- **Riduci i picchi di rete:** combina i due obiettivi precedenti.
+- **Nessuna preferenza:** viene usato uno qualsiasi dei piani con lo stesso costo minimo.
+
+Il piano viene ricalcolato a ogni intervallo di 15 minuti oppure ogni 5 minuti se il controllo automatico è attivo.
+Il piano viene ricalcolato subito se cambia qualcosa, ad es. quando colleghi un veicolo, cambi modalità o modifichi un piano di ricarica o un limite.
+
+### Consumi domestici \{#consumption\}
+
+La previsione dei consumi si basa sul profilo di consumo tipico della tua casa nelle ultime quattro settimane.
+Il calcolo esclude automaticamente i giorni in cui non c’era nessuno in casa, ad es. durante le vacanze, e quelli con consumi insolitamente alti, così la previsione torna attendibile appena rientri.
+La previsione si adatta anche al livello di consumo attuale.
+Se nelle ultime ore il consumo è stato nettamente inferiore o superiore al solito, la previsione per le ore successive viene corretta e torna al profilo abituale entro due giorni.
+
+Per ogni dispositivo di riscaldamento viene calcolata una previsione separata sulla base dei suoi consumi passati.
+Apri il dispositivo di riscaldamento in **Configurazione → Ricarica e riscaldamento** e seleziona un **Profilo** in **Previsione della domanda**:
+
+- **Media giornaliera:** media degli ultimi giorni.
+  Adatta ai dispositivi che seguono lo stesso schema ogni giorno.
+- **Giorno della settimana:** media dei consumi nello stesso giorno della settimana.
+  Adatta ai dispositivi con una programmazione settimanale, ad es. scaldacqua o riscaldatori per piscine.
+- **Temperatura:** consumi passati con temperature esterne simili.
+  Adatta al riscaldamento degli ambienti, ad es. con pompe di calore.
+  Richiede una [previsione della temperatura](/it/tariffs#temperature).
+
+Se non selezioni un profilo, si applica quello predefinito del dispositivo.
+
+### Errori di previsione \{#risk\}
+
+Le previsioni non coincidono sempre con i valori reali, quindi l’ottimizzatore pianifica con un margine di sicurezza.
+Per un massimo di due ore al giorno, ipotizza una produzione solare del 30% inferiore alle previsioni e un consumo del 20% superiore, e mantiene una riserva corrispondente nella batteria domestica.
+Puoi [modificare](/integrations/rest-api/operations/setoptimizerriskprofile) il margine tramite l’API REST.
+
+## Configurazione \{#enable\}
 
 Attivalo dall’interfaccia utente:
 
 1. **Configurazione → Sperimentale** → attiva
-2. **Configurazione → Ottimizzatore 🧪** → attiva
+2. **Configurazione → Ottimizzatore 🧪** → **Abilita Ottimizzatore**
 
-L’ottimizzatore richiede una [sponsorizzazione](/it/sponsorship) attiva.
+Il servizio di ottimizzazione richiede una [sponsorizzazione](/it/sponsorship) attiva, a meno che tu non [lo esegua in autonomia](#technical).
 Nelle nuove installazioni possono servire fino a 24 ore per raccogliere abbastanza dati da mostrare i primi risultati.
 
-- **Vista principale → Flusso di energia (espandi):** mostra quando la batteria domestica sarà presumibilmente piena o vuota.
-- **Menu → Ottimizzatore:** grafici che mostrano come dovrebbero comportarsi la batteria domestica e i punti di ricarica nelle prossime ore e quale sarà il costo energetico previsto sull’orizzonte di ottimizzazione (vedi lo screenshot qui sotto).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Vista di debug dell’ottimizzatore con previsioni e risultati dell’ottimizzazione."
+  name="features/screenshots/optimizer-settings"
+  caption="Impostazioni dell’ottimizzatore con il controllo automatico attivo per la batteria domestica e i punti di ricarica."
 />
 
-## Stato attuale e prossimi passi
+Dopo l’attivazione, i suggerimenti compaiono in più punti:
 
-Per ora l’ottimizzatore è solo informativo.
-Mostra previsioni e potenziali risparmi, ma non controlla ancora attivamente nulla.
+- **Batteria:** l’azione suggerita e i momenti in cui la batteria domestica dovrebbe raggiungere il livello di carica più alto e quello più basso.
+  Il grafico prosegue con il livello di carica previsto dal piano.
+- **Punti di ricarica:** un’icona accanto allo stato del veicolo indica quando l’ottimizzatore suggerisce di avviare o sospendere la ricarica.
+- **Altro → Ottimizza 🧪:** il piano completo, vedi la [pagina dell’ottimizzatore](#page).
+- **Notifiche:** una [notifica](/it/notifications) può avvisarti quando cambia un suggerimento.
 
-Prossimi passi:
+## Controllo automatico \{#automatic\}
 
-- Integrare le azioni: controllare attivamente la batteria domestica
-- Far ottimizzare i [piani di ricarica](/it/features/plans) all’ottimizzatore
-- Permettere agli utenti di affidare impostazioni specifiche all’ottimizzatore
+Quando il **Controllo automatico** è attivo, l’ottimizzatore applica il piano invece di limitarsi a mostrare i suggerimenti.
+Attivalo nelle impostazioni dell’ottimizzatore e seleziona in **Controlla** i dispositivi da controllare.
+Le impostazioni gestite dall’ottimizzatore non sono modificabili nell’interfaccia utente e sono accompagnate da una nota esplicativa.
+I valori impostati restano memorizzati e tornano in vigore quando disattivi il controllo automatico.
+
+### Batteria domestica \{#automatic-battery\}
+
+L’ottimizzatore imposta la modalità della batteria domestica: funzionamento normale, blocco della scarica, blocco della carica o carica da rete.
+Il piano prevede la scarica verso la rete solo se l’hai consentita nella pagina **Batteria**.
+Serve una batteria con [controllo attivo della batteria](/it/features/battery#battery-control).
+Il piano sostituisce il limite di prezzo per la [carica da rete](/it/features/battery#gridcharge) e il blocco della scarica.
+
+I punti di ricarica continuano a seguire le tue impostazioni e i tuoi piani di ricarica.
+Nel piano della batteria, l’ottimizzatore tiene conto delle ricariche previste per questi punti.
+La batteria domestica non si scarica mentre un dispositivo di cui l’ottimizzatore non può pianificare il funzionamento, ad es. un dispositivo di riscaldamento o un veicolo con capacità della batteria sconosciuta, funziona a piena potenza o in base al suo limite di prezzo.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Pagina Batteria con il livello di carica previsto dal piano. L’ottimizzatore gestisce la carica da rete e il blocco della scarica."
+/>
+
+### Batteria domestica e punti di ricarica \{#automatic-full\}
+
+L’ottimizzatore decide anche quando avviare e sospendere la ricarica dei veicoli in modalità **Intelligente**.
+Il punto di ricarica continua a gestire la corrente di ricarica e la commutazione delle fasi.
+Quando il piano prevede la ricarica con surplus solare, la ricarica segue il surplus misurato, non quello previsto.
+
+Per questi punti di ricarica, l’ottimizzatore sostituisce:
+
+- I limiti di prezzo, i limiti CO₂ e il limite di immissione in rete
+- La quota solare
+- La priorità della batteria domestica e il suo uso come tampone di carica
+- Le fasce orarie dei tuoi [piani di ricarica](#plans)
+
+Cosa non cambia:
+
+- Le modalità **Off** e **Veloce** restano invariate.
+  L’ottimizzatore ne tiene conto nel piano.
+- Con **Carica sempre**, la ricarica prosegue alla potenza minima anche quando l’ottimizzatore la mette in pausa.
+- I dispositivi di riscaldamento, le prese commutabili e i veicoli con capacità della batteria sconosciuta mantengono le proprie regole e i propri limiti di prezzo.
+  Il piano tiene conto dei dispositivi di riscaldamento in base alla previsione della domanda e degli altri dispositivi solo in base alla loro potenza del momento.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Pagina Carica con il controllo automatico attivo. L’icona accanto allo stato del veicolo indica i punti di ricarica controllati dall’ottimizzatore."
+/>
+
+### Ripristino del funzionamento normale \{#fallback\}
+
+Se il servizio di ottimizzazione non è raggiungibile e sono passati più di 30 minuti dall’ultimo piano, il controllo automatico viene sospeso.
+I punti di ricarica tornano al comportamento normale della modalità **Intelligente**, con i tuoi limiti e piani di ricarica, e la batteria domestica torna al funzionamento normale.
+
+## Piani di ricarica \{#plans\}
+
+Un [piano di ricarica](/it/features/plans) riguarda un singolo veicolo e specifica un obiettivo e un orario.
+Con **Batteria domestica e punti di ricarica**, l’ottimizzatore considera gli obiettivi di tutti i veicoli come vincoli e sceglie le fasce di ricarica.
+Invece di calcolare ogni piano separatamente, li considera tutti insieme, tenendo conto della batteria domestica, delle previsioni solari e dei prezzi.
+La finestra di dialogo del piano di ricarica mostra le fasce scelte e indica che il piano è stato creato dall’ottimizzatore.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Piano di ricarica con le fasce scelte dall’ottimizzatore."
+/>
+
+- L’impostazione **Ottimizzazione** è fissa su **più economico**.
+  La ricarica può essere interrotta.
+  Per una ricarica continua, limita il controllo automatico a **Batteria domestica**.
+- La [carica ritardata](/it/features/plans#late-charging) resta disponibile.
+  L’ottimizzatore rimanda la ricarica fino alla fascia selezionata prima della partenza, così da caricare l’energia necessaria in quella fascia.
+- Se non è più possibile raggiungere un obiettivo in tempo, il piano di ricarica avvia la ricarica indipendentemente dal suggerimento dell’ottimizzatore.
+
+Se selezioni solo **Batteria domestica**, i tuoi piani di ricarica funzionano come prima.
+Il piano della batteria considera le loro fasce di ricarica come consumi fissi.
+
+## Limiti \{#limits\}
+
+- **Batteria domestica:** capacità, potenza di carica e scarica, livello di carica minimo e massimo della batteria.
+- **Veicoli:** capacità della batteria, limite di ricarica e potenza di ricarica minima e massima del punto di ricarica.
+- **Connessione alla rete:** il limite del circuito principale nella [gestione del carico](/it/features/loadmanagement), compreso l’eventuale limite di consumo attivo imposto da un [limite esterno](/it/external-limit).
+- **Sotto-circuiti:** per i punti di ricarica su un circuito condiviso, il piano non supera il limite di potenza di quel circuito, ad es. con due punti di ricarica da 11 kW su una linea da 20 A.
+- **Limite di immissione in rete:** se hai un limite di immissione in rete, inserisci il valore in [**Configurazione → Limite prelievo da rete → Limiti statici 🧪**](/it/external-limit#export-limit).
+  L’ottimizzatore rispetta questo limite e pianifica la ricarica in modo da perdere meno energia solare possibile.
+  Un segnale attivo di limitazione della produzione proveniente da un limite dinamico ha la precedenza.
+- **Controllo esterno della batteria:** se un altro sistema imposta la modalità della batteria tramite l’API, il piano la considera un vincolo.
+
+## Pagina dell’ottimizzatore \{#page\}
+
+**Altro → Ottimizza 🧪** mostra il piano completo.
+È una pagina di debug disponibile solo in inglese.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Pagina dell’ottimizzatore con riepilogo, piano di ricarica, prezzi e livelli di carica previsti."
+/>
+
+Il riepilogo in alto mostra l’obiettivo principale e quello secondario, il risultato e il costo netto dell’energia scambiata con la rete nel periodo pianificato.
+Il risultato è **optimal** se è stato trovato il piano migliore e **feasible** se è stato trovato un piano utilizzabile entro il tempo limite, senza che sia stato possibile dimostrare che fosse il migliore.
+Sotto il riepilogo puoi vedere se il controllo automatico è attivo.
+
+La scheda del piano riunisce tre grafici sullo stesso asse temporale:
+
+- **Potenza:** potenza scambiata con la rete, previsione solare, consumi e carica e scarica pianificate per ogni veicolo e batteria domestica
+- **Prezzi:** prezzi di prelievo dalla rete e di immissione in rete
+- **Livello di carica:** livelli previsti per ogni veicolo e batteria domestica, con gli obiettivi dei tuoi piani di ricarica
+
+### Spiegazione \{#explanation\}
+
+**Explain plan** usa l’IA per descrivere il piano nella tua lingua.
+La spiegazione indica che cosa farà ciascun veicolo, che cosa farà la batteria domestica e perché.
+Puoi generare una nuova spiegazione ogni volta che il piano cambia.
+Con **Helpful?** puoi valutare la spiegazione.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Spiegazione del piano attuale."
+/>
+
+### Dati in ingresso e sequenza temporale \{#timeline\}
+
+**Battery Inputs** elenca i dati a disposizione dell’ottimizzatore per ogni veicolo e batteria domestica.
+**Timeline** mostra tutti i dati in ingresso e i valori pianificati per ogni intervallo.
+Più sotto puoi copiare la richiesta e la risposta nel loro formato originale.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Dati in ingresso sulle batterie e sequenza temporale con tutti i valori per ogni intervallo."
+/>
+
+### Feedback \{#feedback\}
+
+Se un piano ti sembra poco plausibile, apri una segnalazione su [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) e allega la richiesta e la risposta che trovi nella pagina dell’ottimizzatore.
+Vedi anche [Segnala un problema](/it/report-a-problem).
+
+## Limitazioni \{#limitations\}
+
+- **Modalità della batteria:** il piano presuppone che la batteria domestica possa bloccare la carica e la scarica.
+  Se la batteria non supporta una modalità, viene applicata quella supportata più simile e il comportamento può differire da quanto previsto dal piano.
+- **Più batterie domestiche:** il piano si applica all’insieme delle batterie, non a ciascuna separatamente.
+  Su tutte le batterie viene impostata la stessa modalità.
+- **Obiettivi oltre l’orizzonte del piano:** se l’orario di un obiettivo di ricarica è oltre il periodo coperto dalle previsioni, l’obiettivo non compare nel piano.
+  Il piano prevede in anticipo solo la ricarica necessaria ad accumulare l’energia che non si potrà accumulare in seguito.
+- **Ricarica continua:** non disponibile quando l’ottimizzatore controlla un punto di ricarica.
+- **Sotto-circuiti:** il piano considera i limiti in termini di potenza totale.
+  Un limite di corrente per fase può comunque ridurre la potenza durante la ricarica.
+- **Dispositivi di riscaldamento e prese commutabili:** l’ottimizzatore non li controlla.
+  Il piano tiene conto dei dispositivi di riscaldamento in base alla previsione della domanda e delle prese commutabili solo in base alla loro potenza del momento.
+- **Veicoli con capacità della batteria sconosciuta:** l’ottimizzatore non li controlla.
+  Inserisci la capacità nelle impostazioni del veicolo.
 
 ## Contesto tecnico \{#technical\}
 
-L’ottimizzatore è basato su Python e sfrutta il solido ecosistema per l’ottimizzazione matematica e la statistica.
-Non fa parte di evcc, ma è un servizio a sé stante.
+L’ottimizzatore è un servizio autonomo scritto in Python e non fa parte di evcc.
 
 Quando è attivo, viene interpellato il servizio cloud `optimizer.evcc.io`.
 Il servizio è **stateless**.
@@ -90,7 +276,9 @@ Per i dettagli sulla privacy consulta la nostra [informativa sulla privacy](http
 
 Come evcc, anche l’ottimizzatore è open source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 Puoi anche installare localmente l’immagine Docker [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer).
-Usa la variabile d’ambiente `OPTIMIZER_URI` per indirizzare evcc al tuo endpoint.
+Usa la variabile d’ambiente `OPTIMIZER_URI` per indirizzare la tua istanza evcc al tuo endpoint.
+Se esegui l’ottimizzatore in autonomia, non ti serve una sponsorizzazione.
+La spiegazione del piano è disponibile solo con il servizio cloud.
 
 Per mantenere veloce il calcolo, evcc accorpa le fasce temporali oltre le 48 ore in fasce orarie.
 Con un’istanza tua dell’ottimizzatore puoi spostare questo limite con la variabile d’ambiente `OPTIMIZER_COARSEN_AFTER` (in ore, ad es. `72`).

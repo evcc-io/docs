@@ -1,87 +1,273 @@
 ---
 title: "Optimizer 🧪"
-description: "Den eksperimentelle optimizer bruger prognoser og din forbrugshistorik til at beregne den billigste styring af opladning og batteri, men viser foreløbig kun resultaterne."
+description: "Den eksperimentelle optimizer bruger prognoser og dit forbrug til at planlægge billigst mulig opladning af hjemmebatteri og køretøjer og kan styre begge automatisk."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Eksperimentel]
-Optimizeren er på et tidligt udviklingsstadie.
-De viste data er indtil videre kun til information.
-Styringshandlinger følger i kommende versioner.
+Optimizeren er stadig under udvikling.
+Adfærd og indstillinger kan ændre sig fra version til version.
+Tjek af og til, om planen passer til dit hjem, og [indberet resultater](#feedback), der virker urealistiske.
 :::
 
-Optimizeren analyserer prognoser, forbrugsdata og den aktuelle tilstand af dit energisystem for at træffe omkostningsoptimale beslutninger.
-Den supplerer evcc's regelbaserede styring med forudseende optimering.
+Optimizeren laver en plan for de kommende dage, der holder dine energiomkostninger så lave som muligt.
+Den bruger prognoser for solproduktion, elpriser, husstandens forbrug og udetemperaturen.
+Den almindelige styring reagerer derimod kun på det, der sker i dit hjem lige nu, f.eks. ved at oplade, når der er soloverskud, eller prisen er lav.
+Du bestemmer, hvad der sker med planen: Optimizeren kan nøjes med at vise forslag eller selv gennemføre planen med [automatisk styring](#automatic).
 
-## Hvorfor en optimizer?
+## Sammenligning \{#why\}
 
-evcc arbejder regelbaseret og deterministisk.
-Det fungerer fint i mange opsætninger.
-F.eks. et solcelleanlæg, et hjemmebatteri og et køretøj.
+Uden optimizeren træffes beslutningerne ud fra de aktuelle målinger og de grænser, du har indstillet:
 
-I mere komplekse scenarier når denne tilgang sin grænse:
+- **Soloverskud:** Et køretøj oplades, så snart der er overskud.
+  Der tages ikke højde for den solproduktion, der forventes senere.
+- **Priser:** Opladning fra elnettet starter, når prisen er under den indstillede grænse.
+- **Hjemmebatteri:** Prioritet og opladningsbuffer er faste værdier.
+- **Ladeplaner:** Hver plan beregnes for sig.
+  Der tages ikke højde for andre køretøjer eller hjemmebatteriet.
 
-- **Flere køretøjer:** Hvilket skal oplades først?
-- **Hjemmebatteri eller køretøj:** Hvor skal den tilgængelige energi hen?
-- **Dynamiske tariffer:** Kan det betale sig at oplade fra elnettet i nat, eller kommer der nok solenergi i morgen?
+Det er tilstrækkeligt i mange opsætninger, f.eks. med et solcelleanlæg, et hjemmebatteri og ét køretøj.
+Optimizeren er nyttig, når flere enheder skal deles om energien, eller priserne varierer i løbet af dagen:
 
-Optimizeren kan besvare disse spørgsmål.
-I dag indstiller du selv værdier som prisgrænser eller hjemmebatteriets prioritet.
-Fremover kan du overlade disse beslutninger til optimizeren.
-Den finder så automatisk de optimale værdier.
-Vi arbejder på det skridt for skridt.
+- **Flere køretøjer:** I hvilken rækkefølge køretøjerne oplades
+- **Hjemmebatteri eller køretøj:** Hvor den tilgængelige energi bruges
+- **Dynamiske tariffer:** Om det kan betale sig at oplade fra elnettet om natten, eller om der kommer nok solenergi næste dag
 
-## Hvad gør optimizeren?
+Optimizeren beregner én samlet plan for hjemmebatteriet, alle køretøjer og deres ladeplaner.
+Prisgrænser og prioriteter følger så af planen og skal ikke længere indstilles manuelt.
+
+## Planlægning \{#plan\}
 
 Optimizeren indsamler forskellige data:
 
 - **Prognosedata:** [Solproduktion](/da/tariffs#solar), [elpriser](/da/tariffs#price), [eksporttariffer](/da/features/dynamic-feedin), [udetemperatur](/da/tariffs#temperature) til at forudsige varmebehovet
 - **Historiske data:** Din husstands typiske forbrugsprofil
-- **Aktuel tilstand:** Hjemmebatteriets opladningsniveau, tilsluttede køretøjer, varmebehov
+- **Aktuel tilstand:** Hjemmebatteriets opladningsniveau, tilsluttede køretøjer og deres ladeplaner, tilstande og grænser
 
-Ud fra disse data beregner en optimeringsalgoritme den forventede adfærd for dit energisystem.
-Den finder omkostningsoptimale handlinger: effektive [ladeplaner](/da/features/plans), batteristyring (afladning låst, opladning fra elnettet).
-Den forudsiger også, hvornår hjemmebatteriet vil være fuldt eller tomt.
+Ud fra disse data beregner optimizeren en plan i intervaller på 15 minutter for omtrent de næste to døgn, så langt som prognoserne rækker.
+Det primære mål er altid de lavest mulige omkostninger: det, du betaler for import fra elnettet, minus det, du får for eksport til elnettet.
+Den energi, der stadig er lagret ved planens udløb, tillægges også en værdi, så hjemmebatteriet ikke tømmes mod slutningen.
 
-Mål: **Minimér energiomkostningerne.**
+Hvis flere planer koster det samme, afgør et sekundært mål, hvilken plan der vælges.
+Du vælger målet på [optimizerens side](#page):
 
-## Brug af optimizeren
+- **Fyld batteriet først:** Soloverskud lagres så tidligt som muligt, før det eksporteres til elnettet.
+  Dette er standardindstillingen.
+- **Reducér spidsbelastningen ved import fra elnettet:** Opladning fra elnettet fordeles, så den højeste effekt ved import holdes nede.
+- **Reducér spidsbelastningen ved eksport til elnettet:** Opladning med soloverskud fordeles over dagen, så den højeste effekt ved eksport holdes nede.
+- **Reducér spidsbelastningen i begge retninger:** Begge mål ovenfor.
+- **Ingen præference:** En vilkårlig plan blandt dem, der koster det samme, vælges.
+
+Planen beregnes igen én gang pr. 15-minuttersinterval og hvert 5. minut, når automatisk styring er slået til.
+Ved ændringer beregnes en ny plan med det samme, f.eks. når du tilslutter et køretøj, skifter tilstand eller ændrer en ladeplan eller en grænse.
+
+### Husstandens forbrug \{#consumption\}
+
+Forbrugsprognosen bygger på din husstands typiske forbrugsprofil i de seneste fire uger.
+Dage, hvor ingen var hjemme, f.eks. på grund af ferie, og dage med usædvanligt højt forbrug udelades automatisk, så prognosen passer igen, så snart du er tilbage.
+Prognosen følger også dit aktuelle forbrugsniveau.
+Hvis forbruget de seneste timer lå klart under eller over det normale, justeres prognosen for de kommende timer og vender tilbage til den sædvanlige profil inden for to døgn.
+
+Varmelegemer får deres egen prognose ud fra deres tidligere forbrug.
+Åbn varmelegemet under **Opsætning → Ladere og varmelegemer**, og vælg en **Profil** under **Forbrugsprognose**:
+
+- **Dagligt gennemsnit:** Gennemsnittet for de seneste dage.
+  Passer til enheder med samme forbrugsmønster hver dag.
+- **Ugedag:** Gennemsnittet for samme ugedag.
+  Passer til enheder med en fast ugeplan, f.eks. vandvarmere eller poolvarmere.
+- **Temperatur:** Tidligere forbrug ved tilsvarende udetemperaturer.
+  Passer til rumopvarmning, f.eks. med varmepumper.
+  Kræver en [temperaturprognose](/da/tariffs#temperature).
+
+Hvis du ikke vælger en profil, bruges enhedens standardindstilling.
+
+### Prognosefejl \{#risk\}
+
+Prognoser afviger fra det, der faktisk sker, så optimizeren planlægger med en sikkerhedsmargin.
+Den regner med, at solproduktionen i op til to timer om dagen kan være 30 % lavere og forbruget 20 % højere end forventet, og holder en tilsvarende reserve i hjemmebatteriet.
+Sikkerhedsmarginen kan [ændres](/integrations/rest-api/operations/setoptimizerriskprofile) via REST-API'et.
+
+## Opsætning \{#enable\}
 
 Aktivér den via brugergrænsefladen:
 
 1. **Opsætning → Eksperimentel** → aktivér
-2. **Opsætning → Optimering 🧪** → aktivér
+2. **Opsætning → Optimering 🧪** → **Aktiver Optimering**
 
-Optimizeren kræver et aktivt [sponsorat](/da/sponsorship).
+Optimizertjenesten kræver et aktivt [sponsorat](/da/sponsorship), medmindre du [kører den selv](#technical).
 Ved nye installationer kan det tage op til 24 timer at indsamle nok data til at vise de første resultater.
 
-- **Hovedvisning → Energiflow (fold ud):** Viser, hvornår hjemmebatteriet forventes at være fuldt eller tomt.
-- **Menu → Optimering:** Grafer, der viser, hvordan dit hjemmebatteri og dine ladepunkter bør opføre sig i de kommende timer, og hvad de forventede energiomkostninger over optimeringshorisonten bliver (se skærmbilledet nedenfor).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Optimizerens fejlsøgningsvisning med prognoser og optimeringsresultater."
+  name="features/screenshots/optimizer-settings"
+  caption="Optimizerens indstillinger med automatisk styring slået til for hjemmebatteri og ladepunkter."
 />
 
-## Aktuel status og næste skridt
+Når optimizeren er aktiveret, vises forslagene flere steder:
 
-Optimizeren er indtil videre kun til information.
-Den viser prognoser og mulige besparelser, men styrer endnu ikke noget aktivt.
+- **Batteri:** Viser, hvad optimizeren anbefaler at gøre med batteriet, og hvornår hjemmebatteriet forventes at nå sit højeste og laveste opladningsniveau.
+  Grafen fortsætter med det planlagte opladningsniveau.
+- **Ladepunkter:** Et ikon ved køretøjets status viser, hvornår optimizeren anbefaler at starte eller sætte opladningen på pause.
+- **Mere → Optimer 🧪:** Hele planen, se [optimizerens side](#page).
+- **Underretninger:** Du kan få en [notifikation](/da/notifications), når et forslag ændrer sig.
 
-Næste skridt:
+## Automatisk styring \{#automatic\}
 
-- Integrere handlinger: aktiv styring af hjemmebatteriet
-- Lade optimizeren optimere [ladeplaner](/da/features/plans)
-- Give brugerne mulighed for at overlade bestemte indstillinger til optimizeren
+Når **Automatisk kontrol** er slået til, følger optimizeren planen i stedet for blot at vise forslag.
+Slå funktionen til i optimizerens indstillinger, og vælg under **Styrringer**, hvilke enheder den skal styre.
+De indstillinger, som optimizeren overtager, kan ikke ændres i brugergrænsefladen og er markeret med en forklaring.
+De indstillede værdier gemmes og gælder igen, når du slår automatisk styring fra.
+
+### Hjemmebatteri \{#automatic-battery\}
+
+Optimizeren vælger hjemmebatteriets tilstand: normal drift, blokér afladning, blokér opladning eller oplad fra elnettet.
+Afladning til elnettet planlægges kun, hvis du har tilladt det på siden **Batteri**.
+Det kræver et batteri med [aktiv batteristyring](/da/features/battery#battery-control).
+Planen træder i stedet for prisgrænsen for [opladning fra elnettet](/da/features/battery#gridcharge) og afladningslåsen.
+
+Dine ladepunkter følger fortsat dine egne indstillinger og ladeplaner.
+Optimizeren medregner deres planlagte opladning i batteriplanen.
+Hjemmebatteriet aflades ikke, mens en enhed, som optimizeren ikke kan planlægge for, f.eks. et varmelegeme eller et køretøj med ukendt batterikapacitet, kører med fuld effekt eller er aktiv på grund af sin prisgrænse.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Batterisiden med det planlagte opladningsniveau. Optimizeren styrer opladning fra elnettet og afladningslåsen."
+/>
+
+### Hjemmebatteri og ladepunkter \{#automatic-full\}
+
+Optimizeren afgør desuden, hvornår køretøjer i tilstanden **Smart** starter opladningen og sætter den på pause.
+Ladepunktet styrer fortsat ladestrømmen og faseskift.
+Når planen foreskriver opladning med soloverskud, følger opladningen det målte overskud og ikke prognosen.
+
+For disse ladepunkter erstatter optimizeren:
+
+- Pris- og CO₂-grænser samt grænsen for eksport til elnettet
+- Solandel
+- Hjemmebatteriets prioritet og brugen af batteriet som opladningsbuffer
+- Tidsintervallerne i dine [ladeplaner](#plans)
+
+Uændret:
+
+- Tilstandene **Fra** og **Hurtig** ændres ikke.
+  Optimizeren tager højde for dem i planen.
+- Med **Oplad altid** fortsætter opladningen ved minimumseffekt, selv når optimizeren sætter den på pause.
+- Varmelegemer, styrbare stikkontakter og køretøjer med ukendt batterikapacitet beholder deres egne regler og prisgrænser.
+  Varmelegemer indgår i planen med deres forbrugsprognose, de øvrige kun med deres aktuelle effekt.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Opladning-siden med automatisk styring slået til. Ikonet ved køretøjets status markerer de ladepunkter, optimizeren styrer."
+/>
+
+### Tilbage til normal drift \{#fallback\}
+
+Hvis optimizertjenesten ikke kan nås, og den seneste plan er mere end 30 minutter gammel, sættes den automatiske styring på pause.
+Ladepunkterne vender tilbage til den almindelige **Smart**-tilstand med dine egne grænser og ladeplaner, og hjemmebatteriet vender tilbage til normal drift.
+
+## Ladeplaner \{#plans\}
+
+En [ladeplan](/da/features/plans) gælder for ét køretøj og består af et mål og et tidspunkt.
+Med **Hjemmebatteri og ladepunkter** behandler optimizeren alle køretøjers mål som faste krav og vælger selv opladningsintervallerne.
+Den vurderer alle ladeplanerne samlet og tager højde for hjemmebatteriet, solprognosen og priserne, i stedet for at behandle hver plan for sig.
+Dialogboksen for ladeplanen viser de valgte intervaller og en bemærkning om, at planen er lavet af optimizeren.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Ladeplan med tidsintervaller valgt af optimizeren."
+/>
+
+- **Optimering** er låst til **billigst**.
+  Opladningen kan blive afbrudt.
+  Hvis du vil oplade uden afbrydelser, skal du begrænse den automatiske styring til **Hjemmebatteri**.
+- [Sen opladning](/da/features/plans#late-charging) kan stadig bruges.
+  Optimizeren udskyder opladningen af den nødvendige energi til det valgte tidsrum før afgang.
+- Hvis et mål ikke længere kan nås til tiden, starter ladeplanen opladningen uanset optimizerens forslag.
+
+Hvis du kun vælger **Hjemmebatteri**, virker dine ladeplaner som før.
+Deres opladningsintervaller indgår i batteriplanen som fast forbrug.
+
+## Grænser \{#limits\}
+
+- **Hjemmebatteri:** Batteriets kapacitet, opladnings- og afladningseffekt samt laveste og højeste opladningsniveau.
+- **Køretøjer:** Batterikapacitet, køretøjets opladningsgrænse og ladepunktets laveste og højeste opladningseffekt.
+- **Elnettilslutning:** Hovedkredsløbets grænse i [belastningsstyringen](/da/features/loadmanagement), herunder en aktiv forbrugsgrænse fra en [ekstern grænse](/da/external-limit).
+- **Underkredsløb:** Ladepunkter på et fælles kredsløb planlægges kun op til kredsløbets effektgrænse, f.eks. to ladepunkter på 11 kW på en fælles forsyning på 20 A.
+- **Eksportgrænse til nettet:** Hvis din eksport til elnettet er begrænset, skal du indtaste værdien under [**Opsætning → Ekstern grænse → Statisk grænse 🧪**](/da/external-limit#export-limit).
+  Optimizeren overholder grænsen og planlægger opladningen, så mindst mulig solenergi går tabt.
+  Et aktivt signal om effektbegrænsning fra en dynamisk grænse har forrang.
+- **Ekstern batteristyring:** Hvis et andet system indstiller batteriets tilstand via API'et, lægger planen den tilstand til grund.
+
+## Optimizerens side \{#page\}
+
+**Mere → Optimer 🧪** viser hele planen.
+Siden er en fejlsøgningsvisning og findes kun på engelsk.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Optimizerens side med oversigt, ladeplan, priser og forventede opladningsniveauer."
+/>
+
+Øverst viser oversigten det primære og sekundære mål, resultatet og nettoomkostningerne ved køb og salg af strøm i den planlagte periode.
+Resultatet er **optimal**, når den bedste plan er fundet, og **feasible**, når der er fundet en brugbar plan inden for tidsgrænsen, uden at det er fastslået, at den er den bedste.
+Nedenunder kan du se, om automatisk styring er slået til.
+
+Kortet med planen samler tre grafer på én tidsakse:
+
+- **Power:** Effekt til og fra elnettet, solprognose, forbrug og planlagt opladning og afladning for hvert køretøj og hjemmebatteri
+- **Prices:** Priser for import fra elnettet og eksport til elnettet
+- **Charge level:** Forventet opladningsniveau for hvert køretøj og hjemmebatteri samt målene fra dine ladeplaner
+
+### Forklaring \{#explanation\}
+
+**Explain plan** genererer med AI en forklaring af planen på dit sprog.
+Forklaringen beskriver, hvad hvert køretøj og hjemmebatteriet gør, og hvorfor.
+Du kan få en ny forklaring, hver gang planen er ændret.
+Med **Helpful?** kan du vurdere forklaringen.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Forklaring af den aktuelle plan."
+/>
+
+### Grunddata og tidslinje \{#timeline\}
+
+**Battery Inputs** viser de oplysninger, optimizeren har om hvert køretøj og hjemmebatteri.
+**Timeline** viser alle input og planlagte værdier for hvert tidsinterval.
+Nedenfor kan du kopiere den rå forespørgsel og det rå svar.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Batteridata og tidslinje med alle værdier for hvert tidsinterval."
+/>
+
+### Feedback \{#feedback\}
+
+Hvis en plan virker urealistisk, så opret en sag i [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose), og vedhæft forespørgslen og svaret fra optimizerens side.
+Se også [Indberet et problem](/da/report-a-problem).
+
+## Begrænsninger \{#limitations\}
+
+- **Batteritilstande:** Planen forudsætter, at hjemmebatteriet kan blokere opladning og afladning.
+  Hvis batteriet ikke understøtter en tilstand, vælges den understøttede tilstand, der ligger tættest på, og batteriet kan derfor opføre sig anderledes end planlagt.
+- **Flere hjemmebatterier:** Planen gælder for alle batterier samlet, ikke for hvert enkelt batteri.
+  Alle batterier får samme tilstand.
+- **Mål uden for planperioden:** Hvis fristen for et mål i en ladeplan ligger efter den periode, prognoserne dækker, vises målet ikke i planen.
+  Planen medregner kun den opladning, der ikke kan vente til efter planperioden.
+- **Opladning uden afbrydelser:** Ikke tilgængelig, mens optimizeren styrer et ladepunkt.
+- **Underkredsløb:** Grænserne indgår i planen som samlet effekt.
+  En strømgrænse pr. fase kan stadig sænke effekten under opladningen.
+- **Varmelegemer og styrbare stikkontakter:** De styres ikke af optimizeren.
+  Varmelegemer indgår med deres forbrugsprognose, mens styrbare stikkontakter kun indgår med deres aktuelle effekt.
+- **Køretøjer med ukendt batterikapacitet:** De styres heller ikke af optimizeren.
+  Indtast kapaciteten i køretøjsindstillingerne.
 
 ## Teknisk baggrund \{#technical\}
 
-Optimizeren er baseret på Python og udnytter det stærke økosystem for matematisk optimering og statistik.
-Den er ikke en del af selve evcc, men en selvstændig tjeneste.
+Optimizeren er en selvstændig Python-tjeneste og er ikke en del af selve evcc.
 
 Når den er aktiveret, kaldes cloudtjenesten `optimizer.evcc.io`.
 Tjenesten er **tilstandsløs**.
@@ -90,7 +276,9 @@ Detaljer om databeskyttelse finder du i vores [privatlivspolitik](https://evcc.i
 
 Ligesom evcc selv er optimizeren open source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 Du kan også installere Docker-imaget [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer) lokalt.
-Brug miljøvariablen `OPTIMIZER_URI` til at pege evcc mod dit eget endpoint.
+Brug miljøvariablen `OPTIMIZER_URI` til at forbinde din evcc-installation med dit eget endepunkt.
+Din egen optimizer fungerer uden et sponsorat.
+Forklaringen af planen er kun tilgængelig med cloudtjenesten.
 
 For at holde beregningen hurtig samler evcc tidsintervallerne efter de første 48 timer til intervaller på en time.
 Med din egen optimizer kan du flytte denne grænse med miljøvariablen `OPTIMIZER_COARSEN_AFTER` i timer, f.eks. `72`.

@@ -1,87 +1,273 @@
 ---
 title: "Optimalizátor 🧪"
-description: "Experimentální optimalizátor podle předpovědí a historie vaší spotřeby hledá nákladově nejvýhodnější rozhodnutí o nabíjení a baterii, zatím je však jen zobrazuje."
+description: "Experimentální optimalizátor podle předpovědí a vaší spotřeby plánuje nabíjení domácí baterie a vozidel s nejnižšími náklady a může obojí automaticky řídit."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Experimentální]
-Optimalizátor je v rané fázi vývoje.
-Zobrazená data mají zatím jen informativní charakter.
-Řídicí zásahy přijdou v dalších verzích.
+Optimalizátor je stále ve vývoji.
+Jeho chování a nastavení se mohou mezi verzemi měnit.
+Občas zkontrolujte, zda plán odpovídá vaší domácnosti, a [hlaste výsledky](#feedback), které se zdají nereálné.
 :::
 
-Optimalizátor analyzuje předpovědi, data o spotřebě a aktuální stav vašeho energetického systému a na jejich základě přijímá nákladově optimální rozhodnutí.
-Doplňuje řízení evcc založené na pravidlech o prediktivní optimalizaci.
+Optimalizátor sestavuje plán na několik příštích dní tak, aby vaše náklady na energii byly co nejnižší.
+Využívá předpovědi solární výroby, cen elektřiny, spotřeby domácnosti a venkovní teploty.
+Běžné řízení naopak reaguje jen na to, co se u vás doma právě děje, např. spustí nabíjení, když je k dispozici solární přebytek nebo je cena nízká.
+Vy rozhodujete, co se s plánem stane: optimalizátor buď jen zobrazí doporučení, nebo podle nich sám řídí zařízení pomocí [automatického řízení](#automatic).
 
-## Proč optimalizátor?
+## Srovnání \{#why\}
 
-evcc pracuje na základě pravidel a deterministicky.
-Pro mnoho sestav to funguje skvěle.
-Např. fotovoltaická elektrárna, domácí baterie a jedno vozidlo.
+Bez optimalizátoru se rozhoduje podle aktuálních měření a limitů, které jste nastavili:
 
-U složitějších scénářů ale tento přístup naráží na své hranice:
+- **Solární přebytek:** Vozidlo se začne nabíjet, jakmile je k dispozici přebytek.
+  Očekávaná solární výroba v pozdějších hodinách se nezohledňuje.
+- **Ceny:** Nabíjení ze sítě se spustí, když je cena pod nastaveným cenovým stropem.
+- **Domácí baterie:** Priorita baterie a její využití k vyrovnávání nabíjení mají pevně nastavené hodnoty.
+- **Plány nabíjení:** Každý plán se počítá samostatně.
+  Ostatní vozidla ani domácí baterie se nezohledňují.
 
-- **Více vozidel:** Které se má nabíjet jako první?
-- **Domácí baterie, nebo vozidlo:** Kam má jít dostupná energie?
-- **Dynamické tarify:** Vyplatí se dnes v noci nabíjet ze sítě, nebo bude zítra dost solární energie?
+To stačí pro mnoho sestav, např. pro fotovoltaickou elektrárnu, domácí baterii a jedno vozidlo.
+Optimalizátor se hodí, když několik zařízení využívá stejnou energii nebo se ceny během dne mění:
 
-Optimalizátor dokáže na tyto otázky odpovědět.
-Zatím hodnoty jako cenové stropy nebo prioritu domácí baterie nastavujete sami.
-V budoucnu budete moci tato rozhodnutí přenechat optimalizátoru.
-Ten pak optimální hodnoty najde automaticky.
-Na tom pracujeme krok za krokem.
+- **Více vozidel:** V jakém pořadí se mají vozidla nabíjet
+- **Domácí baterie, nebo vozidlo:** Kam půjde dostupná energie
+- **Dynamické tarify:** Zda se vyplatí nabíjet v noci ze sítě, nebo zda postačí solární energie z následujícího dne
 
-## Co optimalizátor dělá?
+Optimalizátor vypočítá jeden společný plán pro domácí baterii, všechna vozidla a jejich plány nabíjení.
+Cenové stropy a priority pak vycházejí z plánu a už je nemusíte nastavovat ručně.
+
+## Plánování \{#plan\}
 
 Optimalizátor shromažďuje různá data:
 
 - **Předpovědi:** [solární výroba](/cs/tariffs#solar), [ceny elektřiny](/cs/tariffs#price), [tarify výkupu energie](/cs/features/dynamic-feedin), [venkovní teplota](/cs/tariffs#temperature) pro odhad potřeby tepla
 - **Historická data:** typický profil spotřeby vaší domácnosti
-- **Aktuální stav:** stav nabití domácí baterie, připojená vozidla, potřeba tepla
+- **Aktuální stav:** stav nabití domácí baterie, připojená vozidla a jejich plány nabíjení, režimy a limity
 
-Na základě těchto dat vypočítá optimalizační algoritmus očekávané chování vašeho energetického systému.
-Určí nákladově optimální kroky: efektivní [plány nabíjení](/cs/features/plans), řízení baterie (blokování vybíjení, nabíjení ze sítě).
-Předpoví také, kdy bude domácí baterie plná nebo prázdná.
+Z těchto dat sestaví plán v 15minutových krocích přibližně na dva dny dopředu, podle toho, kam až sahají předpovědi.
+Hlavním cílem jsou vždy co nejnižší náklady: od částky za odběr ze sítě se odečítá příjem za export do sítě.
+Do výpočtu se započítává i hodnota energie uložené na konci plánu, aby se domácí baterie ke konci nevybila.
 
-Cíl: **Minimalizovat náklady na energii.**
+Pokud má několik plánů stejné náklady, rozhodne mezi nimi vedlejší cíl.
+Vyberete ho na [stránce optimalizátoru](#page):
 
-## Použití optimalizátoru
+- **Fill battery first:** Solární přebytek se před exportem do sítě ukládá co nejdříve.
+  Jde o výchozí nastavení.
+- **Reduce grid import peaks:** Nabíjení ze sítě se rozloží v čase tak, aby špičkový výkon odběru ze sítě zůstal nízký.
+- **Reduce grid feed-in peaks:** Nabíjení ze solárního přebytku se rozloží během dne tak, aby špičkový výkon exportu do sítě zůstal nízký.
+- **Reduce grid peaks:** Obě předchozí možnosti současně.
+- **No preference:** Použije se kterýkoli z plánů se stejnými nejnižšími náklady.
+
+Plán se přepočítává jednou za 15minutový krok a při zapnutém automatickém řízení každých 5 minut.
+Změna vyvolá okamžitý přepočet, např. když připojíte vozidlo, přepnete režim nebo upravíte plán nabíjení či limit.
+
+### Spotřeba domácnosti \{#consumption\}
+
+Předpověď spotřeby vychází z typického profilu vaší domácnosti za poslední čtyři týdny.
+Dny, kdy nikdo nebyl doma, např. během dovolené, a dny s nezvykle vysokou spotřebou se automaticky vynechávají, aby předpověď odpovídala běžnému provozu hned po vašem návratu.
+Předpověď zohledňuje i aktuální úroveň spotřeby.
+Pokud byla spotřeba v posledních hodinách výrazně nižší nebo vyšší než obvykle, předpověď pro následující hodiny se upraví a do dvou dnů se vrátí k obvyklému profilu.
+
+Zařízení pro vytápění mají vlastní předpověď založenou na své dosavadní spotřebě.
+Otevřete zařízení pro vytápění v části **Konfigurace → Místo pro nabíjení a topení** a v části **Předpověď spotřeby** vyberte **Profil**:
+
+- **Denní průměr:** Průměr za poslední dny.
+  Hodí se pro zařízení, která mají každý den stejný průběh spotřeby.
+- **Den v týdnu:** Průměr za stejný den v týdnu.
+  Hodí se pro zařízení s týdenním rozvrhem, např. ohřívače vody nebo bazénu.
+- **Teplota:** Dřívější spotřeba při podobných venkovních teplotách.
+  Hodí se pro vytápění místností, např. tepelnými čerpadly.
+  Vyžaduje [předpověď teploty](/cs/tariffs#temperature).
+
+Pokud nic nevyberete, použije se výchozí profil zařízení.
+
+### Odchylky předpovědi \{#risk\}
+
+Předpovědi se od skutečnosti liší, proto optimalizátor při plánování počítá s rezervou.
+Předpokládá, že až dvě hodiny denně může být solární výroba o 30 % nižší a spotřeba o 20 % vyšší, než uvádí předpověď, a v domácí baterii ponechává odpovídající rezervu.
+Parametry bezpečnostní rezervy pro plánování lze [změnit](/integrations/rest-api/operations/setoptimizerriskprofile) prostřednictvím REST API.
+
+## Nastavení \{#enable\}
 
 Zapnutí v uživatelském rozhraní:
 
 1. **Konfigurace → Experimentální** → zapnout
-2. **Konfigurace → Optimalizátor 🧪** → zapnout
+2. **Konfigurace → Optimalizátor 🧪** → **Povolit optimalizátor**
 
-Optimalizátor vyžaduje aktivní [sponzorství](/cs/sponsorship).
+Služba optimalizátoru vyžaduje aktivní [sponzorství](/cs/sponsorship), pokud ji [neprovozujete sami](#technical).
 U nových instalací může trvat až 24 hodin, než se nasbírá dost dat pro první výsledky.
 
-- **Stránka Nabíjení → Tok energie (rozbalit):** Ukazuje, kdy bude domácí baterie pravděpodobně plná nebo prázdná.
-- **Menu → Optimalizátor:** Grafy ukazují, jak se mají domácí baterie a nabíjecí body chovat v příštích hodinách a jaké náklady na energii se očekávají v optimalizačním horizontu (viz snímek obrazovky níže).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Ladicí zobrazení optimalizátoru s předpověďmi a výsledky optimalizace."
+  name="features/screenshots/optimizer-settings"
+  caption="Nastavení optimalizátoru se zapnutým automatickým řízením domácí baterie a nabíjecích bodů."
 />
 
-## Aktuální stav a další kroky
+Po zapnutí se doporučení zobrazují na několika místech:
 
-Optimalizátor má zatím jen informativní charakter.
-Ukazuje předpovědi a možné úspory, ale zatím nic aktivně neřídí.
+- **Baterie:** Doporučení pro domácí baterii a odhad, kdy bude její stav nabití nejvyšší a kdy nejnižší.
+  V grafu na dosavadní průběh navazuje plánovaný stav nabití.
+- **Nabíjecí body:** Ikona u stavu vozidla ukazuje, kdy optimalizátor doporučuje spustit nebo pozastavit nabíjení.
+- **Více → Optimalizovat 🧪:** Úplný plán najdete na [stránce optimalizátoru](#page).
+- **Oznámení:** Při změně doporučení můžete dostat [oznámení](/cs/notifications).
 
-Další kroky:
+## Automatické řízení \{#automatic\}
 
-- Zapojit řídicí zásahy: aktivně řídit domácí baterii
-- Nechat optimalizátor optimalizovat [plány nabíjení](/cs/features/plans)
-- Umožnit uživatelům předat optimalizátoru konkrétní nastavení
+Když zapnete volbu **Automatické řízení**, optimalizátor svůj plán provádí, místo aby jen zobrazoval doporučení.
+Zapněte ho v nastavení optimalizátoru a v položce **Řídí** vyberte, která zařízení má ovládat.
+Nastavení, která optimalizátor převezme, nelze v uživatelském rozhraní měnit a zobrazuje se u nich upozornění.
+Jejich hodnoty zůstanou uložené a po vypnutí automatického řízení začnou znovu platit.
+
+### Domácí baterie \{#automatic-battery\}
+
+Optimalizátor nastavuje režim domácí baterie: běžný provoz, blokování vybíjení, blokování nabíjení nebo nabíjení ze sítě.
+Vybíjení do sítě se plánuje jen tehdy, pokud jste je povolili na stránce **Baterie**.
+Je k tomu potřeba baterie s [aktivním řízením](/cs/features/battery#battery-control).
+Plán nahrazuje cenový strop pro [nabíjení ze sítě](/cs/features/battery#gridcharge) a blokování vybíjení.
+
+Nabíjecí body se nadále řídí vaším nastavením a plány nabíjení.
+Optimalizátor jejich plánované nabíjení zahrnuje do plánu domácí baterie.
+Domácí baterie se nevybíjí, pokud zařízení, jehož provoz optimalizátor neumí naplánovat, např. zařízení pro vytápění nebo vozidlo s neznámou kapacitou baterie, běží na plný výkon nebo se řídí vlastním cenovým stropem.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Stránka Baterie s plánovaným stavem nabití. Nabíjení ze sítě a blokování vybíjení přebírá optimalizátor."
+/>
+
+### Domácí baterie a nabíjecí body \{#automatic-full\}
+
+Optimalizátor navíc rozhoduje, kdy se vozidla v režimu **Chytrý** začnou nabíjet a kdy se jejich nabíjení pozastaví.
+Nabíjecí proud a přepínání fází dál řídí nabíjecí bod.
+Pokud plán počítá s nabíjením ze solárního přebytku, nabíjení se řídí naměřeným přebytkem, nikoli předpovědí.
+
+U těchto nabíjecích bodů přebírá optimalizátor tato nastavení:
+
+- Cenové stropy, limity CO₂ a limit exportu do sítě
+- Solární podíl
+- Prioritu domácí baterie a její využití k vyrovnávání nabíjení
+- Časové úseky vašich [plánů nabíjení](#plans)
+
+Beze změny zůstává:
+
+- Režimy **Vypnuto** a **Rychlé** se nemění.
+  Optimalizátor je zohledňuje ve svém plánu.
+- Při zapnuté volbě **Plynule nabíjet** pokračuje nabíjení minimálním výkonem i během pauzy naplánované optimalizátorem.
+- Zařízení pro vytápění, přepínatelné zásuvky a vozidla s neznámou kapacitou baterie se nadále řídí vlastními pravidly a cenovými stropy.
+  Zařízení pro vytápění se započítávají podle předpovědi spotřeby, ostatní pouze podle aktuálního výkonu.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Stránka Nabíjení se zapnutým automatickým řízením. Ikona u stavu vozidla označuje nabíjecí body, které řídí optimalizátor."
+/>
+
+### Náhradní režim \{#fallback\}
+
+Pokud služba optimalizátoru není dostupná a poslední plán je starší než 30 minut, automatické řízení se pozastaví.
+Nabíjecí body se vrátí do běžného režimu **Chytrý** s vašimi limity a plány nabíjení a domácí baterie se vrátí do běžného provozu.
+
+## Plány nabíjení \{#plans\}
+
+[Plán nabíjení](/cs/features/plans) patří jednomu vozidlu a určuje cíl a čas, do kterého má být splněn.
+Při volbě **Domácí baterie a nabíjecí body** bere optimalizátor cíle všech vozidel jako pevné požadavky a sám vybírá časové úseky pro nabíjení.
+Namísto posuzování každého plánu zvlášť zohledňuje všechny plány společně s domácí baterií, předpovědí solární výroby a cenami.
+Dialogové okno plánu nabíjení zobrazuje výsledné časové úseky a poznámku, že plán vytvořil optimalizátor.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Plán nabíjení s časovými úseky vybranými optimalizátorem."
+/>
+
+- Volba **Optimalizace** je pevně nastavena na **nejlevnější**.
+  Nabíjení se může přerušit.
+  Pokud chcete nabíjet bez přerušení, omezte automatické řízení na možnost **Domácí baterie**.
+- [Odložené nabíjení](/cs/features/plans#late-charging) zůstává dostupné.
+  Optimalizátor odloží nabíjení tak, aby se potřebné množství energie doplnilo ve zvoleném časovém úseku před odjezdem.
+- Pokud už cíle nelze dosáhnout včas, plán nabíjení spustí nabíjení bez ohledu na doporučení optimalizátoru.
+
+Pokud vyberete pouze možnost **Domácí baterie**, vaše plány nabíjení fungují stejně jako dříve.
+Jejich časové úseky se do plánu domácí baterie započítávají jako pevně daná spotřeba.
+
+## Limity \{#limits\}
+
+- **Domácí baterie:** Kapacita, nabíjecí a vybíjecí výkon a minimální a maximální stav nabití baterie.
+- **Vozidla:** Kapacita baterie, limit nabíjení a minimální a maximální nabíjecí výkon nabíjecího bodu.
+- **Připojení k síti:** Limit hlavního okruhu v [řízení zátěže](/cs/features/loadmanagement) včetně aktuálně platného omezení spotřeby podle [externího limitu](/cs/external-limit).
+- **Podokruhy:** Nabíjení na nabíjecích bodech připojených ke sdílenému okruhu se plánuje tak, aby nepřekročilo výkonový limit okruhu, např. u dvou nabíjecích bodů o výkonu 11 kW na přívodu s limitem 20 A.
+- **Limit exportu do sítě:** Pokud máte omezený export do sítě, zadejte hodnotu v části [**Konfigurace → Vnější limit → Statické limity 🧪**](/cs/external-limit#export-limit).
+  Optimalizátor tento limit respektuje a plánuje nabíjení tak, aby se ztratilo co nejméně solární energie.
+  Aktivní signál k omezení výkonu z dynamického limitu má přednost.
+- **Externí řízení baterie:** Pokud režim baterie nastavuje přes API jiný systém, plán tento režim bere jako daný.
+
+## Stránka optimalizátoru \{#page\}
+
+V nabídce **Více → Optimalizovat 🧪** najdete úplný plán.
+Stránka slouží k ladění a je dostupná pouze v angličtině.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Stránka optimalizátoru se souhrnem, plánem nabíjení, cenami a předpokládaným vývojem stavu nabití."
+/>
+
+Souhrn nahoře zobrazuje hlavní a vedlejší cíl, výsledek a čisté náklady na elektřinu ze sítě za plánované období.
+Výsledek je **optimal**, pokud byl nalezen nejlepší plán, a **feasible**, pokud byl v časovém limitu nalezen použitelný plán, ale nepodařilo se prokázat, že je nejlepší.
+Pod souhrnem vidíte, zda je automatické řízení aktivní.
+
+Karta plánu spojuje tři grafy na jedné časové ose:
+
+- **Power:** Výkon na připojení k síti, předpověď solární výroby, spotřeba a plánované nabíjení a vybíjení každého vozidla a domácí baterie
+- **Prices:** Ceny za odběr ze sítě a export do sítě
+- **Charge level:** Předpokládaný stav nabití každého vozidla a domácí baterie včetně cílů vašich plánů nabíjení
+
+### Vysvětlení \{#explanation\}
+
+Volba **Explain plan** vytvoří pomocí AI popis plánu ve vašem jazyce.
+Vysvětluje, co bude každé vozidlo a domácí baterie dělat a proč.
+Nové vysvětlení můžete vytvořit po každé změně plánu.
+Pomocí **Helpful?** můžete vysvětlení ohodnotit.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Vysvětlení aktuálního plánu."
+/>
+
+### Vstupy a časová osa \{#timeline\}
+
+Část **Battery Inputs** uvádí údaje, které má optimalizátor o každém vozidle a domácí baterii.
+Část **Timeline** zobrazuje všechny vstupy a plánované hodnoty pro každý časový krok.
+Pod ní můžete zkopírovat požadavek a odpověď v nezpracované podobě.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Vstupní údaje o bateriích a časová osa se všemi hodnotami pro jednotlivé časové kroky."
+/>
+
+### Zpětná vazba \{#feedback\}
+
+Pokud plán vypadá nereálně, založte hlášení v repozitáři [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) a přiložte požadavek a odpověď ze stránky optimalizátoru.
+Viz také [Nahlásit problém](/cs/report-a-problem).
+
+## Omezení \{#limitations\}
+
+- **Režimy baterie:** Plán předpokládá, že domácí baterie umí blokovat nabíjení i vybíjení.
+  Pokud některý režim nepodporuje, použije se nejbližší podporovaný režim a baterie se může chovat jinak, než plán předpokládá.
+- **Více domácích baterií:** Plán platí pro všechny baterie dohromady, nikoli pro každou zvlášť.
+  Všechny baterie dostanou stejný režim.
+- **Cíle mimo horizont plánu:** Cíl plánu nabíjení s termínem za hranicí předpovědí se v plánu nezobrazuje.
+  Předem se naplánuje jen doplnění té části energie, kterou by později už nebylo možné do baterie dodat.
+- **Nabíjení bez přerušení:** Není k dispozici, pokud nabíjecí bod řídí optimalizátor.
+- **Podokruhy:** Limity se při plánování zohledňují jako celkový výkon.
+  Proudový limit na jednotlivé fázi může i tak omezit výkon během nabíjení.
+- **Zařízení pro vytápění a přepínatelné zásuvky:** Optimalizátor je neřídí.
+  Zařízení pro vytápění se započítávají podle předpovědi spotřeby, přepínatelné zásuvky pouze podle aktuálního výkonu.
+- **Vozidla s neznámou kapacitou baterie:** Optimalizátor je také neřídí.
+  Zadejte kapacitu v nastavení vozidla.
 
 ## Technické pozadí \{#technical\}
 
-Optimalizátor je napsaný v Pythonu a využívá bohatý ekosystém knihoven pro matematickou optimalizaci a statistiku.
-Není součástí samotného evcc, ale samostatnou službou.
+Optimalizátor je samostatná služba napsaná v Pythonu a není součástí samotného evcc.
 
 Po zapnutí se volá cloudová služba `optimizer.evcc.io`.
 Služba je **bezstavová**.
@@ -90,7 +276,9 @@ Podrobnosti o ochraně soukromí najdete v našich [zásadách ochrany osobní
 
 Stejně jako evcc je i optimalizátor open source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 Docker image [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer) můžete nainstalovat také lokálně.
-Proměnnou prostředí `OPTIMIZER_URI` nasměrujete evcc na vlastní endpoint.
+Pomocí proměnné prostředí `OPTIMIZER_URI` nasměrujte svou instanci evcc na vlastní endpoint.
+Vlastní optimalizátor funguje i bez sponzorství.
+Vysvětlení plánu je dostupné pouze v cloudové službě.
 
 Aby byl výpočet rychlý, slučuje evcc sloty za hranicí 48 hodin do hodinových slotů.
 S vlastním optimalizátorem můžete tuto hranici posunout proměnnou prostředí `OPTIMIZER_COARSEN_AFTER` v hodinách, např. `72`.
