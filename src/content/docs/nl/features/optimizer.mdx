@@ -1,87 +1,273 @@
 ---
 title: "Optimizer 🧪"
-description: "De experimentele optimizer berekent met voorspellingen en uw verbruiksgeschiedenis kostenoptimale laad- en batterijbeslissingen, voorlopig alleen ter informatie."
+description: "De experimentele optimizer plant met verwachtingen en uw verbruik het laden van uw thuisbatterij en voertuigen zo goedkoop mogelijk en kan dit automatisch aansturen."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Experimenteel]
-De optimizer bevindt zich in een vroeg ontwikkelingsstadium.
-De weergegeven gegevens zijn voorlopig alleen ter informatie.
-Stuuracties volgen in toekomstige versies.
+De optimizer is nog in ontwikkeling.
+Het gedrag en de instellingen kunnen per versie veranderen.
+Controleer af en toe of het plan bij uw huishouden past en [meld resultaten](#feedback) die onwaarschijnlijk lijken.
 :::
 
-De optimizer analyseert voorspellingen, verbruiksgegevens en de huidige toestand van uw energiesysteem om kostenoptimale beslissingen te nemen.
-Hij vult de regelgebaseerde aansturing van evcc aan met voorspellende optimalisatie.
+De optimizer maakt een plan voor de komende dagen dat uw energiekosten zo laag mogelijk houdt.
+Hij gebruikt verwachtingen voor de opbrengst van zonne-energie, stroomprijzen, het verbruik van uw huishouden en de buitentemperatuur.
+De reguliere aansturing reageert daarentegen alleen op wat er op dit moment in uw huis gebeurt: er wordt bijvoorbeeld geladen als er zonneoverschot is of als de prijs laag is.
+U bepaalt wat er met het plan gebeurt: de optimizer toont alleen suggesties of voert ze zelf uit met [automatische aansturing](#automatic).
 
-## Waarom een optimizer?
+## Vergelijking \{#why\}
 
-evcc werkt regelgebaseerd en deterministisch.
-Dat werkt prima voor veel opstellingen.
-Bijvoorbeeld een zonnepanelensysteem, een thuisbatterij en één voertuig.
+Zonder optimizer zijn beslissingen gebaseerd op actuele metingen en de limieten die u hebt ingesteld:
 
-Bij complexere scenario’s loopt deze aanpak tegen zijn grenzen aan:
+- **Zonneoverschot:** een voertuig laadt zodra er overschot beschikbaar is.
+  De verwachte opbrengst van zonne-energie op een later tijdstip telt niet mee.
+- **Prijzen:** het laden met netstroom begint zodra de prijs onder de ingestelde limiet ligt.
+- **Thuisbatterij:** de prioriteit en de laadbuffer hebben vaste waarden.
+- **Laadplannen:** elk plan wordt afzonderlijk berekend.
+  Andere voertuigen en de thuisbatterij tellen niet mee.
 
-- **Meerdere voertuigen:** welk voertuig moet eerst worden geladen?
-- **Thuisbatterij of voertuig:** waar moet de beschikbare energie naartoe?
-- **Dynamische tarieven:** loont het om vannacht uit het net te laden, of is er morgen genoeg zonne-energie?
+Dat is voldoende voor veel opstellingen, bijvoorbeeld een zonnepanelensysteem, een thuisbatterij en één voertuig.
+De optimizer is nuttig als meerdere apparaten dezelfde energie gebruiken of als de prijzen in de loop van de dag veranderen:
 
-De optimizer kan deze vragen beantwoorden.
-Op dit moment stelt u waarden zoals prijslimieten of de voorrang van de thuisbatterij zelf in.
-In de toekomst kunt u deze beslissingen aan de optimizer overlaten.
-Die vindt dan automatisch de optimale waarden.
-We werken hier stap voor stap aan.
+- **Meerdere voertuigen:** de volgorde waarin de voertuigen worden geladen
+- **Thuisbatterij of voertuig:** waar de beschikbare energie naartoe gaat
+- **Dynamische tarieven:** of het loont om ’s nachts met netstroom te laden of dat er de volgende dag genoeg zonne-energie is
 
-## Wat doet de optimizer?
+De optimizer berekent één gezamenlijk plan voor de thuisbatterij, alle voertuigen en hun laadplannen.
+Prijslimieten en prioriteiten volgen dan uit het plan en hoeven niet meer handmatig te worden ingesteld.
+
+## Planning \{#plan\}
 
 De optimizer verzamelt verschillende gegevens:
 
 - **Voorspellingsgegevens:** [opbrengst van zonne-energie](/nl/tariffs#solar), [stroomprijzen](/nl/tariffs#price), [terugleververgoedingen](/nl/features/dynamic-feedin), [buitentemperatuur](/nl/tariffs#temperature) om de warmtevraag te voorspellen
 - **Historische gegevens:** het typische verbruiksprofiel van uw huishouden
-- **Huidige toestand:** laadniveau van de thuisbatterij, aangesloten voertuigen, warmtevraag
+- **Huidige toestand:** laadniveau van de thuisbatterij, aangesloten voertuigen en hun laadplannen, modi en limieten
 
-Op basis van deze gegevens berekent een optimalisatiealgoritme het verwachte gedrag van uw energiesysteem.
-Het bepaalt kostenoptimale acties: efficiënte [laadplannen](/nl/features/plans), batterijaansturing (ontladen blokkeren, netladen).
-Ook voorspelt het wanneer de thuisbatterij vol of leeg zal zijn.
+Met deze gegevens berekent de optimizer een plan in stappen van 15 minuten voor ongeveer de komende twee dagen, voor zover de verwachtingen reiken.
+Het hoofddoel is altijd om de kosten zo laag mogelijk te houden: wat u betaalt voor netafname min wat u ontvangt voor teruglevering.
+Ook aan de energie die aan het einde van het plan nog is opgeslagen, kent de optimizer een waarde toe, zodat de thuisbatterij tegen het einde niet wordt leeggetrokken.
 
-Doel: **energiekosten minimaliseren.**
+Als meerdere plannen evenveel kosten, bepaalt een tweede doel welk plan wordt gekozen.
+U kiest dit doel op de [optimizerpagina](#page):
 
-## De optimizer gebruiken
+- **Fill battery first:** zonneoverschot wordt zo vroeg mogelijk opgeslagen voordat het wordt teruggeleverd.
+  Dit is de standaardinstelling.
+- **Reduce grid import peaks:** het laden met netstroom wordt gespreid om het maximale afnamevermogen laag te houden.
+- **Reduce grid feed-in peaks:** het laden met zonneoverschot wordt over de dag gespreid om het maximale terugleververmogen laag te houden.
+- **Reduce grid peaks:** beide bovenstaande doelen.
+- **No preference:** een van de plannen met de laagste kosten wordt gebruikt.
 
-Inschakelen via de gebruikersinterface:
+Het plan wordt elke 15 minuten opnieuw berekend en bij automatische aansturing elke 5 minuten.
+Bij een wijziging wordt meteen een nieuw plan berekend, bijvoorbeeld als u een voertuig aansluit, van modus wisselt of een laadplan of limiet aanpast.
+
+### Verbruik van het huishouden \{#consumption\}
+
+De verwachting voor uw verbruik is gebaseerd op het typische verbruiksprofiel van uw huishouden over de afgelopen vier weken.
+Dagen waarop niemand thuis was, bijvoorbeeld tijdens een vakantie, en dagen met een ongewoon hoog verbruik tellen automatisch niet mee, zodat de verwachting weer klopt zodra u terug bent.
+De verwachting volgt ook uw huidige verbruik.
+Als het verbruik de afgelopen uren duidelijk lager of hoger lag dan gebruikelijk, wordt de verwachting voor de komende uren bijgesteld en volgt die binnen twee dagen weer het gebruikelijke profiel.
+
+Verwarmingstoestellen krijgen een eigen verwachting op basis van hun eerdere verbruik.
+Open het verwarmingstoestel onder **Configuratie → Laadpunten & verwarmers** en selecteer onder **Vraagverwachting** een **Profiel**:
+
+- **Daggemiddelde:** het gemiddelde van de afgelopen dagen.
+  Geschikt voor apparaten die elke dag hetzelfde patroon volgen.
+- **Weekdag:** het gemiddelde van eerdere dagen op dezelfde dag van de week.
+  Geschikt voor apparaten met een weekschema, zoals boilers of zwembadverwarmers.
+- **Temperatuur:** eerder verbruik bij vergelijkbare buitentemperaturen.
+  Geschikt voor ruimteverwarming, bijvoorbeeld met een warmtepomp.
+  Hiervoor is een [temperatuurverwachting](/nl/tariffs#temperature) nodig.
+
+Als u niets kiest, geldt de standaardinstelling van het apparaat.
+
+### Afwijkingen van verwachtingen \{#risk\}
+
+Verwachtingen wijken af van wat er werkelijk gebeurt, daarom plant de optimizer met een veiligheidsmarge.
+Hij gaat ervan uit dat er gedurende maximaal twee uur per dag 30% minder zonne-energie wordt opgewekt en 20% meer energie wordt verbruikt dan verwacht, en houdt daarvoor een reserve aan in de thuisbatterij.
+De marge kan via de REST-API worden [aangepast](/integrations/rest-api/operations/setoptimizerriskprofile).
+
+## Instellen \{#enable\}
+
+Schakel de optimizer in via de gebruikersinterface:
 
 1. **Configuratie → Experimenteel** → inschakelen
-2. **Configuratie → Optimizer 🧪** → inschakelen
+2. **Configuratie → Optimizer 🧪** → **Activeer optimizer**
 
-Voor de optimizer is een actieve [sponsoring](/nl/sponsorship) nodig.
+Voor de optimizerdienst is een actieve [sponsoring](/nl/sponsorship) nodig, tenzij u [de dienst zelf draait](#technical).
 Bij nieuwe installaties kan het tot 24 uur duren voordat er genoeg gegevens zijn verzameld om de eerste resultaten te tonen.
 
-- **Hoofdweergave → Energiestroom (uitklappen):** toont wanneer de thuisbatterij naar verwachting vol of leeg is.
-- **Menu → Optimizer:** grafieken die tonen hoe uw thuisbatterij en laadpunten zich de komende uren zouden moeten gedragen en wat de verwachte energiekosten over de optimalisatiehorizon zijn (zie screenshot hieronder).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Debugweergave van de optimizer met voorspellingen en optimalisatieresultaten."
+  name="features/screenshots/optimizer-settings"
+  caption="Optimizerinstellingen met automatische aansturing voor de thuisbatterij en laadpunten."
 />
 
-## Huidige stand & volgende stappen
+Na het inschakelen verschijnen de suggesties op verschillende plekken:
 
-De optimizer dient op dit moment alleen ter informatie.
-Hij toont voorspellingen en mogelijke besparingen, maar stuurt nog niets actief aan.
+- **Batterij:** de voorgestelde actie en de verwachte tijdstippen waarop de thuisbatterij het hoogste en laagste laadniveau bereikt.
+  De grafiek loopt door met het geplande laadniveau.
+- **Laadpunten:** een pictogram bij de voertuigstatus geeft aan wanneer de optimizer aanraadt om het laden te starten of te pauzeren.
+- **Meer → Optimaliseren 🧪:** het volledige plan, zie de [optimizerpagina](#page).
+- **Meldingen:** een [melding](/nl/notifications) kan u informeren als een suggestie verandert.
 
-Volgende stappen:
+## Automatische aansturing \{#automatic\}
 
-- Acties integreren: de thuisbatterij actief aansturen
-- De optimizer [laadplannen](/nl/features/plans) laten optimaliseren
-- Gebruikers in staat stellen bepaalde instellingen aan de optimizer over te dragen
+Als **Automatische aansturing** is ingeschakeld, voert de optimizer zijn plan uit in plaats van alleen suggesties te tonen.
+Schakel deze optie in bij de optimizerinstellingen en kies onder **Controles** welke apparaten de optimizer aanstuurt.
+Instellingen die de optimizer overneemt, zijn niet meer aanpasbaar in de gebruikersinterface en worden voorzien van een toelichting.
+De ingestelde waarden blijven bewaard en gelden weer zodra u de automatische aansturing uitschakelt.
+
+### Thuisbatterij \{#automatic-battery\}
+
+De optimizer bepaalt de modus van uw thuisbatterij: normaal bedrijf, ontladen blokkeren, laden blokkeren of laden met netstroom.
+Ontladen naar het net wordt alleen gepland als u dit op de pagina **Batterij** hebt toegestaan.
+Hiervoor is een batterij met [actieve batterijaansturing](/nl/features/battery#battery-control) nodig.
+Het plan vervangt de prijslimiet voor [netladen](/nl/features/battery#gridcharge) en de ontlaadblokkering.
+
+Uw laadpunten blijven uw eigen instellingen en laadplannen volgen.
+De optimizer houdt in het plan voor de thuisbatterij rekening met het geplande laden aan die laadpunten.
+De thuisbatterij wordt niet ontladen zolang een apparaat dat de optimizer niet kan inplannen, zoals een verwarmingstoestel of een voertuig met onbekende batterijcapaciteit, op vol vermogen draait of actief is op basis van zijn prijslimiet.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Batterijpagina met het geplande laadniveau. De optimizer neemt netladen en de ontlaadblokkering over."
+/>
+
+### Thuisbatterij & laadpunten \{#automatic-full\}
+
+De optimizer bepaalt ook wanneer voertuigen in de modus **Slim** beginnen met laden en wanneer het laden wordt gepauzeerd.
+Het laadpunt blijft de laadstroom en faseomschakeling regelen.
+Als het plan voorziet in laden met zonneoverschot, volgt het laden het gemeten overschot en niet de verwachting.
+
+Voor deze laadpunten neemt de optimizer het volgende over:
+
+- Prijs- en CO₂-limieten en de terugleverlimiet
+- Aandeel zonne-energie
+- Prioriteit van de thuisbatterij en batterij als laadbuffer
+- De tijdvakken van uw [laadplannen](#plans)
+
+Ongewijzigd:
+
+- De modi **Uit** en **Snel** veranderen niet.
+  De optimizer houdt er rekening mee in zijn plan.
+- **Altijd laden** blijft op minimaal vermogen laden als de optimizer het laden pauzeert.
+- Verwarmingstoestellen, schakelbare stopcontacten en voertuigen met onbekende batterijcapaciteit behouden hun eigen regels en prijslimieten.
+  Verwarmingstoestellen tellen mee op basis van hun vraagverwachting, de overige apparaten alleen op basis van hun actuele vermogen.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Laden-pagina met automatische aansturing. Het pictogram bij de voertuigstatus geeft aan welke laadpunten de optimizer aanstuurt."
+/>
+
+### Terugvalgedrag \{#fallback\}
+
+Als de optimizerdienst onbereikbaar is en het laatste plan ouder is dan 30 minuten, wordt de automatische aansturing opgeschort.
+De laadpunten vallen terug op de reguliere modus **Slim** met uw eigen limieten en laadplannen, en de thuisbatterij keert terug naar normaal bedrijf.
+
+## Laadplannen \{#plans\}
+
+Een [laadplan](/nl/features/plans) hoort bij één voertuig en bestaat uit een laaddoel en een tijdstip.
+Bij **Thuisbatterij & laadpunten** behandelt de optimizer de laaddoelen van alle voertuigen als vaste vereisten en kiest hij zelf de laadtijdvakken.
+Hij beoordeelt alle plannen gezamenlijk, samen met de thuisbatterij, de verwachte opbrengst van zonne-energie en de prijzen, in plaats van elk plan afzonderlijk te berekenen.
+Het venster met het laadplan toont de gekozen tijdvakken en vermeldt dat de optimizer het plan heeft gemaakt.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Laadplan met tijdvakken die de optimizer heeft gekozen."
+/>
+
+- **Optimalisatie** staat vast op **goedkoopste**.
+  Het laden kan worden onderbroken.
+  Beperk de automatische aansturing tot **Thuisbatterij** als u aaneengesloten wilt laden.
+- [Laat Opladen](/nl/features/plans#late-charging) blijft beschikbaar.
+  De optimizer stelt het laden van de benodigde energie uit tot de gekozen periode vóór vertrek.
+- Als een laaddoel niet meer op tijd kan worden bereikt, wordt het laden volgens het laadplan gestart, ongeacht de suggestie van de optimizer.
+
+Als u alleen **Thuisbatterij** kiest, werken uw laadplannen zoals voorheen.
+Hun laadtijdvakken tellen in het plan voor de thuisbatterij mee als vast verbruik.
+
+## Limieten \{#limits\}
+
+- **Thuisbatterij:** capaciteit, laad- en ontlaadvermogen en het minimale en maximale laadniveau van de batterij.
+- **Voertuigen:** batterijcapaciteit, laadlimiet en het minimale en maximale laadvermogen van het laadpunt.
+- **Netaansluiting:** de limiet van het hoofdcircuit in [Load management](/nl/features/loadmanagement), inclusief een eventuele actieve verbruikslimiet die is opgelegd via een [externe limiet](/nl/external-limit).
+- **Onderliggende circuits:** laadpunten op een gedeeld circuit worden alleen ingepland tot de vermogenslimiet van dat circuit, bijvoorbeeld twee laadpunten van 11 kW op een aansluiting van 20 A.
+- **Terugleverlimiet:** als uw teruglevering begrensd is, voert u de waarde in onder [**Configuratie → Externe limiet → Statische limieten 🧪**](/nl/external-limit#export-limit).
+  De optimizer houdt zich aan deze limiet en plant het laden zo dat er zo min mogelijk zonne-energie verloren gaat.
+  Een actief signaal voor opwekbegrenzing van een dynamische limiet heeft voorrang.
+- **Externe batterijaansturing:** als een ander systeem de batterijmodus via de API instelt, neemt het plan die modus als gegeven.
+
+## Optimizerpagina \{#page\}
+
+**Meer → Optimaliseren 🧪** toont het volledige plan.
+Dit is een debugweergave die alleen in het Engels beschikbaar is.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Optimizerpagina met een samenvatting, het laadplan, de prijzen en de verwachte laadniveaus."
+/>
+
+De samenvatting bovenaan toont het hoofddoel, het tweede doel, het resultaat en de nettokosten van het netgebruik over de geplande periode.
+Het resultaat is **optimal** als het beste plan is gevonden, en **feasible** als er binnen de tijdslimiet een bruikbaar plan is gevonden zonder dat vaststaat dat dit het beste plan is.
+Daaronder ziet u of automatische aansturing actief is.
+
+De plankaart combineert drie grafieken op één tijdas:
+
+- **Power:** netvermogen, verwachte opbrengst van zonne-energie, verbruik en het geplande laden en ontladen van elk voertuig en elke thuisbatterij
+- **Prices:** prijs voor netafname en terugleververgoeding
+- **Charge level:** het verwachte laadniveau van elk voertuig en elke thuisbatterij, met de doelen van uw laadplannen
+
+### Uitleg \{#explanation\}
+
+Met **Explain plan** genereert AI een uitleg van het plan in uw taal.
+De uitleg beschrijft wat elk voertuig en de thuisbatterij zullen doen en waarom.
+Zodra het plan verandert, kunt u een nieuwe uitleg opvragen.
+Met **Helpful?** kunt u de uitleg beoordelen.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Uitleg van het huidige plan."
+/>
+
+### Invoergegevens en tijdlijn \{#timeline\}
+
+**Battery Inputs** toont wat de optimizer over elk voertuig en elke thuisbatterij weet.
+**Timeline** toont alle invoergegevens en geplande waarden per tijdstap.
+Daaronder kunt u het onbewerkte verzoek en antwoord kopiëren.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Batterijgegevens en tijdlijn met alle waarden per tijdstap."
+/>
+
+### Feedback \{#feedback\}
+
+Als een plan onwaarschijnlijk lijkt, maak dan een issue aan bij [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) en voeg het verzoek en het antwoord van de optimizerpagina toe.
+Zie ook [Een probleem melden](/nl/report-a-problem).
+
+## Beperkingen \{#limitations\}
+
+- **Batterijmodi:** het plan gaat ervan uit dat uw thuisbatterij laden en ontladen kan blokkeren.
+  Als uw thuisbatterij een modus niet ondersteunt, wordt de ondersteunde modus gekozen die er het meest op lijkt, waardoor de batterij zich anders kan gedragen dan gepland.
+- **Meerdere thuisbatterijen:** het plan geldt voor alle batterijen samen, niet voor elke batterij afzonderlijk.
+  Alle batterijen krijgen dezelfde modus.
+- **Doelen buiten de planperiode:** een laaddoel met een tijdstip dat voorbij het bereik van de verwachtingen ligt, wordt niet in het plan getoond.
+  Alleen de energie die daarna niet meer kan worden geladen, wordt vooraf ingepland.
+- **Aaneengesloten laden:** niet beschikbaar zolang de optimizer een laadpunt aanstuurt.
+- **Onderliggende circuits:** bij de planning gelden limieten voor het totale vermogen.
+  Een stroomlimiet per fase kan het laadvermogen tijdens het laden alsnog verlagen.
+- **Verwarmingstoestellen en schakelbare stopcontacten:** de optimizer stuurt deze niet aan.
+  Verwarmingstoestellen tellen mee op basis van hun vraagverwachting, schakelbare stopcontacten alleen op basis van hun actuele vermogen.
+- **Voertuigen met onbekende batterijcapaciteit:** de optimizer stuurt deze evenmin aan.
+  Voer de capaciteit in bij de voertuiginstellingen.
 
 ## Technische achtergrond \{#technical\}
 
-De optimizer is gebaseerd op Python en benut het sterke ecosysteem voor wiskundige optimalisatie en statistiek.
-Hij maakt geen deel uit van evcc zelf, maar is een zelfstandige dienst.
+De optimizer is een zelfstandige Python-dienst en maakt geen deel uit van evcc zelf.
 
 Als de optimizer is ingeschakeld, wordt de clouddienst `optimizer.evcc.io` aangeroepen.
 De dienst is **stateless**.
@@ -90,7 +276,9 @@ Details over privacy vindt u in onze [privacyverklaring](https://evcc.io/en/date
 
 Net als evcc zelf is de optimizer open source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 U kunt de Docker-image [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer) ook lokaal installeren.
-Gebruik de omgevingsvariabele `OPTIMIZER_URI` om evcc naar uw eigen endpoint te laten verwijzen.
+Gebruik de omgevingsvariabele `OPTIMIZER_URI` om uw evcc-installatie naar uw eigen endpoint te laten verwijzen.
+Uw eigen optimizer werkt zonder sponsoring.
+Uitleg bij het plan is alleen beschikbaar via de clouddienst.
 
 Om de berekening snel te houden, voegt evcc de slots na 48 uur samen tot slots van een uur.
 Met uw eigen optimizer kunt u deze grens verschuiven met de omgevingsvariabele `OPTIMIZER_COARSEN_AFTER` in uren, bijv. `72`.

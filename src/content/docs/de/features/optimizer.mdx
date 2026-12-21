@@ -1,87 +1,273 @@
 ---
 title: "Optimizer 🧪"
-description: "Der experimentelle Optimizer ermittelt aus Vorhersagen und deinem Verbrauch die günstigste Steuerung von Ladepunkten und Hausbatterie, zeigt sie aber nur an."
+description: "Der experimentelle Optimizer plant anhand von Vorhersagen und deinem Verbrauch, wann Hausbatterie und Fahrzeuge am günstigsten laden, und kann sie automatisch steuern."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Experimentell]
-Der Optimizer befindet sich in einer frühen Entwicklungsphase.
-Die angezeigten Daten dienen aktuell nur zur Information.
-Steuerungsaktionen folgen in zukünftigen Versionen.
+Der Optimizer ist noch in Entwicklung.
+Verhalten und Einstellungen können sich zwischen Versionen ändern.
+Prüfe von Zeit zu Zeit, ob der Plan zu deinem Haushalt passt, und [melde Ergebnisse](#feedback), die unplausibel wirken.
 :::
 
-Der Optimizer analysiert Vorhersagen, Verbrauchsdaten und den aktuellen Zustand deines Energiesystems, um kostenoptimale Entscheidungen zu treffen.
-Er ergänzt die regelbasierte Steuerung von evcc um eine vorausschauende Optimierung.
+Der Optimizer erstellt einen Plan für die kommenden Tage, der deine Energiekosten möglichst niedrig hält.
+Dazu nutzt er Vorhersagen für PV-Ertrag, Strompreise, Haushaltsverbrauch und Außentemperatur.
+Die reguläre Steuerung reagiert dagegen nur auf die aktuelle Situation in deinem Haushalt, etwa indem sie bei PV-Überschuss oder niedrigen Preisen lädt.
+Du entscheidest, was mit dem Plan passiert: Der Optimizer zeigt entweder nur Vorschläge an oder setzt sie mit der [automatischen Steuerung](#automatic) selbst um.
 
-## Warum ein Optimizer?
+## Vergleich \{#why\}
 
-evcc arbeitet regelbasiert und deterministisch.
-Für viele Installationen funktioniert das hervorragend.
-Das gilt z. B. für Systeme mit PV-Anlage, Hausbatterie und einem Fahrzeug.
+Ohne den Optimizer beruhen die Entscheidungen auf aktuellen Messwerten und den von dir eingestellten Limits:
 
-Bei komplexeren Szenarien stößt dieser Ansatz an Grenzen:
+- **PV-Überschuss:** Ein Fahrzeug lädt, sobald Überschuss verfügbar ist.
+  Der für später erwartete PV-Ertrag bleibt unberücksichtigt.
+- **Preise:** Das Netzladen beginnt, sobald der Preis unter dem eingestellten Limit liegt.
+- **Hausbatterie:** Priorität und Ladepuffer sind fest eingestellt.
+- **Ladepläne:** Jeder Ladeplan wird separat berechnet.
+  Andere Fahrzeuge und die Hausbatterie bleiben unberücksichtigt.
 
-- **Mehrere Fahrzeuge:** Welches soll zuerst geladen werden?
-- **Hausbatterie oder Fahrzeug:** Wohin soll die verfügbare Energie fließen?
-- **Dynamische Tarife:** Lohnt sich Laden aus dem Netz heute Nacht, oder gibt es morgen genug PV-Energie?
+Das reicht für viele Installationen aus, z. B. für eine PV-Anlage, eine Hausbatterie und ein Fahrzeug.
+Der Optimizer ist nützlich, wenn mehrere Geräte dieselbe verfügbare Energie nutzen oder die Preise im Tagesverlauf schwanken:
 
-Der Optimizer kann diese Fragen beantworten.
-Aktuell legst du Werte wie Preislimits oder Prioritäten der Hausbatterie selbst fest.
-Künftig kannst du diese Entscheidungen dem Optimizer überlassen.
-Er findet dann automatisch die optimalen Werte.
-Wir arbeiten Schritt für Schritt daran.
+- **Mehrere Fahrzeuge:** In welcher Reihenfolge die Fahrzeuge laden
+- **Hausbatterie oder Fahrzeug:** Wohin die verfügbare Energie fließt
+- **Dynamische Tarife:** Ob sich Netzladen in der Nacht lohnt oder der PV-Ertrag am nächsten Tag ausreicht
 
-## Was macht der Optimizer?
+Der Optimizer berechnet einen gemeinsamen Plan für die Hausbatterie, alle Fahrzeuge und deren Ladepläne.
+Preislimits und Prioritäten ergeben sich dann aus dem Plan und müssen nicht mehr von Hand eingestellt werden.
+
+## Planung \{#plan\}
 
 Der Optimizer sammelt verschiedene Daten:
 
 - **Vorhersagedaten:** [PV-Ertrag](/de/tariffs#solar), [Strompreise](/de/tariffs#price), [Einspeisevergütungen](/de/features/dynamic-feedin), [Außentemperatur](/de/tariffs#temperature) für die Vorhersage des Heizbedarfs
 - **Historische Daten:** Das typische Verbrauchsprofil deines Haushalts
-- **Aktueller Zustand:** Ladestand der Hausbatterie, angeschlossene Fahrzeuge, Heizbedarf
+- **Aktueller Zustand:** Ladestand der Hausbatterie, angeschlossene Fahrzeuge und deren Ladepläne, Modi und Limits
 
-Auf Basis dieser Daten berechnet ein Optimierungsalgorithmus das voraussichtliche Verhalten deines Energiesystems.
-Er ermittelt die kostengünstigsten Maßnahmen: effiziente [Ladepläne](/de/features/plans), Batteriesteuerung (Entladesperre, Netzladen).
-Außerdem prognostiziert er, wann die Hausbatterie voll oder leer sein wird.
+Aus diesen Daten berechnet der Optimizer einen Plan in 15-Minuten-Schritten für etwa die nächsten zwei Tage, je nachdem, wie weit die Vorhersagen reichen.
+Das Hauptziel sind immer möglichst niedrige Kosten: die Kosten für den Netzbezug abzüglich der Einnahmen aus der Einspeisung.
+Auch die am Ende des Plans noch gespeicherte Energie wird bewertet, damit die Hausbatterie gegen Ende nicht geleert wird.
 
-Ziel: **Energiekosten minimieren.**
+Wenn mehrere Pläne gleich viel kosten, entscheidet ein zweites Ziel über die Auswahl.
+Du wählst es auf der [Optimizer-Seite](#page):
 
-## Optimizer nutzen
+- **Batterie zuerst füllen:** PV-Überschuss wird möglichst früh gespeichert, bevor er eingespeist wird.
+  Das ist die Standardeinstellung.
+- **Netzbezugsspitzen reduzieren:** Das Netzladen wird zeitlich verteilt, damit die maximale Bezugsleistung niedrig bleibt.
+- **Einspeisespitzen reduzieren:** Das Laden mit PV-Überschuss wird über den Tag verteilt, damit die maximale Einspeiseleistung niedrig bleibt.
+- **Netzspitzen reduzieren:** Sowohl Netzbezugsspitzen als auch Einspeisespitzen werden reduziert.
+- **Keine Präferenz:** Einer der gleich günstigen Pläne wird verwendet.
+
+Der Plan wird einmal pro 15-Minuten-Schritt neu berechnet, bei aktiver automatischer Steuerung alle 5 Minuten.
+Bei Änderungen wird der Plan sofort neu berechnet, z. B. wenn du ein Fahrzeug anschließt, den Modus wechselst oder einen Ladeplan oder ein Limit änderst.
+
+### Haushaltsverbrauch \{#consumption\}
+
+Die Verbrauchsvorhersage basiert auf dem typischen Verbrauchsprofil deines Haushalts aus den letzten vier Wochen.
+Tage, an denen niemand zu Hause war, etwa im Urlaub, sowie Tage mit ungewöhnlich hohem Verbrauch werden automatisch ausgeklammert, damit die Vorhersage direkt nach deiner Rückkehr wieder passt.
+Die Vorhersage berücksichtigt auch deinen aktuellen Verbrauch.
+Lag der Verbrauch in den letzten Stunden deutlich unter oder über dem üblichen Niveau, wird die Vorhersage für die kommenden Stunden angepasst und kehrt innerhalb von zwei Tagen zum üblichen Profil zurück.
+
+Für Heizgeräte gibt es eine eigene Vorhersage auf Basis ihres bisherigen Verbrauchs.
+Öffne das Heizgerät unter **Konfiguration → Ladepunkte & Heizungen** und wähle unter **Verbrauchsprognose** ein **Profil**:
+
+- **Tagesdurchschnitt:** Durchschnitt der letzten Tage.
+  Geeignet für Geräte, die jeden Tag demselben Muster folgen.
+- **Wochentag:** Durchschnitt für denselben Wochentag.
+  Geeignet für Geräte mit Wochenprogramm, z. B. für die Warmwasserbereitung oder Poolheizung.
+- **Temperatur:** Bisheriger Verbrauch bei ähnlichen Außentemperaturen.
+  Geeignet für Geräte zur Raumheizung, z. B. Wärmepumpen.
+  Erfordert eine [Temperaturvorhersage](/de/tariffs#temperature).
+
+Ohne Auswahl gilt die Standardeinstellung des Geräts.
+
+### Vorhersagefehler \{#risk\}
+
+Vorhersagen weichen von den tatsächlichen Werten ab, deshalb plant der Optimizer mit einem Sicherheitspuffer.
+Er geht davon aus, dass in bis zu zwei Stunden pro Tag 30% weniger PV-Energie erzeugt und 20% mehr Energie verbraucht werden als vorhergesagt, und hält eine entsprechende Reserve in der Hausbatterie vor.
+Der Sicherheitspuffer lässt sich über die REST-API [ändern](/integrations/rest-api/operations/setoptimizerriskprofile).
+
+## Einrichtung \{#enable\}
 
 So aktivierst du den Optimizer in der Benutzeroberfläche:
 
 1. **Konfiguration → Experimentell** → aktivieren
-2. **Konfiguration → Optimizer 🧪** → aktivieren
+2. **Konfiguration → Optimizer 🧪** → **Optimizer aktivieren**
 
-Der Optimizer erfordert ein aktives [Sponsoring](/de/sponsorship).
+Der Optimizer-Dienst erfordert ein aktives [Sponsoring](/de/sponsorship), sofern du ihn nicht [selbst betreibst](#technical).
 Bei neuen Installationen kann es bis zu 24 Stunden dauern, bis genug Daten gesammelt wurden, um erste Ergebnisse anzuzeigen.
 
-- **Hauptansicht → Energiefluss (aufklappen):** Zeigt an, wann die Hausbatterie voraussichtlich voll oder leer sein wird.
-- **Menü → Optimizer:** Diagramme, die zeigen, wie sich Hausbatterie und Ladepunkte in den nächsten Stunden verhalten sollen und wie hoch die Energiekosten im Optimierungszeitraum voraussichtlich sind (siehe Screenshot unten).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Debug-Ansicht des Optimizers mit Vorhersagen und Optimierungsergebnissen."
+  name="features/screenshots/optimizer-settings"
+  caption="Optimizer-Einstellungen mit aktiver automatischer Steuerung für Hausbatterie und Ladepunkte."
 />
 
-## Aktueller Stand und nächste Schritte
+Nach der Aktivierung erscheinen die Vorschläge an mehreren Stellen:
 
-Der Optimizer zeigt aktuell nur Informationen an.
-Er zeigt Vorhersagen und mögliche Ersparnisse an, greift aber noch nicht aktiv in die Steuerung ein.
+- **Batterie:** Die empfohlene Aktion für die Hausbatterie und die Zeitpunkte, zu denen sie voraussichtlich ihren höchsten und niedrigsten Ladestand erreicht.
+  Das Diagramm zeigt im weiteren Verlauf den geplanten Ladestand.
+- **Ladepunkte:** Ein Symbol am Fahrzeugstatus zeigt an, wann der Optimizer empfiehlt, das Laden zu starten oder zu pausieren.
+- **Mehr → Optimieren 🧪:** Der vollständige Plan, siehe [Optimizer-Seite](#page).
+- **Benachrichtigungen:** Eine [Benachrichtigung](/de/notifications) kann dich informieren, wenn sich ein Vorschlag ändert.
 
-Nächste Schritte:
+## Automatische Steuerung \{#automatic\}
 
-- Aktionen integrieren: Hausbatterie aktiv steuern
-- [Ladepläne](/de/features/plans) durch den Optimizer optimieren lassen
-- Nutzern ermöglichen, spezifische Einstellungen an den Optimizer zu übergeben
+Wenn die **Automatische Steuerung** aktiv ist, setzt der Optimizer seinen Plan um, statt nur Vorschläge anzuzeigen.
+Aktiviere sie in den Optimizer-Einstellungen und wähle unter **Steuert** aus, welche Geräte der Optimizer steuert.
+Einstellungen, die der Optimizer übernimmt, sind in der Benutzeroberfläche deaktiviert und mit einem Hinweis versehen.
+Ihre Werte bleiben gespeichert und gelten wieder, wenn du die automatische Steuerung ausschaltest.
+
+### Hausbatterie \{#automatic-battery\}
+
+Der Optimizer legt den Modus deiner Hausbatterie fest: Normalbetrieb, Entladen verhindern, Laden verhindern oder aus dem Netz laden.
+Das Entladen ins Netz wird nur eingeplant, wenn du es auf der Seite **Batterie** erlaubt hast.
+Dazu ist eine Hausbatterie mit [aktiver Batteriesteuerung](/de/features/battery#battery-control) erforderlich.
+Der Plan ersetzt das Preislimit für das [Netzladen](/de/features/battery#gridcharge) und die Entladesperre.
+
+Deine Ladepunkte folgen weiterhin deinen Einstellungen und Ladeplänen.
+Der Optimizer berücksichtigt die geplanten Ladevorgänge im Plan für die Hausbatterie.
+Solange ein Gerät, das der Optimizer nicht einplanen kann, etwa ein Heizgerät oder ein Fahrzeug mit unbekannter Batteriekapazität, mit voller Leistung oder gemäß seinem Preislimit läuft, wird die Hausbatterie nicht entladen.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Batterieseite mit geplantem Ladestand. Der Optimizer übernimmt das Netzladen und die Entladesperre."
+/>
+
+### Hausbatterie & Ladepunkte \{#automatic-full\}
+
+Zusätzlich entscheidet der Optimizer, wann Fahrzeuge im Modus **Smart** mit dem Laden beginnen oder pausieren.
+Ladestrom und Phasenumschaltung regelt weiterhin der Ladepunkt.
+Wenn der Plan Laden mit PV-Überschuss vorsieht, richtet sich das Laden nach dem gemessenen Überschuss und nicht nach der Vorhersage.
+
+Für diese Ladepunkte ersetzt der Optimizer:
+
+- Preis- und CO₂-Limits sowie das Einspeiselimit
+- PV-Anteil
+- Priorität der Hausbatterie und Batterie als Ladepuffer
+- Die Zeitfenster deiner [Ladepläne](#plans)
+
+Unverändert:
+
+- Die Modi **Aus** und **Schnell** ändern sich nicht.
+  Der Optimizer berücksichtigt sie in seinem Plan.
+- Mit **Dauerhaft laden** wird mit Mindestleistung weitergeladen, wenn der Optimizer das Laden pausiert.
+- Heizgeräte, schaltbare Steckdosen und Fahrzeuge mit unbekannter Batteriekapazität behalten ihre eigenen Regeln und Preislimits.
+  Heizgeräte werden anhand ihrer Verbrauchsprognose berücksichtigt, die anderen Geräte nur anhand ihrer aktuellen Leistung.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Laden-Seite mit aktiver automatischer Steuerung. Das Symbol am Fahrzeugstatus kennzeichnet Ladepunkte, die der Optimizer steuert."
+/>
+
+### Rückfallverhalten \{#fallback\}
+
+Wenn der Optimizer-Dienst nicht erreichbar und der letzte Plan älter als 30 Minuten ist, wird die automatische Steuerung ausgesetzt.
+Die Ladepunkte kehren zum regulären **Smart**-Modus mit deinen eigenen Limits und Ladeplänen zurück, und die Hausbatterie wechselt zurück in den Normalbetrieb.
+
+## Ladepläne \{#plans\}
+
+Ein [Ladeplan](/de/features/plans) gehört zu einem Fahrzeug und besteht aus einem Ziel und einem Zeitpunkt.
+Bei **Hausbatterie & Ladepunkte** übernimmt der Optimizer die Ziele aller Fahrzeuge als feste Vorgaben und wählt die Ladezeitfenster selbst.
+Er betrachtet alle Ladepläne zusammen mit der Hausbatterie, der PV-Vorhersage und den Preisen, statt jeden Ladeplan einzeln zu berechnen.
+Der Ladeplandialog zeigt die ermittelten Ladezeitfenster und einen Hinweis, dass der Optimizer den Plan erstellt hat.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Ladeplan mit Ladezeitfenstern, die der Optimizer gewählt hat."
+/>
+
+- **Optimierung** ist fest auf **günstigst** eingestellt.
+  Das Laden kann unterbrochen werden.
+  Beschränke die automatische Steuerung auf **Hausbatterie**, wenn du kontinuierlich laden möchtest.
+- [Spätes Laden](/de/features/plans#late-charging) bleibt verfügbar.
+  Der Optimizer plant die benötigte Energiemenge so ein, dass sie erst im gewählten Zeitraum vor der Abfahrt geladen wird.
+- Wenn ein Ziel nicht mehr rechtzeitig erreicht werden kann, startet der Ladeplan den Ladevorgang unabhängig vom Vorschlag des Optimizers.
+
+Wenn du nur **Hausbatterie** auswählst, funktionieren deine Ladepläne wie bisher.
+Ihre Ladezeitfenster gehen als fester Verbrauch in den Plan für die Hausbatterie ein.
+
+## Limits \{#limits\}
+
+- **Hausbatterie:** Kapazität, Lade- und Entladeleistung sowie minimaler und maximaler Ladestand der Hausbatterie.
+- **Fahrzeuge:** Batteriekapazität, Ladelimit sowie minimale und maximale Ladeleistung des Ladepunkts.
+- **Netzanschluss:** Das Limit des Hauptstromkreises im [Lastmanagement](/de/features/loadmanagement), einschließlich einer aktiven Verbrauchsbegrenzung durch eine [externe Begrenzung](/de/external-limit).
+- **Unterstromkreise:** Ladepunkte an einem gemeinsamen Stromkreis werden nur bis zu dessen Leistungsgrenze eingeplant, z. B. zwei Ladepunkte mit je 11 kW an einer Zuleitung mit 20 A.
+- **Einspeiselimit:** Wenn deine Einspeisung begrenzt ist, trage den Wert unter [**Konfiguration → Externe Begrenzung → Statische Limits 🧪**](/de/external-limit#export-limit) ein.
+  Der Optimizer berücksichtigt dieses Limit und plant das Laden so, dass möglichst wenig PV-Energie verloren geht.
+  Ein aktives Abregelungssignal einer dynamischen Begrenzung hat Vorrang.
+- **Externe Batteriesteuerung:** Wenn ein anderes System den Batteriemodus über die API festlegt, übernimmt der Plan diesen Modus als Vorgabe.
+
+## Optimizer-Seite \{#page\}
+
+**Mehr → Optimieren 🧪** zeigt den vollständigen Plan.
+Die Seite dient zur Fehlersuche und ist nur auf Englisch verfügbar.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Optimizer-Seite mit Zusammenfassung, Ladeplan, Preisen und vorhergesagten Ladeständen."
+/>
+
+Die Zusammenfassung oben zeigt das Hauptziel, das zweite Ziel, das Ergebnis und die Nettokosten aus Netzbezug und Einspeisung im Planungszeitraum.
+Das Ergebnis lautet **optimal**, wenn der beste Plan gefunden wurde, und **feasible**, wenn innerhalb des Zeitlimits ein brauchbarer Plan gefunden wurde, ohne dass feststeht, ob er der beste ist.
+Darunter siehst du, ob die automatische Steuerung aktiv ist.
+
+Die Plankachel zeigt drei Diagramme auf einer gemeinsamen Zeitachse:
+
+- **Leistung:** Netzleistung, PV-Vorhersage, Verbrauch sowie das geplante Laden und Entladen aller Fahrzeuge und Hausbatterien
+- **Preise:** Preis für den Netzbezug und Einspeisevergütung
+- **Ladestand:** Vorhergesagter Ladestand für alle Fahrzeuge und Hausbatterien mit den Zielen deiner Ladepläne
+
+### Erklärung \{#explanation\}
+
+Mit **Explain plan** erstellt eine KI eine Beschreibung des Plans in deiner Sprache.
+Sie erklärt, was für jedes Fahrzeug und die Hausbatterie geplant ist und warum.
+Sobald sich der Plan geändert hat, kannst du eine neue Erklärung erstellen lassen.
+Mit **Helpful?** kannst du die Erklärung bewerten.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Erklärung des aktuellen Plans."
+/>
+
+### Eingabedaten und Zeitverlauf \{#timeline\}
+
+Unter **Battery Inputs** stehen die Daten, die der Optimizer zu jedem Fahrzeug und jeder Hausbatterie kennt.
+**Timeline** zeigt alle Eingabedaten und geplanten Werte pro Zeitschritt.
+Darunter kannst du die Anfrage und die Antwort im Rohformat kopieren.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Batteriedaten und Zeitverlauf mit allen Werten pro Zeitschritt."
+/>
+
+### Feedback \{#feedback\}
+
+Wenn ein Plan unplausibel wirkt, erstelle einen Fehlerbericht unter [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) und füge die Anfrage und die Antwort von der Optimizer-Seite bei.
+Siehe auch [Problem melden](/de/report-a-problem).
+
+## Einschränkungen \{#limitations\}
+
+- **Batteriemodi:** Der Plan setzt voraus, dass deine Hausbatterie das Laden und Entladen verhindern kann.
+  Unterstützt sie einen Modus nicht, wird der nächstliegende unterstützte Modus angewendet, sodass sich die Hausbatterie anders verhalten kann als geplant.
+- **Mehrere Hausbatterien:** Der Plan gilt für alle Hausbatterien zusammen, nicht für jede einzeln.
+  Alle Hausbatterien erhalten denselben Modus.
+- **Ziele außerhalb des Planungszeitraums:** Ein Ladeplanziel, dessen Zeitpunkt nach dem Ende der Vorhersagen liegt, erscheint nicht im Plan.
+  Im Voraus wird nur die Energiemenge eingeplant, die danach nicht mehr geladen werden kann.
+- **Kontinuierliches Laden:** Steht nicht zur Verfügung, solange der Optimizer einen Ladepunkt steuert.
+- **Unterstromkreise:** Die Limits gehen als Gesamtleistung in die Planung ein.
+  Ein Stromlimit pro Phase kann die Ladeleistung während des Ladens trotzdem reduzieren.
+- **Heizgeräte und schaltbare Steckdosen:** Sie werden nicht gesteuert.
+  Heizgeräte werden anhand ihrer Verbrauchsprognose berücksichtigt, schaltbare Steckdosen nur anhand ihrer aktuellen Leistung.
+- **Fahrzeuge mit unbekannter Batteriekapazität:** Auch sie werden nicht gesteuert.
+  Trage die Kapazität in den Fahrzeugeinstellungen ein.
 
 ## Technischer Hintergrund \{#technical\}
 
-Der Optimizer ist Python-basiert und nutzt die umfangreichen Python-Bibliotheken für mathematische Optimierung und Statistik.
-Er ist kein Teil von evcc selbst, sondern ein eigenständiger Dienst.
+Der Optimizer ist ein eigenständiger Python-Dienst und kein Teil von evcc selbst.
 
 Bei Aktivierung wird der Cloud-Dienst `optimizer.evcc.io` aufgerufen.
 Der Dienst arbeitet **zustandslos**.
@@ -90,7 +276,9 @@ Details zum Datenschutz findest du in unserer [Datenschutzerklärung](https://ev
 
 Der Optimizer ist wie evcc selbst Open Source: [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 Du kannst das Docker-Image [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer) auch lokal installieren.
-Über die Umgebungsvariable `OPTIMIZER_URI` gibst du evcc die Adresse deines eigenen Endpunkts an.
+Über die Umgebungsvariable `OPTIMIZER_URI` gibst du deiner evcc-Instanz die Adresse deines eigenen Endpunkts an.
+Dein eigener Optimizer funktioniert ohne Sponsoring.
+Die Erklärung des Plans ist nur mit dem Cloud-Dienst verfügbar.
 
 Damit die Berechnung schnell bleibt, fasst evcc die Zeitabschnitte nach 48 Stunden zu Stundenabschnitten zusammen.
 Bei einem eigenen Optimizer verschiebst du diese Grenze mit der Umgebungsvariable `OPTIMIZER_COARSEN_AFTER` (Angabe in Stunden, z. B. `72`).

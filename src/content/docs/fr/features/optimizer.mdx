@@ -1,87 +1,273 @@
 ---
 title: "Optimiseur 🧪"
-description: "L’optimiseur expérimental s’appuie sur les prévisions et votre consommation passée pour prendre au moindre coût les décisions de charge et de batterie, à titre indicatif."
+description: "L’optimiseur expérimental planifie la charge au moindre coût selon les prévisions et votre consommation et peut l’automatiser (batterie domestique et véhicules)."
 sidebar:
   order: 13
-translatedFrom: "8465baa052f5"
+translatedFrom: "9546eac6e0a2"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
 
 :::caution[Expérimental]
-L’optimiseur en est à un stade précoce de développement.
-Les données affichées sont pour l’instant purement informatives.
-Les actions de pilotage suivront dans de futures versions.
+L’optimiseur est encore en cours de développement.
+Son comportement et ses paramètres peuvent changer d’une version à l’autre.
+Vérifiez de temps en temps que le plan convient à votre foyer et [signalez les résultats](#feedback) qui vous semblent peu plausibles.
 :::
 
-L’optimiseur analyse les prévisions, les données de consommation et l’état actuel de votre système énergétique pour prendre des décisions optimales en termes de coûts.
-Il complète la régulation à base de règles d’evcc par une optimisation prédictive.
+L’optimiseur établit un plan pour les prochains jours afin de réduire autant que possible vos coûts énergétiques.
+Il utilise les prévisions de production solaire, de prix de l’électricité, de consommation du foyer et de température extérieure.
+Le fonctionnement habituel, en revanche, ne réagit qu’à la situation du moment dans votre foyer : la charge démarre, par exemple, lorsqu’un surplus solaire est disponible ou que le prix est bas.
+Vous choisissez quoi faire du plan : l’optimiseur peut se contenter d’afficher des suggestions ou les appliquer lui-même grâce au [contrôle automatique](#automatic).
 
-## Pourquoi un optimiseur ?
+## Comparaison \{#why\}
 
-evcc fonctionne à base de règles et de manière déterministe.
-Cela marche très bien pour de nombreuses installations.
-C’est le cas p. ex. d’une installation photovoltaïque avec une batterie domestique et un véhicule.
+Sans l’optimiseur, les décisions reposent sur les mesures du moment et les limites que vous avez définies :
 
-Des scénarios plus complexes poussent cette approche à ses limites :
+- **Surplus solaire :** un véhicule se charge dès qu’un surplus est disponible.
+  La production solaire prévue pour plus tard n’est pas prise en compte.
+- **Prix :** la charge depuis le réseau démarre lorsque le prix est inférieur à la limite définie.
+- **Batterie domestique :** la priorité et le tampon de charge ont des valeurs fixes.
+- **Plans de charge :** chaque plan est calculé séparément.
+  Les autres véhicules et la batterie domestique ne sont pas pris en compte.
 
-- **Plusieurs véhicules :** lequel faut-il charger en premier ?
-- **Batterie domestique ou véhicule :** où doit aller l’énergie disponible ?
-- **Tarifs dynamiques :** vaut-il la peine de charger depuis le réseau cette nuit, ou y aura-t-il assez d’énergie solaire demain ?
+Cela suffit pour de nombreuses installations, p. ex. une installation photovoltaïque avec une batterie domestique et un véhicule.
+L’optimiseur est utile lorsque plusieurs appareils se partagent l’énergie disponible ou que les prix varient au cours de la journée :
 
-L’optimiseur peut répondre à ces questions.
-Actuellement, vous définissez vous-même des valeurs comme les limites de prix ou les priorités de la batterie domestique.
-À l’avenir, vous pourrez confier ces décisions à l’optimiseur.
-Il trouvera alors automatiquement les valeurs optimales.
-Nous y travaillons étape par étape.
+- **Plusieurs véhicules :** dans quel ordre les charger
+- **Batterie domestique ou véhicule :** où affecter l’énergie disponible
+- **Tarifs dynamiques :** est-il plus économique de charger depuis le réseau la nuit ou la production solaire du lendemain suffit-elle ?
 
-## Que fait l’optimiseur ?
+L’optimiseur calcule un plan commun pour la batterie domestique, tous les véhicules et leurs plans de charge.
+Les limites de prix et les priorités découlent alors du plan et n’ont plus à être réglées manuellement.
+
+## Planification \{#plan\}
 
 L’optimiseur collecte différentes données :
 
 - **Prévisions :** [rendement solaire](/fr/tariffs#solar), [prix de l’électricité](/fr/tariffs#price), [tarifs d’export vers le réseau](/fr/features/dynamic-feedin), [température extérieure](/fr/tariffs#temperature) pour prévoir le besoin de chauffage
 - **Données historiques :** le profil de consommation typique de votre foyer
-- **État actuel :** niveau de charge de la batterie domestique, véhicules branchés, besoin de chauffage
+- **État actuel :** niveau de charge de la batterie domestique, véhicules branchés et leurs plans de charge, modes et limites
 
-À partir de ces données, un algorithme d’optimisation calcule le comportement attendu de votre système énergétique.
-Il identifie les actions optimales en termes de coûts : des [plans de charge](/fr/features/plans) efficaces, le pilotage de la batterie (blocage de la décharge, charge depuis le réseau).
-Il prévoit aussi quand la batterie domestique sera pleine ou vide.
+À partir de ces données, il calcule un plan par pas de 15 minutes pour les deux prochains jours environ, dans la limite des prévisions disponibles.
+L’objectif principal est toujours de minimiser le coût, soit ce que vous payez pour l’import du réseau moins ce que vous rapporte l’export vers le réseau.
+L’énergie encore stockée à la fin du plan est également valorisée, de sorte que la batterie domestique ne se vide pas à l’approche de cette échéance.
 
-Objectif : **minimiser les coûts énergétiques.**
+Si plusieurs plans ont le même coût, un objectif secondaire les départage.
+Vous le choisissez sur la [page de l’optimiseur](#page) :
 
-## Utiliser l’optimiseur
+- **Remplir la batterie en priorité :** le surplus solaire est stocké le plus tôt possible, avant d’être exporté vers le réseau.
+  C’est l’option par défaut.
+- **Réduire les pics d’import du réseau :** la charge depuis le réseau est étalée pour limiter la puissance maximale importée.
+- **Réduire les pics d’export vers le réseau :** la charge avec le surplus solaire est répartie sur la journée pour limiter la puissance maximale exportée.
+- **Réduire les pics sur le réseau :** combine les deux objectifs précédents.
+- **Aucune préférence :** l’un des plans de même coût est utilisé, sans préférence.
+
+Le plan est recalculé à chaque pas de 15 minutes et toutes les 5 minutes lorsque le contrôle automatique est activé.
+Un changement déclenche immédiatement un nouveau calcul, p. ex. lorsque vous branchez un véhicule, changez de mode ou modifiez un plan de charge ou une limite.
+
+### Consommation du foyer \{#consumption\}
+
+La prévision de consommation repose sur le profil habituel de votre foyer au cours des quatre dernières semaines.
+Les jours où personne n’était à la maison, p. ex. pendant les vacances, et ceux où la consommation était inhabituellement élevée sont automatiquement écartés, de sorte que la prévision redevient pertinente dès votre retour.
+La prévision tient également compte de votre niveau de consommation actuel.
+Si la consommation des dernières heures s’écarte nettement du profil habituel, à la baisse ou à la hausse, la prévision des prochaines heures est ajustée et revient au profil habituel sous deux jours.
+
+Les dispositifs de chauffage disposent de leur propre prévision, établie à partir de leur consommation passée.
+Ouvrez le dispositif de chauffage dans **Configuration → Bornes de recharge et chauffages**, puis sélectionnez un **Profil** sous **Prévisions de la demande** :
+
+- **Moyenne journalière :** moyenne des derniers jours.
+  Convient aux dispositifs qui suivent le même profil chaque jour.
+- **Jour de la semaine :** moyenne des jours correspondant au même jour de la semaine.
+  Convient aux dispositifs qui suivent un programme hebdomadaire, p. ex. les chauffe-eau ou les dispositifs de chauffage de piscine.
+- **Température :** consommation passée à des températures extérieures similaires.
+  Convient au chauffage des locaux, p. ex. aux pompes à chaleur.
+  Nécessite une [prévision de température](/fr/tariffs#temperature).
+
+Si vous ne sélectionnez rien, le profil par défaut du dispositif s’applique.
+
+### Erreurs de prévision \{#risk\}
+
+Comme les prévisions s’écartent de la réalité, l’optimiseur prévoit une marge de sécurité.
+Il suppose que, durant au plus deux heures par jour, la production solaire est inférieure de 30 % aux prévisions et la consommation supérieure de 20 %, et conserve une réserve correspondante dans la batterie domestique.
+La marge peut être [modifiée](/integrations/rest-api/operations/setoptimizerriskprofile) via l’API REST.
+
+## Configuration \{#enable\}
 
 Activation via l’interface utilisateur :
 
 1. **Configuration → Expérimental** → activer
-2. **Configuration → Optimiseur 🧪** → activer
+2. **Configuration → Optimiseur 🧪** → **Activer l'optimiseur**
 
-L’optimiseur nécessite un [parrainage](/fr/sponsorship) actif.
+Le service d’optimisation nécessite un [parrainage](/fr/sponsorship) actif, sauf si vous [l’hébergez vous-même](#technical).
 Pour les nouvelles installations, il peut falloir jusqu’à 24 heures pour collecter suffisamment de données et afficher les premiers résultats.
 
-- **Vue principale → Flux d'énergie (déplier) :** indique quand la batterie domestique devrait être pleine ou vide.
-- **Menu → Optimiseur :** graphiques montrant comment votre batterie domestique et vos points de charge devraient se comporter dans les prochaines heures et quel coût énergétique est attendu sur l’horizon d’optimisation (voir la capture d’écran ci-dessous).
-
 <Screenshot
-  name="features/screenshots/optimizer-debug"
-  caption="Vue de débogage de l’optimiseur avec prévisions et résultats d’optimisation."
+  name="features/screenshots/optimizer-settings"
+  caption="Paramètres de l’optimiseur avec le contrôle automatique activé pour la batterie domestique et les points de charge."
 />
 
-## État actuel et prochaines étapes
+Une fois l’optimiseur activé, ses suggestions s’affichent à plusieurs endroits :
 
-L’optimiseur est pour l’instant purement informatif.
-Il affiche des prévisions et les économies possibles, mais ne pilote encore rien activement.
+- **Batterie :** l’action suggérée pour la batterie domestique et les moments où elle devrait atteindre ses niveaux de charge le plus haut et le plus bas.
+  Le graphique se prolonge avec le niveau de charge prévu par le plan.
+- **Points de charge :** une icône à côté de l’état du véhicule indique quand l’optimiseur recommande de démarrer ou de mettre en pause la charge.
+- **Plus → Optimiser 🧪 :** le plan complet, voir la [page de l’optimiseur](#page).
+- **Notifications :** une [notification](/fr/notifications) peut vous informer lorsqu’une suggestion change.
 
-Prochaines étapes :
+## Contrôle automatique \{#automatic\}
 
-- Intégrer des actions : piloter activement la batterie domestique
-- Laisser l’optimiseur optimiser les [plans de charge](/fr/features/plans)
-- Permettre aux utilisateurs de confier certains réglages à l’optimiseur
+Quand le **Contrôle automatique** est activé, l’optimiseur applique son plan au lieu de se contenter d’afficher des suggestions.
+Activez-le dans les paramètres de l’optimiseur et choisissez sous **Pilote** les appareils à lui confier.
+Les paramètres dont l’optimiseur prend le contrôle sont désactivés dans l’interface et accompagnés d’une indication.
+Leurs valeurs sont conservées et s’appliquent de nouveau lorsque vous désactivez le contrôle automatique.
+
+### Batterie domestique \{#automatic-battery\}
+
+L’optimiseur choisit le mode de la batterie domestique : fonctionnement normal, blocage de la décharge, blocage de la charge ou charge depuis le réseau.
+La décharge vers le réseau n’est planifiée que si vous l’avez autorisée sur la page **Batterie**.
+Cela nécessite une batterie compatible avec le [pilotage actif de la batterie](/fr/features/battery#battery-control).
+Le plan remplace la limite de prix de la [charge depuis le réseau](/fr/features/battery#gridcharge) et le blocage de la décharge.
+
+Vos points de charge continuent de suivre vos propres paramètres et plans de charge.
+L’optimiseur intègre la charge prévue à ces points de charge dans le plan de la batterie.
+Tant qu’un appareil dont l’optimiseur ne peut pas planifier le fonctionnement, p. ex. un dispositif de chauffage ou un véhicule dont la capacité de batterie est inconnue, fonctionne à pleine puissance ou selon sa limite de prix, la batterie domestique ne se décharge pas.
+
+<Screenshot
+  name="features/screenshots/optimizer-battery"
+  caption="Page Batterie avec le niveau de charge prévu par le plan. La charge depuis le réseau et le blocage de la décharge sont confiés à l’optimiseur."
+/>
+
+### Batterie domestique et points de charge \{#automatic-full\}
+
+L’optimiseur décide également quand les véhicules en mode **Intelligent** démarrent ou mettent en pause la charge.
+Le courant de charge et la commutation des phases restent gérés par le point de charge.
+Lorsque le plan prévoit de charger avec le surplus solaire, la charge suit le surplus mesuré et non la prévision.
+
+Pour ces points de charge, l’optimiseur remplace les paramètres suivants :
+
+- Les limites de prix et de CO₂ ainsi que la limite d’export vers le réseau
+- La part solaire
+- La priorité de la batterie domestique et son utilisation comme tampon de charge
+- Les créneaux de vos [plans de charge](#plans)
+
+Ce qui ne change pas :
+
+- Les modes **Arrêté** et **Rapide** restent inchangés.
+  L’optimiseur en tient compte dans son plan.
+- L’option **Toujours en charge** maintient la charge à la puissance minimale lorsque l’optimiseur la met en pause.
+- Les dispositifs de chauffage, les prises commutables et les véhicules dont la capacité de batterie est inconnue conservent leurs propres règles et limites de prix.
+  Les dispositifs de chauffage sont pris en compte d’après leurs prévisions de la demande, les autres uniquement d’après leur puissance actuelle.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-points"
+  caption="Page « Charger » avec le contrôle automatique activé. L’icône à côté de l’état du véhicule indique les points de charge pilotés par l’optimiseur."
+/>
+
+### Fonctionnement de secours \{#fallback\}
+
+Si le service d’optimisation est inaccessible et que le dernier plan date de plus de 30 minutes, le contrôle automatique est suspendu.
+Les points de charge reviennent au fonctionnement habituel du mode **Intelligent**, avec vos propres limites et plans de charge, et la batterie domestique revient à son fonctionnement normal.
+
+## Plans de charge \{#plans\}
+
+Un [plan de charge](/fr/features/plans) est associé à un véhicule et définit un objectif et une échéance.
+Avec **Batterie & points de charge**, l’optimiseur traite les objectifs de tous les véhicules comme des contraintes fixes et choisit lui-même les créneaux de charge.
+Au lieu de traiter les plans séparément, il les examine ensemble en tenant compte de la batterie domestique, des prévisions de production solaire et des prix.
+La boîte de dialogue du plan de charge affiche les créneaux retenus et indique que le plan a été créé par l’optimiseur.
+
+<Screenshot
+  name="features/screenshots/optimizer-charging-plan"
+  caption="Plan de charge avec les créneaux choisis par l’optimiseur."
+/>
+
+- Le paramètre **Optimisation** est réglé sur **le moins cher**.
+  La charge peut être interrompue.
+  Pour une charge continue, limitez le contrôle automatique à **Batterie domestique**.
+- Le [chargement tardif](/fr/features/plans#late-charging) reste disponible.
+  L’optimiseur reporte la charge de l’énergie nécessaire au créneau choisi avant le départ.
+- Si un objectif ne peut plus être atteint à temps, le plan de charge déclenche la charge quelle que soit la suggestion de l’optimiseur.
+
+Avec **Batterie domestique** uniquement, vos plans de charge fonctionnent comme avant.
+Leurs créneaux sont intégrés au plan de la batterie comme une consommation fixe.
+
+## Limites \{#limits\}
+
+- **Batterie domestique :** capacité, puissances de charge et de décharge et niveaux de charge minimal et maximal de la batterie.
+- **Véhicules :** capacité de la batterie, limite de charge et puissances de charge minimale et maximale du point de charge.
+- **Raccordement au réseau :** limite du circuit racine dans la [gestion de la charge](/fr/features/loadmanagement), y compris toute limite de consommation active imposée par une [limite externe](/fr/external-limit).
+- **Sous-circuits :** pour les points de charge sur un même circuit, le plan respecte la limite de puissance de ce circuit, p. ex. pour deux points de charge de 11 kW sur une alimentation de 20 A.
+- **Limite d’export vers le réseau :** si votre export vers le réseau est plafonné, saisissez la valeur dans [**Configuration → Limite externe → Limites statiques 🧪**](/fr/external-limit#export-limit).
+  L’optimiseur respecte cette limite et planifie la charge pour perdre le moins d’énergie solaire possible.
+  Un signal de bridage actif provenant d’une limite dynamique est prioritaire.
+- **Pilotage externe de la batterie :** si un autre système définit le mode de la batterie via l’API, le plan prend ce mode comme une contrainte.
+
+## Page de l’optimiseur \{#page\}
+
+**Plus → Optimiser 🧪** affiche le plan complet.
+Cette vue de débogage est disponible uniquement en anglais.
+
+<Screenshot
+  name="features/screenshots/optimizer-plan"
+  caption="Page de l’optimiseur avec le résumé, le plan de charge, les prix et les projections des niveaux de charge."
+/>
+
+Le résumé en haut de la page affiche les objectifs principal et secondaire, le résultat et le coût net des échanges avec le réseau sur la période planifiée.
+Le résultat est **optimal** si le meilleur plan a été trouvé et **feasible** si un plan utilisable a été trouvé dans le délai imparti sans qu’il ait été possible de prouver qu’il était le meilleur.
+En dessous, vous voyez si le contrôle automatique est actif.
+
+La carte du plan regroupe trois graphiques sur un même axe temporel :
+
+- **Puissance :** puissance échangée avec le réseau, prévision de production solaire, consommation et charge et décharge planifiées pour chaque véhicule et chaque batterie domestique
+- **Prix :** prix de l’import du réseau et de l’export vers le réseau
+- **Niveau de charge :** projection pour chaque véhicule et chaque batterie domestique, avec les objectifs de vos plans de charge
+
+### Explication \{#explanation\}
+
+**Explain plan** utilise l’IA pour décrire le plan dans votre langue.
+L’explication indique ce que feront chaque véhicule et la batterie domestique, et pourquoi.
+Vous pouvez générer une nouvelle explication chaque fois que le plan change.
+Vous pouvez évaluer l’explication avec **Helpful?**.
+
+<Screenshot
+  name="features/screenshots/optimizer-explanation"
+  caption="Explication du plan actuel."
+/>
+
+### Données d’entrée et chronologie \{#timeline\}
+
+**Battery Inputs** répertorie les données dont dispose l’optimiseur sur chaque véhicule et chaque batterie domestique.
+**Timeline** affiche toutes les données d’entrée et les valeurs planifiées pour chaque pas de temps.
+En dessous, vous pouvez copier la requête et la réponse brutes.
+
+<Screenshot
+  name="features/screenshots/optimizer-timeline"
+  caption="Données d’entrée des batteries et chronologie avec toutes les valeurs par pas de temps."
+/>
+
+### Retours \{#feedback\}
+
+Si un plan vous semble peu plausible, ouvrez un ticket dans [evcc-io/optimizer](https://github.com/evcc-io/optimizer/issues/new/choose) et joignez la requête et la réponse affichées sur la page de l’optimiseur.
+Voir aussi [Signaler un problème](/fr/report-a-problem).
+
+## Limitations \{#limitations\}
+
+- **Modes de la batterie :** le plan suppose que votre batterie domestique peut bloquer la charge et la décharge.
+  Si un mode n’est pas pris en charge, le mode disponible le plus proche est appliqué et la batterie peut se comporter différemment de ce que prévoit le plan.
+- **Plusieurs batteries domestiques :** le plan s’applique à l’ensemble des batteries, pas à chacune individuellement.
+  Toutes les batteries reçoivent le même mode.
+- **Objectifs au-delà du plan :** si l’échéance d’un objectif de charge dépasse l’horizon des prévisions, cet objectif ne s’affiche pas dans le plan.
+  Seule l’énergie qui ne pourra pas être chargée par la suite est planifiée à l’avance.
+- **Charge continue :** elle n’est pas disponible lorsque l’optimiseur pilote un point de charge.
+- **Sous-circuits :** les limites sont prises en compte dans le plan sous forme de puissance totale.
+  Une limite de courant par phase peut encore réduire la puissance en cours de charge.
+- **Dispositifs de chauffage et prises commutables :** ils ne sont pas pilotés.
+  Les dispositifs de chauffage sont pris en compte d’après leurs prévisions de la demande, et les prises commutables uniquement d’après leur puissance actuelle.
+- **Véhicules dont la capacité de batterie est inconnue :** ils ne sont pas pilotés non plus.
+  Saisissez la capacité dans les paramètres du véhicule.
 
 ## Contexte technique \{#technical\}
 
-L’optimiseur est écrit en Python et tire parti du riche écosystème de ce langage pour l’optimisation mathématique et les statistiques.
-Il ne fait pas partie d’evcc : c’est un service autonome.
+L’optimiseur est un service Python autonome qui ne fait pas partie d’evcc.
 
 Une fois l’optimiseur activé, evcc appelle le service cloud `optimizer.evcc.io`.
 Le service est **sans état**.
@@ -90,7 +276,9 @@ Pour les détails sur la protection des données, consultez notre [politique de 
 
 Comme evcc, l’optimiseur est open source : [github.com/evcc-io/optimizer](https://github.com/evcc-io/optimizer).
 Vous pouvez aussi installer localement l’image Docker [evcc/optimizer](https://hub.docker.com/r/evcc/optimizer).
-Utilisez la variable d’environnement `OPTIMIZER_URI` pour diriger evcc vers votre propre point de terminaison.
+Utilisez la variable d’environnement `OPTIMIZER_URI` pour diriger votre instance evcc vers votre propre point de terminaison.
+Votre propre optimiseur fonctionne sans parrainage.
+L’explication du plan n’est disponible qu’avec le service cloud.
 
 Pour que le calcul reste rapide, evcc regroupe les créneaux au-delà de 48 heures en créneaux horaires.
 Avec votre propre optimiseur, vous pouvez déplacer cette limite avec la variable d’environnement `OPTIMIZER_COARSEN_AFTER`, exprimée en heures (p. ex. `72`).
