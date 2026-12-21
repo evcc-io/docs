@@ -85,7 +85,7 @@ const deviceSchema = z.object({
   caveats: z.array(caveatSchema).optional(),
   link: z.string().optional(),
   countries: z.array(z.string()).optional(),
-  params: z.array(paramSchema).optional(),
+  params: z.array(paramSchema).nullish(),
 });
 
 function deviceCollection(
