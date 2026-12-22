@@ -32,7 +32,13 @@ loop((screenshot) => {
     // late charging (strategy settings)
     await page.getByTestId("plan-strategy").getByRole("button").first().click();
     await wait(300);
+    // the chart follows once the strategy is saved and the plan is fetched again
+    const saved = page.waitForResponse((r) =>
+      r.url().endsWith("/plan/strategy"),
+    );
     await page.locator("#chargingplan-1-precondition").selectOption("3600");
+    await saved;
+    await page.waitForResponse((r) => r.url().endsWith("/loadpoints/1/plan"));
     await wait(300);
     await placeOverlay(page, "#chargingplan-1-precondition", CURSOR, 0, 5);
     await screenshot(

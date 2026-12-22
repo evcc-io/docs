@@ -105,9 +105,16 @@ export default defineConfig({
     "/en/integrations/home-assistant": "/en/smarthome/home-assistant",
     "/de/integrations/home-assistant": "/de/smarthome/home-assistant",
     ...Object.fromEntries(
-      LANGS.map((l) => [
-        `/${l}/installation/considerations`,
-        `/${l}/buyers-guide`,
+      LANGS.flatMap((l) => [
+        [`/${l}/installation/considerations`, `/${l}/buyers-guide`],
+        [
+          `/${l}/features/co2`,
+          `/${l}/features/dynamic-prices#clean-grid-charging`,
+        ],
+        [
+          `/${l}/features/dynamic-feedin`,
+          `/${l}/features/dynamic-prices#feed-in-priority`,
+        ],
       ]),
     ),
   },
@@ -258,6 +265,8 @@ export default defineConfig({
               // starlight-openapi and starlight-blog routes are not visible to the validator
               "/integrations/rest-api{,/**}",
               `/${LANG_GLOB}/blog`,
+              // redirects to the merged page, translated pages link here until they are retranslated
+              `/${LANG_GLOB}/features/{co2,dynamic-feedin}{,#*}`,
             ].some((glob) => matchesGlob(link.split("?")[0], glob)),
         }),
       ],
@@ -337,7 +346,27 @@ export default defineConfig({
         {
           ...label("features"),
           items: [
-            { autogenerate: { directory: "features", collapsed: true } },
+            // grouped and ordered like the tab bar of the UI: Charge, Battery, Energy, Sessions
+            {
+              ...label("chargingHeating"),
+              items: [
+                { slug: "features/modes" },
+                { slug: "features/solar-charging" },
+                { slug: "features/dynamic-prices" },
+                { slug: "features/plans" },
+                { slug: "features/vehicle" },
+                { slug: "features/limits" },
+              ],
+            },
+            ...[
+              "battery",
+              "energy",
+              "sessions",
+              "app",
+              "remote-access",
+              "loadmanagement",
+              "optimizer",
+            ].map((page) => ({ slug: `features/${page}` })),
             {
               ...listLabel("external-limit"),
               link: "/external-limit",
