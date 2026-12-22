@@ -4,7 +4,7 @@ description: "Najdete zde odpovědi na časté otázky ke konfiguraci evcc, hled
 toc_max_heading_level: 2
 sidebar:
   order: 8
-translatedFrom: "0b24fc73ac90"
+translatedFrom: "badeaa9f282b"
 ---
 
 ## Konfigurace \{#configuration\}
@@ -330,7 +330,7 @@ evcc cache clear
 ### Jak smažu chybné hodnoty z historie? \{#delete-history\}
 
 Chyba v konfiguraci, např. špatný registr nebo faktor měřítka u měřiče sítě, může vést k zaznamenání nevěrohodných hodnot, jako je výkon několika megawattů.
-Tyto hodnoty zkreslují grafy energie a historické součty, i poté, co jste konfiguraci opravili.
+Tyto hodnoty zkreslují grafy a součty na [stránce Energie](/cs/features/energy) i po opravě konfigurace.
 Ve webovém rozhraní je smazat nelze, ale přes REST API je můžete odstranit pro určitý časový rozsah.
 Mazání vyžaduje klíč API, který vytvoříte v **Konfigurace → Obecné → Zabezpečení**.
 Nejprve si vytvořte zálohu: smazané hodnoty nelze obnovit a časový rozsah pak zůstane prázdný.
@@ -393,48 +393,47 @@ Více informací o tom, jak data používáme, najdete v našich [Zásadách och
 
 ### Výpočet úspor \{#savings-calculation\}
 
-V pravém dolním rohu webového rozhraní evcc najdete, kolik procent energie pro nabíjení vašich vozidel pochází ze soláru (např. _85 % solární energie_).
+:::note
+Zde popsané dialogové okno **Přehled energie** používá starší výpočet úspor, který zahrnuje pouze vaše nabíjecí relace.
+Nahrazuje ho [stránka Energie](/cs/features/energy#savings), která počítá úspory pro celou domácnost.
+:::
 
-Po kliknutí se zobrazí dialogové okno s dalšími podrobnostmi, mimo jiné s celkovou vypočtenou úsporou oproti nabíjení ze sítě.
-
-Aby byly tyto údaje přesné, přidejte tarif dodávky energie a tarif výkupu energie v části **Konfigurace → Tarify a Předpovědní modely**.
+Dialogové okno otevřete kliknutím na údaj vpravo nahoře v záhlaví stránky, např. na solární podíl vašich nabíjecích relací.
+K výpočtu se používá tarif dodávky energie a tarif výkupu energie, které zadáte v části **Konfigurace → Tarify a Předpovědní modely**.
 Stránka [Tarify a předpovědní modely](/cs/tariffs) popisuje jednotlivé typy tarifů včetně dynamických tarifů, jaké nabízí například Octopus Energy.
 
-_Upozorňujeme, že tyto statistiky jsou orientační a nelze je považovat za zcela přesné._
+_Upozorňujeme, že tyto hodnoty jsou odhady a nelze je považovat za zcela přesné._
 
-Při výpočtu úspor evcc používá celkové množství nabité energie a zdroje energie použité během nabíjení (síť, domácí baterie, solár).
+**Solární podíl nabíjecí relace**
 
-**Co je solární energie?**
+Pokud odebíráte energii z více zdrojů současně, energie z vlastní výroby se nejprve započítá do spotřeby domu.
+Patří sem všechny spotřebiče, které evcc neřídí.
+Zbývající část se pak rozdělí mezi nabíjecí relace.
+Příklad: Vaše fotovoltaická elektrárna dodává výkon 3 kW.
+Celý tento výkon se využije v domácnosti, například k provozu pračky.
+Současně nabíjíte vozidlo výkonem 3 kW v režimu **Rychlé**.
+V tomto případě vychází solární podíl domu na 100 % a vozidla na 0 %.
 
-Solární energie je energie využitá přímo z fotovoltaické elektrárny a energie dodaná případnou domácí baterií.
-evcc předpokládá, že domácí baterie slouží především k ukládání přebytečné vlastní solární energie.
-Pokud domácí baterie poskytuje i služby pro síť (např. Sonnen) nebo se kalibruje energií ze sítě, tento předpoklad nemusí vždy platit.
-Ztráty baterie při převodu na střídavý proud a zpět se také nezohledňují.
+Energie z domácí baterie se počítá jako solární v poměru, v jakém byla baterie nabita solární energií.
+Energie, kterou jste do baterie nabili ze sítě, se počítá jako energie ze sítě, viz [Domácí baterie](/cs/features/energy#battery).
 
-**Výpočet úspor / efektivní ceny**
+**Cena nabíjecí relace**
 
-Algoritmus rozlišuje mezi odběrem ze sítě a vlastní solární energií (solár a domácí baterie).
+Energie ze sítě se oceňuje podle ceny odběru ze sítě v daném okamžiku.
+Solární energie se oceňuje podle tarifu výkupu energie, protože byste ji jinak mohli exportovat do sítě.
+Cena energie z domácí baterie odpovídá ceně energie použité k jejímu nabití.
 
-Cenová výhoda vaší solární energie se vypočítá z rozdílu mezi cenou odběru ze sítě (např. 30 ct/kWh) a tarifem výkupu energie (např. 8 ct/kWh).
-V tomto příkladu je každá kWh energie z vlastní výroby o 22 ct (30 ct minus 8 ct) levnější než cena odběru ze sítě.
-Pokud jste do vozidla nabili 2 kWh vlastní energie, odpovídá to efektivní úspoře 44 ct.
+Příklad: Při ceně odběru ze sítě 30 ct/kWh a tarifu výkupu energie 8 ct/kWh činí _efektivní cena energie_ u relace se 100% podílem solární energie 8 ct/kWh.
+Při podílu 50 % solární energie a 50 % energie ze sítě činí 19 ct/kWh.
+Pokud za export do sítě nedostáváte žádnou odměnu, solární energie se považuje za bezplatnou.
 
-Pokud jste nabíjeli ze 100 % vlastní solární energií, zobrazená _efektivní cena energie_ by odpovídala ušlému výnosu z exportu do sítě, tj. tarifu výkupu energie (např. 8 ct/kWh).
-Pokud nabíjíte z 50 % solární energií a z 50 % energií ze sítě, _efektivní cena energie_ se odpovídajícím způsobem upraví (např. 19 ct/kWh).
+**Úspory v dialogovém okně**
 
-Pokud za export do sítě nedostáváte žádnou odměnu, můžete tarif výkupu energie nastavit na 0 a solární energie se pak považuje za bezplatnou.
+Dialogové okno sčítá údaje z dokončených nabíjecích relací za vybrané období.
+Úspora se vypočítá jako rozdíl mezi aktuální cenou odběru ze sítě a průměrnou cenou těchto relací, vynásobený množstvím nabité energie.
+U dynamického tarifu se používá průměr aktuálně známých cen.
+Hodnoty CO₂ se porovnávají s průměrnou intenzitou emisí CO₂ ve vybraném regionu.
 
 Jsme si vědomi, že tyto úspory nejsou zásluhou jen evcc.
 Pokud za slunečného dne připojíte vozidlo k _neřízené_ nabíječce, bude část nabité energie také solární.
 evcc vám pomáhá maximalizovat podíl solární energie, kterou nabíjíte.
-
-**Výpočet solárního podílu**
-
-Pokud odebíráte energii z více zdrojů současně (např. 50 % solár, 50 % síť), je vaše vlastní energie nejprve přidělena domu.
-To zahrnuje všechny spotřebiče, které evcc neřídí.
-Zbývající podíl se pak rozdělí mezi nabíjecí relace.
-Příklad: Vaše fotovoltaická elektrárna vyrábí 3 kW. Tyto 3 kW zcela spotřebuje dům (např. pračka).
-Současně nabíjíte vozidlo výkonem 3 kW (např. v režimu **Rychlé**).
-V tomto případě se domu započítá 100% solární podíl, vozidlu 0 %.
-
-Dynamické ceny (Octopus Energy, Awattar, Tibber atd.) se při určování efektivní ceny energie zohledňují.

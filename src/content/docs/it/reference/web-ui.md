@@ -3,7 +3,7 @@ title: "Interfaccia web"
 description: "Ogni pagina dell’interfaccia web ha un proprio URL da salvare o condividere, e impostazioni come design, lingua o unità si applicano tramite parametri nell’URL."
 sidebar:
   order: 3
-translatedFrom: "e90418bf26a9"
+translatedFrom: "2d89af7154e7"
 ---
 
 L’interfaccia web gira sulla porta `7070` e usa un routing basato su hash.
@@ -20,25 +20,26 @@ Puoi creare un link diretto alla pagina o salvarla nei preferiti.
 | Batteria domestica       | `#/battery`  | no    | —                                                 |
 | Previsioni               | `#/forecast` | no    | —                                                 |
 | Sessioni di ricarica     | `#/sessions` | no    | `month`, `year`, `loadpoint`, `vehicle`, `period` |
+| Energia                  | `#/energy`   | no    | `day`, `month`, `year`, `period`, `consumer`      |
 | Configurazione           | `#/config`   | sì    | —                                                 |
 | Log                      | `#/log`      | sì    | `areas`, `level`                                  |
-| Cronologia 🧪            | `#/history`  | no    | `day`, `month`, `year`, `period`                  |
 | Ottimizza 🧪             | `#/optimize` | no    | —                                                 |
 | Segnala un problema      | `#/issue`    | sì    | —                                                 |
 
 🧪 indica le pagine sperimentali.
 
-| Parametro   | Descrizione                                           |
-| ----------- | ----------------------------------------------------- |
-| `lp`        | Numero del punto di ricarica, a partire da `1`        |
-| `year`      | Anno da mostrare, ad es. `2026`                       |
-| `month`     | Mese, `1`–`12`                                        |
-| `day`       | Giorno del mese, `1`–`31`                             |
-| `period`    | Intervallo di tempo: `day`, `month`, `year` o `total` |
-| `loadpoint` | Titolo del punto di ricarica                          |
-| `vehicle`   | Titolo del veicolo                                    |
-| `areas`     | Aree di log da mostrare, separate da virgola          |
-| `level`     | Livello di log minimo                                 |
+| Parametro   | Descrizione                                                                                                         |
+| ----------- | ------------------------------------------------------------------------------------------------------------------- |
+| `lp`        | Numero del punto di ricarica, a partire da `1`                                                                      |
+| `year`      | Anno da mostrare, ad es. `2026`                                                                                     |
+| `month`     | Mese, `1`–`12`                                                                                                      |
+| `day`       | Giorno del mese, `1`–`31`                                                                                           |
+| `period`    | Intervallo di tempo: `day` (solo nella pagina Energia), `month`, `year` o `total` (solo nelle Sessioni di ricarica) |
+| `consumer`  | Titolo del consumatore                                                                                              |
+| `loadpoint` | Titolo del punto di ricarica                                                                                        |
+| `vehicle`   | Titolo del veicolo                                                                                                  |
+| `areas`     | Aree di log da mostrare, separate da virgola                                                                        |
+| `level`     | Livello di log minimo                                                                                               |
 
 ### Esempi {#examples}
 
@@ -50,10 +51,14 @@ http://evcc.local:7070/#/?lp=1
 
 Il modo più semplice per ottenere il link giusto è selezionare il punto di ricarica nell’interfaccia e copiare l’indirizzo dal browser.
 
-Filtra **Sessioni di ricarica** o **Cronologia** per intervallo di tempo o dispositivo:
+Filtra **Sessioni di ricarica** o **Energia** per intervallo di tempo o dispositivo:
 
 ```
 http://evcc.local:7070/#/sessions?year=2026&month=3
+```
+
+```
+http://evcc.local:7070/#/energy?period=day&year=2026&month=3&day=14
 ```
 
 ## Applicare le impostazioni {#settings}

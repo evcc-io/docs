@@ -3,7 +3,7 @@ title: "API MQTT"
 description: "evcc publie via MQTT l’état de votre site, points de charge, véhicules et batterie domestique, et accepte des topics pour modifier modes, limites et plans de charge."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 L’[état de l’API](/fr/reference/state) est également publié via MQTT.
@@ -20,11 +20,18 @@ Chaque champ devient un topic distinct ; les objets imbriqués et les listes s
 - `evcc/site/grid/power` : puissance actuelle du réseau (W, positive = import)
 - `evcc/site/battery/power` : puissance de la batterie (W, positive = décharge)
 - `evcc/site/battery/soc` : niveau de charge de la batterie (%)
-- `evcc/site/greenShareHome` : part d’énergie autoproduite dans la consommation de la maison (0 à 1)
-- `evcc/site/greenShareLoadpoints` : part d’énergie autoproduite dans la consommation des points de charge (0 à 1)
+- `evcc/site/battery/price` : prix de l’énergie stockée dans la batterie (par kWh)
+- `evcc/site/battery/co2` : intensité de CO₂ de l’énergie stockée dans la batterie (g/kWh)
+- `evcc/site/battery/pvShare` : part solaire de l’énergie stockée dans la batterie (0 à 1)
+- `evcc/site/autarkyHome` : part de la consommation actuelle de la maison couverte par l’énergie solaire, directement ou via la batterie (0 à 1)
+- `evcc/site/autarkyLoadpoints` : part de la consommation actuelle des points de charge couverte par l’énergie solaire, directement ou via la batterie (0 à 1)
 - `evcc/site/tariffGrid` : tarif actuel d’import du réseau
 - `evcc/site/tariffFeedIn` : tarif actuel d’export vers le réseau
 - `evcc/site/tariffCo2` : intensité de CO₂ actuelle
+- `evcc/site/tariffPriceHome` : prix actuel de l’énergie consommée par la maison (par kWh), l’énergie solaire étant valorisée au tarif d’export vers le réseau et l’énergie fournie par la batterie au prix de l’énergie qu’elle stocke
+- `evcc/site/tariffCo2Home` : intensité de CO₂ actuelle de l’énergie consommée par la maison (g/kWh)
+- `evcc/site/tariffPriceLoadpoints` : prix actuel de l’énergie utilisée pour la charge (par kWh), calculé de la même manière
+- `evcc/site/tariffCo2Loadpoints` : intensité de CO₂ actuelle de l’énergie utilisée pour la charge (g/kWh)
 - `evcc/site/batteryGridChargeActive` : charge de la batterie depuis le réseau en cours (true/false)
 
 ### Points de charge

@@ -3,7 +3,7 @@ title: "Web UI"
 description: "Jede Seite der Weboberfläche hat eine eigene URL, die du verlinken oder als Lesezeichen speichern kannst, und Design, Sprache oder Einheiten lassen sich per URL setzen."
 sidebar:
   order: 3
-translatedFrom: "e90418bf26a9"
+translatedFrom: "2d89af7154e7"
 ---
 
 Die Weboberfläche läuft auf Port `7070` und nutzt Hash-Routing.
@@ -20,25 +20,26 @@ Du kannst direkt darauf verlinken oder sie als Lesezeichen speichern.
 | Hausbatterie            | `#/battery`  | nein  | —                                                 |
 | Vorhersage              | `#/forecast` | nein  | —                                                 |
 | Ladevorgänge            | `#/sessions` | nein  | `month`, `year`, `loadpoint`, `vehicle`, `period` |
+| Energie                 | `#/energy`   | nein  | `day`, `month`, `year`, `period`, `consumer`      |
 | Konfiguration           | `#/config`   | ja    | —                                                 |
 | Logs                    | `#/log`      | ja    | `areas`, `level`                                  |
-| Historie 🧪             | `#/history`  | nein  | `day`, `month`, `year`, `period`                  |
 | Optimize 🧪             | `#/optimize` | nein  | —                                                 |
 | Problem melden          | `#/issue`    | ja    | —                                                 |
 
 🧪 kennzeichnet experimentelle Seiten.
 
-| Parameter   | Beschreibung                                  |
-| ----------- | --------------------------------------------- |
-| `lp`        | Ladepunktnummer, beginnend bei `1`            |
-| `year`      | Anzuzeigendes Jahr, z. B. `2026`              |
-| `month`     | Monat, `1`–`12`                               |
-| `day`       | Tag des Monats, `1`–`31`                      |
-| `period`    | Zeitraum: `day`, `month`, `year` oder `total` |
-| `loadpoint` | Titel des Ladepunkts                          |
-| `vehicle`   | Titel des Fahrzeugs                           |
-| `areas`     | Anzuzeigende Log-Bereiche, kommagetrennt      |
-| `level`     | Minimales Log-Level                           |
+| Parameter   | Beschreibung                                                                   |
+| ----------- | ------------------------------------------------------------------------------ |
+| `lp`        | Ladepunktnummer, beginnend bei `1`                                             |
+| `year`      | Anzuzeigendes Jahr, z. B. `2026`                                               |
+| `month`     | Monat, `1`–`12`                                                                |
+| `day`       | Tag des Monats, `1`–`31`                                                       |
+| `period`    | Zeitraum: `day` (nur Energie), `month`, `year` oder `total` (nur Ladevorgänge) |
+| `consumer`  | Titel des Verbrauchers                                                         |
+| `loadpoint` | Titel des Ladepunkts                                                           |
+| `vehicle`   | Titel des Fahrzeugs                                                            |
+| `areas`     | Anzuzeigende Log-Bereiche, kommagetrennt                                       |
+| `level`     | Minimales Log-Level                                                            |
 
 ### Beispiele {#examples}
 
@@ -50,10 +51,14 @@ http://evcc.local:7070/#/?lp=1
 
 Am einfachsten kommst du an den passenden Link, indem du den Ladepunkt in der Oberfläche auswählst und die Adresse aus dem Browser kopierst.
 
-**Ladevorgänge** oder **Historie** nach Zeitraum oder Gerät filtern:
+**Ladevorgänge** oder **Energie** nach Zeitraum oder Gerät filtern:
 
 ```
 http://evcc.local:7070/#/sessions?year=2026&month=3
+```
+
+```
+http://evcc.local:7070/#/energy?period=day&year=2026&month=3&day=14
 ```
 
 ## Einstellungen anwenden {#settings}

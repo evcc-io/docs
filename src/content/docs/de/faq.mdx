@@ -4,7 +4,7 @@ description: "Hier findest du Antworten auf häufige Fragen zu Einrichtung, Fehl
 toc_max_heading_level: 2
 sidebar:
   order: 8
-translatedFrom: "0b24fc73ac90"
+translatedFrom: "badeaa9f282b"
 ---
 
 ## Einrichtung \{#configuration\}
@@ -330,7 +330,7 @@ evcc cache clear
 ### Wie lösche ich falsche Werte aus der Historie? \{#delete-history\}
 
 Ein Konfigurationsfehler, z. B. ein falsches Register oder ein falscher Skalierungsfaktor an deinem Netzzähler, kann unplausible Werte aufzeichnen, etwa eine Leistung von mehreren Megawatt.
-Diese Werte verzerren die Energiediagramme und die historischen Summen, auch nachdem du die Konfiguration korrigiert hast.
+Diese Werte verzerren die Diagramme und Summen auf der [Energie-Seite](/de/features/energy), auch nachdem du die Konfiguration korrigiert hast.
 In der Weboberfläche lassen sie sich nicht löschen, du kannst sie aber für einen Zeitraum über die REST-API entfernen.
 Zum Löschen brauchst du einen API-Schlüssel, den du unter **Konfiguration → Allgemein → Sicherheit** erstellst.
 Lege vorher eine Sicherung an: Gelöschte Werte lassen sich nicht wiederherstellen, der Zeitraum bleibt danach leer.
@@ -393,48 +393,47 @@ Mehr Informationen dazu, wie wir Daten verwenden, findest du in unserer [Datensc
 
 ### Ersparnisberechnung \{#savings-calculation\}
 
-Unten rechts in der Weboberfläche siehst du, wie viel Prozent der Energie zum Laden deiner Fahrzeuge aus Sonnenenergie stammt (z. B. _85% Sonnenenergie_).
+:::note
+Der hier beschriebene Dialog **Auswertung Ladeenergie** zeigt die bisherige Ersparnisberechnung und berücksichtigt nur deine Ladevorgänge.
+Die [Energie-Seite](/de/features/energy#savings) ersetzt diese Auswertung und berechnet die Ersparnis für den gesamten Haushalt.
+:::
 
-Beim Klick darauf öffnet sich ein Dialog mit weiteren Details, u. a. zur berechneten Gesamtersparnis gegenüber dem Netzbezug.
-
-Damit diese Werte stimmen, hinterlege unter **Konfiguration → Tarife & Vorhersagen** deinen Netzbezugstarif und deine Einspeisevergütung.
+Du öffnest den Dialog, indem du oben rechts im Seitenkopf auf den angezeigten Wert klickst, z. B. auf den PV-Anteil deiner Ladevorgänge.
+Für die Berechnung verwendet der Dialog den Netzbezugstarif und die Einspeisevergütung, die du unter **Konfiguration → Tarife & Vorhersagen** hinterlegst.
 Unter [Tarife & Vorhersagen](/de/tariffs) findest du Erläuterungen zu den Tarifarten, darunter dynamische Tarife wie die von Octopus Energy.
 
-_Beachte, dass diese Statistiken nur Näherungswerte sind und nicht als exakt betrachtet werden sollten._
+_Beachte, dass diese Angaben Schätzwerte sind und du sie nicht als exakt behandeln solltest._
 
-Für die Berechnung der Ersparnis verwendet evcc die Gesamtmenge der geladenen Energie und die beim Laden genutzten Energiequellen (Netz, Hausbatterie, PV).
+**PV-Anteil eines Ladevorgangs**
 
-**Was ist Sonnenenergie?**
+Wenn du gleichzeitig Energie aus mehreren Quellen beziehst, wird dein selbst erzeugter Strom zuerst deinem Haushalt zugerechnet.
+Damit sind alle Verbraucher gemeint, die nicht von evcc gesteuert werden.
+Der verbleibende Anteil wird dann auf die Ladevorgänge aufgeteilt.
+Beispiel: Deine PV-Anlage erzeugt 3 kW.
+Diese 3 kW werden vollständig im Haushalt verbraucht, z. B. von der Waschmaschine.
+Parallel lädst du dein Fahrzeug mit 3 kW im Modus **Schnell**.
+In diesem Fall wird für den Haushalt ein PV-Anteil von 100% berechnet, für das Fahrzeug ein Anteil von 0%.
 
-Sonnenenergie ist Energie, die direkt aus der PV-Anlage stammt, sowie Energie aus einer installierten Hausbatterie.
-evcc geht davon aus, dass die Hausbatterie primär zur Speicherung von überschüssigem, selbst erzeugtem PV-Strom verwendet wird.
-Erbringt die Hausbatterie auch netzdienliche Leistungen (z. B. Speicher von sonnen) oder kalibriert sie sich mit Netzstrom, ist diese Annahme nicht immer korrekt.
-Batterieverluste durch Wechsel- und Gleichrichtung werden ebenfalls nicht berücksichtigt.
+Energie aus der Hausbatterie zählt in dem Maß als PV-Strom, in dem die Batterie mit PV-Strom geladen wurde.
+Energie, die aus dem Netz in die Batterie geladen wurde, zählt als Netzbezug, siehe [Hausbatterie](/de/features/energy#battery).
 
-**Berechnung von Ersparnis und effektivem Preis**
+**Preis eines Ladevorgangs**
 
-Der Algorithmus unterscheidet zwischen Netzbezug und selbst erzeugter Sonnenenergie (PV und Hausbatterie).
+Für den Netzbezug gilt dein Netzbezugspreis zum jeweiligen Zeitpunkt.
+Für PV-Strom wird deine Einspeisevergütung angesetzt, weil du ihn stattdessen hättest einspeisen können.
+Für Strom aus der Hausbatterie wird der Preis angesetzt, zu dem die Batterie geladen wurde.
 
-Der Kostenvorteil deiner Sonnenenergie ergibt sich aus der Differenz zwischen deinem Netzbezugspreis (z. B. 30 ct/kWh) und deiner Einspeisevergütung (z. B. 8 ct/kWh).
-In diesem Beispiel ist jede selbst erzeugte kWh 22 ct (30 ct minus 8 ct) günstiger als eine kWh aus dem Netz.
-Hast du ein Fahrzeug mit 2 kWh eigener Energie geladen, entspricht das einer effektiven Ersparnis von 44 ct.
+Beispiel: Bei einem Netzbezugspreis von 30 ct/kWh und einer Einspeisevergütung von 8 ct/kWh beträgt der _effektive Energiepreis_ eines Ladevorgangs mit 100% PV-Strom 8 ct/kWh.
+Bei 50% PV-Strom und 50% Netzbezug beträgt er 19 ct/kWh.
+Erhältst du keine Einspeisevergütung, gilt der PV-Strom als kostenlos.
 
-Lädst du zu 100% mit eigener Sonnenenergie, entspricht der angezeigte _effektive Energiepreis_ den Kosten der entgangenen Einspeisung, also der Einspeisevergütung (z. B. 8 ct/kWh).
-Lädst du mit 50% Sonnenenergie und 50% Netzstrom, passt sich der _effektive Energiepreis_ entsprechend an (z. B. 19 ct/kWh).
+**Ersparnis im Dialog**
 
-Erhältst du keine Einspeisevergütung, kannst du sie auf 0 setzen. Die Sonnenenergie gilt dann als kostenlos.
+Der Dialog addiert die Werte der im ausgewählten Zeitraum abgeschlossenen Ladevorgänge.
+Die Ersparnis ergibt sich aus der Differenz zwischen deinem aktuellen Netzbezugspreis und dem Durchschnittspreis dieser Ladevorgänge, multipliziert mit der geladenen Energiemenge.
+Bei einem dynamischen Tarif wird der Durchschnitt der aktuell bekannten Preise verwendet.
+Für den CO₂-Vergleich dient die mittlere CO₂-Intensität der ausgewählten Region als Referenz.
 
 Uns ist klar, dass diese Ersparnis nicht allein evcc zuzuschreiben ist.
 Steckst du dein Fahrzeug an einem sonnigen Tag an eine _nicht steuerbare_ Wallbox, wird ein Teil der geladenen Energie ebenfalls PV-Strom sein.
 evcc hilft dir, den Anteil der geladenen Sonnenenergie zu maximieren.
-
-**Berechnung des Sonnen-Anteils**
-
-Wenn du gleichzeitig Energie aus mehreren Quellen beziehst (z. B. 50% PV, 50% Netz), wird deine eigene Energie zuerst deinem Haus zugeordnet.
-Damit sind alle Verbraucher gemeint, die nicht von evcc gesteuert werden.
-Der verbleibende Anteil wird dann auf die Ladevorgänge aufgeteilt.
-Beispiel: Deine PV-Anlage erzeugt 3 kW. Diese 3 kW werden komplett vom Haus verbraucht (z. B. von der Waschmaschine).
-Parallel lädst du dein Fahrzeug mit 3 kW (z. B. im Modus **Schnell**).
-In diesem Fall wird dem Haus ein Sonnen-Anteil von 100% angerechnet, dem Fahrzeug 0%.
-
-Dynamische Preise (Octopus Energy, Awattar, Tibber usw.) werden bei der Ermittlung des effektiven Energiepreises berücksichtigt.

@@ -3,7 +3,7 @@ title: "MQTT API"
 description: "evcc publikuje přes MQTT stav lokality, nabíjecích bodů, vozidel a domácí baterie a přes zapisovatelná témata můžete měnit režimy, limity nebo plány nabíjení."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 Data ze [stavového API](/cs/reference/state) se publikují také přes MQTT.
@@ -20,11 +20,18 @@ Každá položka má vlastní téma, přičemž vnořené objekty a seznamy se p
 - `evcc/site/grid/power`: aktuální výkon sítě (W, kladná hodnota = odběr ze sítě)
 - `evcc/site/battery/power`: výkon baterie (W, kladná hodnota = vybíjení)
 - `evcc/site/battery/soc`: stav nabití baterie (%)
-- `evcc/site/greenShareHome`: podíl vlastní energie na spotřebě domu (0–1)
-- `evcc/site/greenShareLoadpoints`: podíl vlastní energie na spotřebě nabíjecích bodů (0–1)
+- `evcc/site/battery/price`: cena energie uložené v baterii (za kWh)
+- `evcc/site/battery/co2`: emise CO₂ připadající na energii uloženou v baterii (g/kWh)
+- `evcc/site/battery/pvShare`: podíl energie ze soláru na energii uložené v baterii (0–1)
+- `evcc/site/autarkyHome`: podíl aktuální spotřeby domu pokrytý energií ze soláru přímo nebo přes baterii (0–1)
+- `evcc/site/autarkyLoadpoints`: podíl aktuální spotřeby nabíjecích bodů pokrytý energií ze soláru přímo nebo přes baterii (0–1)
 - `evcc/site/tariffGrid`: aktuální tarif dodávky energie
 - `evcc/site/tariffFeedIn`: aktuální tarif výkupu energie
 - `evcc/site/tariffCo2`: aktuální intenzita CO₂
+- `evcc/site/tariffPriceHome`: aktuální cena energie spotřebovávané v domě (za kWh), přičemž energie ze soláru se oceňuje podle tarifu výkupu energie a energie z baterie podle ceny uložené energie
+- `evcc/site/tariffCo2Home`: aktuální emise CO₂ na jednotku energie spotřebovávané v domě (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: aktuální cena energie pro nabíjení (za kWh), vypočtená stejným způsobem
+- `evcc/site/tariffCo2Loadpoints`: aktuální emise CO₂ na jednotku energie spotřebovávané při nabíjení (g/kWh)
 - `evcc/site/batteryGridChargeActive`: nabíjení baterie ze sítě aktivní (true/false)
 
 ### Nabíjecí body
