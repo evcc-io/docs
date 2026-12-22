@@ -1,0 +1,288 @@
+---
+title: "Energiestatistik"
+description: "Hier erfährst du, was die Kennzahlen der Seite Energie bedeuten und wie Autarkie, Ersparnis, eingespartes CO₂, Batteriekosten und Vorhersagegenauigkeit berechnet werden."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+Die Seite **Energie** zeigt dir für einen Tag, einen Monat oder ein Jahr, woher deine Energie kam und wofür sie verwendet wurde.
+Du siehst, wie viel deine PV-Anlage erzeugt hat, wie viel Energie dein Haushalt, deine Fahrzeuge und deine Heizung verbraucht haben und wie viel du aus dem Netz bezogen oder ins Netz eingespeist hast.
+Außerdem siehst du, was die Energie gekostet hat und wie viel du mit deiner PV-Anlage und deiner Hausbatterie gespart hast.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="Die Seite Energie in der Jahresansicht"
+/>
+
+## Erzeugung \{#production\}
+
+Die Erzeugung ist die Energie, die deine PV-Anlagen liefern.
+Sie kann auf drei Arten verwendet werden:
+
+- **Direktverbrauch** ist PV-Energie, die dein Haushalt, ein Fahrzeug oder eine Heizung unmittelbar bei der Erzeugung nutzt.
+- **Batterieladung** ist PV-Energie, die für später in der Hausbatterie gespeichert wird.
+  Energie, die aus dem Netz in die Hausbatterie geladen wird, gehört nicht dazu und zählt als Netzbezug.
+- **Einspeisung** ist der Rest.
+
+**Selbst verbraucht** ist der Anteil der Erzeugung, den du nicht eingespeist hast, also Direktverbrauch und Batterieladung zusammen.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Jahresübersicht: 47% der Erzeugung wurden direkt verbraucht, 7% in die Hausbatterie geladen und 45% eingespeist"
+/>
+
+Wenn eine PV-Vorhersage vorliegt, wird die Erzeugung auch mit der Vorhersage verglichen, siehe [Vorhersagegenauigkeit](#forecast).
+
+## Verbrauch \{#consumption\}
+
+Der **Gesamtverbrauch** umfasst die gesamte Energie, die dein Haushalt, deine Ladepunkte und deine Heizungen verbraucht haben.
+**Verbrauch** ohne den Zusatz _Gesamt_ bezeichnet nur den Verbrauch deines Haushalts.
+
+Dein Haushalt hat keinen eigenen Zähler.
+Sein Verbrauch ergibt sich als Rest, nachdem alle anderen Energiemengen berücksichtigt wurden, und ist nie kleiner als null:
+
+```text
+consumption = production ± grid ± battery − charging points − heaters
+```
+
+Wenn Netz oder Hausbatterie Energie liefern, wird sie addiert, wenn sie Energie aufnehmen, wird sie abgezogen.
+
+Messfehler anderer Geräte fließen in den Verbrauch ein.
+
+Verbraucher mit eigenem Zähler sind separat aufgeführt.
+Unter **Sonstige** fällt der Teil des Haushaltsverbrauchs, den kein Zähler erfasst.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Verbrauch eines Jahres nach Verbrauchern"
+/>
+
+In diesem Beispiel haben Geschirrspüler, Kühlschrank, Waschmaschine, Trockner und E-Bike einen eigenen Zähler und machen gut ein Drittel der 4.908 kWh aus.
+Die übrigen 3.111 kWh fallen unter **Sonstige**.
+
+Zähler, die unter **Zusätzliche Zähler** eingerichtet sind, werden separat angezeigt und fließen in keine Summen, Anteile oder Kosten ein.
+
+## Laden und Heizen \{#charging\}
+
+Für Ladepunkte und Heizungen werden Energie und Kosten getrennt vom Haushaltsverbrauch erfasst und für jedes Gerät einzeln ausgewiesen.
+Da sich ihr Betrieb zeitlich verschieben lässt, ist besonders interessant, wann sie liefen und woher die Energie kam.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Verwendung der Energie an einem Frühlingstag"
+/>
+
+An diesem Frühlingstag bezog der Ladepunkt Carport den Großteil seiner 13,0 kWh nachts aus dem Netz.
+Die Wärmepumpe verbrauchte gegen Mittag 13,1 kWh, die die PV-Anlage lieferte.
+
+Für einen einzelnen Ladepunkt oder eine einzelne Heizung zeigt **Muster**, wann das Gerät üblicherweise läuft, aufgeschlüsselt nach Tagen des Jahres oder nach Stunden des Tages.
+Die unten gezeigte Wärmepumpe verbrauchte in einem Jahr 4.522 kWh, fast alles davon zwischen Oktober und März.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Muster einer Wärmepumpe im Jahresverlauf"
+/>
+
+In der Tagesansicht siehst du auch den Ladestand des Fahrzeugs oder die Temperatur der Heizung, sofern das Gerät den Wert meldet.
+
+## Energiequellen \{#sources\}
+
+Jedes Gerät hat seine eigene Mischung aus PV-Energie, Energie aus der Hausbatterie und Energie aus dem Netz.
+Die Mischung ergibt sich daraus, wann das Gerät lief.
+Für einen Trockner, der abends lief, werden Hausbatterie und Netz als Quellen angezeigt, selbst wenn die PV-Anlage den Verbrauch tagsüber größtenteils deckte.
+
+Im Stromkreis deines Haushalts lässt sich der Weg der Energie nicht nachvollziehen.
+Die Zähler erfassen, wie viel Energie jede Quelle geliefert und jedes Gerät verbraucht hat, aber nicht, welche Quelle welches Gerät versorgt hat.
+Die Zuordnung wird für jedes 15-Minuten-Intervall nach einer festen Regel berechnet:
+
+1. Die Quellen werden in dieser Reihenfolge ausgeschöpft: PV, Hausbatterie, Netz.
+2. Die Energie wird in dieser Reihenfolge zugeteilt: Einspeisung, Haushaltsverbrauch, Batterieladung, Ladepunkte und Heizungen.
+3. Energie aus der Hausbatterie wird nie der Batterieladung zugerechnet, und Netzbezug wird nie der Einspeisung zugerechnet.
+
+Die Einspeisung kommt zuerst, weil die eingespeiste Energie nur aus der PV-Anlage oder der Hausbatterie stammen kann.
+Der Haushalt kommt vor den Ladepunkten und Heizungen, weil sich sein Verbrauch nicht zeitlich verschieben lässt.
+
+Ein Beispiel: Innerhalb von 15 Minuten verbraucht der Haushalt 0,6 kWh und ein Ladepunkt 1,9 kWh.
+Die PV-Anlage liefert 1,0 kWh, die Hausbatterie 0,5 kWh und das Netz die restlichen 1,0 kWh.
+
+| Quelle     | Geliefert | Haushalt | Ladepunkt |
+| ---------- | --------: | -------: | --------: |
+| PV         |   1,0 kWh |  0,6 kWh |   0,4 kWh |
+| Batterie   |   0,5 kWh |        — |   0,5 kWh |
+| Netz       |   1,0 kWh |        — |   1,0 kWh |
+| **Gesamt** |   2,5 kWh |  0,6 kWh |   1,9 kWh |
+
+Die PV-Energie wird zuerst dem Haushalt zugeteilt und deckt damit seinen gesamten Verbrauch.
+Die restlichen 0,4 kWh gehen an den Ladepunkt, der damit 21% seiner Energie aus der PV-Anlage, 26% aus der Hausbatterie und 53% aus dem Netz erhält.
+Ladepunkte und Heizungen, die gleichzeitig laufen, teilen sich die für sie verbleibende Energie im Verhältnis zu ihrem jeweiligen Verbrauch.
+
+Für einen Tag, einen Monat oder ein Jahr werden die Ergebnisse dieser 15-Minuten-Intervalle addiert.
+Der **Energiefluss** zeigt das Ergebnis:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Energiefluss eines Jahres"
+/>
+
+In diesem Jahr bezog der Haushalt rund 90% seiner 4.908 kWh aus der PV-Anlage und der Hausbatterie, weil er zuerst versorgt wird.
+Die Ladepunkte bezogen einen großen Teil ihrer Energie aus dem Netz, z. B. wenn ein Fahrzeug nachts lud.
+Ein großer Teil des Netzbezugs ging zudem in die Hausbatterie, die in günstigen Stunden aus dem Netz lädt.
+
+Das erklärt auch die **Autarkie**, also den Anteil deines Gesamtverbrauchs, der nicht aus dem Netz stammt.
+Energie aus dem Netz zählt auch dann als Netzbezug, wenn sie zwischendurch in der Hausbatterie gespeichert wurde.
+In der Übersicht oben kamen nur 27% des Gesamtverbrauchs direkt aus dem Netz, die Autarkie liegt aber bei 52% und nicht bei 73%.
+
+Wenn die von den Quellen gelieferte Energiemenge nicht mit dem Verbrauch der Geräte übereinstimmt, z. B. weil zwei Zähler voneinander abweichen, bleibt die Differenz unberücksichtigt und zählt nicht als Netzbezug.
+Die den Anteilen zugeordneten Energiemengen können in Summe etwas unter den gemessenen Gesamtmengen liegen.
+
+## Kosten, Ersparnis und CO₂ \{#savings\}
+
+Für jede verbrauchte kWh gilt der Preis ihrer Quelle zum jeweiligen Zeitpunkt:
+
+| Quelle       | Preis                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| Netz         | Bezugspreis zum jeweiligen Zeitpunkt                                                                 |
+| PV           | Einspeisevergütung zum jeweiligen Zeitpunkt, weil du diese kWh stattdessen hättest einspeisen können |
+| Hausbatterie | Kosten für das Laden der Hausbatterie, siehe [Hausbatterie](#battery)                                |
+
+Ohne Einspeisevergütung gilt PV-Energie als kostenlos.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Energiequellen des Haushalts im Jahresüberblick mit Energiemenge, Kosten und Preis"
+/>
+
+In diesem Beispiel verbrauchte der Haushalt 4.908 kWh in einem Jahr.
+Davon waren 53% PV-Energie zur Einspeisevergütung von 8,0 ct/kWh, 37% kamen aus der Hausbatterie zu 15,5 ct/kWh und 11% aus dem Netz zu 21,4 ct/kWh.
+Zusammen sind das 598 €, also 12,2 ct/kWh.
+
+Die **Ersparnis** ergibt sich aus dem Vergleich dieser Kosten mit dem, was dieselbe Energiemenge zum durchschnittlichen Bezugspreis des Zeitraums gekostet hätte:
+
+```text
+savings = consumed energy × average import price − cost
+```
+
+Der durchschnittliche Bezugspreis ist der Mittelwert über alle Stunden des Zeitraums, unabhängig davon, wann du Energie verbraucht hast.
+Diesen Preis würde ein Haushalt ohne PV-Anlage und Hausbatterie zahlen, wenn er rund um die Uhr gleich viel Energie verbrauchen würde.
+Bei der Ersparnis stehen beide Preise, z. B. _13,7 gegenüber 26,3 ct/kWh_ für deinen Preis pro kWh und den durchschnittlichen Bezugspreis.
+
+Bei einem dynamischen Tarif trägt auch der Verbrauch in günstigen Stunden zur Ersparnis bei.
+Bei einer Hausbatterie, die nachts aus dem Netz lädt, wird auch ohne PV-Anlage eine Ersparnis angezeigt.
+Die Ersparnis kann negativ sein, wenn du den Großteil deiner Energie in teuren Stunden beziehst.
+
+Erlöse aus der Einspeisung fließen nicht in die Ersparnis ein.
+Auch die Kosten für deine PV-Anlage und deine Hausbatterie sowie monatliche Grundgebühren bleiben unberücksichtigt.
+Die **Netzkosten** sind eine eigene Kennzahl und umfassen nur die Kosten für deinen Netzbezug.
+
+**CO₂ gespart** wird auf dieselbe Weise berechnet, allerdings mit der CO₂-Intensität des Netzes statt mit dem Preis.
+PV-Energie wird mit null angesetzt.
+Der Energie aus der Hausbatterie werden die CO₂-Emissionen zugerechnet, die auf die zum Laden verwendete Energie entfallen.
+
+## Hausbatterie \{#battery\}
+
+Auch Energie aus der Hausbatterie hat einen Preis.
+Sie wurde entweder aus dem Netz bezogen oder hätte stattdessen eingespeist werden können.
+Für die in der Hausbatterie gespeicherte Energie erfasst evcc die Menge, die Kosten, das CO₂ und den PV-Anteil.
+
+- Beim Laden kommen Energie und die zugehörigen Kosten hinzu.
+  Netzbezug wird zum Bezugspreis angesetzt, PV-Energie zur Einspeisevergütung.
+- Verluste werden mit einem festen Wirkungsgrad von 90% berücksichtigt.
+  Von 10 kWh, die geladen werden, stehen später 9 kWh zur Verfügung, zu den vollen Kosten der 10 kWh.
+  Damit ist eine kWh aus der Hausbatterie rund 11% teurer als eine kWh beim Laden.
+- Beim Entladen wird für die entnommene Energie der Durchschnittspreis der gespeicherten Energie angesetzt.
+- Liefert die Hausbatterie mehr Energie, als beim Laden erfasst wurde, etwa weil sie zu Beginn der Aufzeichnung schon Energie gespeichert hatte, zählt der Rest als PV-Energie zur Einspeisevergütung.
+
+Ein Beispiel: Die Hausbatterie lädt nachts 10 kWh aus dem Netz zu 19 ct/kWh, was 1,90 € kostet.
+Davon werden 9 kWh gespeichert, sodass eine kWh in der Hausbatterie 21,1 ct kostet.
+Mittags lädt sie 5 kWh PV-Energie bei einer Einspeisevergütung von 8 ct/kWh, wodurch 4,5 kWh und 0,40 € hinzukommen.
+In der Hausbatterie sind nun 13,5 kWh zu Gesamtkosten von 2,30 € gespeichert, also zu 17,0 ct/kWh bei einem PV-Anteil von 33%.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Hausbatterie an einem Wintertag: nachts aus dem Netz geladen und bis zum Abend entladen"
+/>
+
+Die Seite [Hausbatterie](/de/features/battery) zeigt die aktuellen Werte als **⌀ Preis**, **⌀ CO₂** und **PV** an.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Preis, CO₂ und PV-Anteil der gespeicherten Energie auf der Seite Hausbatterie"
+/>
+
+Bei der Berechnung von PV-Anteil, Preis und CO₂ eines [Ladevorgangs](/de/features/sessions) gelten für Energie aus der Hausbatterie dieselben Werte.
+
+Die Werte sind Schätzungen, da für jede Hausbatterie unabhängig vom tatsächlichen Wirkungsgrad 90% angesetzt werden.
+Mehrere Hausbatterien werden wie eine einzige behandelt.
+
+## Vorhersagegenauigkeit \{#forecast\}
+
+Die Genauigkeit zeigt dir, wie gut die PV-Vorhersage mit der tatsächlichen Erzeugung deiner PV-Anlagen übereinstimmt.
+Vorhersage und Erzeugung werden für jedes Intervall verglichen, d. h. in der Tagesansicht je 15 Minuten, in der Monatsansicht je Tag und in der Jahresansicht je Monat:
+
+```text
+accuracy = sum of min(forecast, production) ÷ sum of max(forecast, production)
+```
+
+In jedem Intervall gibt der kleinere der beiden Werte die Energiemenge an, die Vorhersage und Erzeugung gemeinsam haben.
+100% bedeutet, dass beide Werte in jedem Intervall übereinstimmen.
+Liegt die Vorhersage bei der Hälfte oder beim Doppelten der Erzeugung, ergibt das 50%.
+Zu hohe und zu niedrige Vorhersagen zählen gleich und gleichen sich nicht aus, etwa wenn die Vorhersage vormittags zu hoch und nachmittags zu niedrig ist.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Ein Tag mit 60,3 kWh Erzeugung, 53,0 kWh Vorhersage und einer Genauigkeit von 87%"
+/>
+
+Klicke auf die Genauigkeit, um die **Abweichung** zwischen Vorhersage und Erzeugung im Diagramm anzuzeigen.
+In der Monats- oder Jahresansicht umfasst ein Intervall einen ganzen Tag bzw. einen ganzen Monat.
+Abweichungen innerhalb des Intervalls gleichen sich aus, sodass die Genauigkeit höher ist als bei einem einzelnen Tag.
+Intervalle ohne aufgezeichnete Vorhersage bleiben unberücksichtigt.
+Für den laufenden Tag wird noch keine Genauigkeit angezeigt, sondern die Erzeugung, die heute noch erwartet wird.
+
+## Aufgezeichnete Daten \{#data\}
+
+Alle 15 Minuten werden die Energiemengen aller Zähler und Geräte gespeichert: Netzbezug und Einspeisung sowie die Werte jeder PV-Anlage, Hausbatterie, jedes Ladepunkts, jeder Heizung, jedes Verbrauchers und jedes zusätzlichen Zählers.
+Ladestände und Temperaturen werden gespeichert, wenn ein Gerät sie meldet.
+Zusammen mit diesen Werten werden der jeweilige Bezugspreis, die Einspeisevergütung, die CO₂-Intensität des Netzes und die PV-Vorhersage gespeichert.
+
+Wenn ein Gerät einen Energiezähler hat, werden dessen Zählerstände verwendet.
+Andernfalls wird die Energie aus der Leistung berechnet.
+
+Das laufende 15-Minuten-Intervall erscheint erst nach seinem Ende.
+Es wird nichts automatisch gelöscht.
+
+Nach einem Neustart holen Geräte mit Energiezähler die Erfassung nach.
+Die Energiemenge aus der Ausfallzeit wird dem ersten 15-Minuten-Intervall nach dem Neustart zugerechnet.
+Bei Geräten ohne Energiezähler und beim Haushaltsverbrauch bleibt für diese Zeit eine Lücke.
+Fehlt genau ein Wert zwischen zwei aufgezeichneten Werten, wird er durch deren Mittelwert ersetzt.
+
+Falsche Werte, etwa von einem falsch konfigurierten Zähler, lassen sich [für einen Zeitraum löschen](/de/faq#delete-history).
+
+## Voraussetzungen \{#requirements\}
+
+Einige Kennzahlen erscheinen nur, wenn die passenden Geräte, Tarife oder Vorhersagen vorhanden sind:
+
+- Die Übersicht erscheint bei Haushalten mit PV-Anlage oder Hausbatterie.
+- Für Kosten und Ersparnis ist ein Netzbezugstarif nötig und, wenn du Geld für eingespeiste Energie erhältst, auch eine Einspeisevergütung.
+  Zeiten ohne aufgezeichneten Bezugspreis bleiben bei beiden Kennzahlen unberücksichtigt.
+- **CO₂ gespart** setzt eine CO₂-Vorhersage voraus.
+- Für die Vorhersagegenauigkeit ist eine PV-Vorhersage erforderlich.
+- Geräte ohne Daten im ausgewählten Zeitraum werden nicht angezeigt.
+
+Tarife und Vorhersagen richtest du unter **Konfiguration → Tarife & Vorhersagen** ein, siehe [Tarife & Vorhersagen](/de/tariffs).
+
+## Unterschiede \{#differences\}
+
+- **Apps für Wechselrichter und Batterien:** Sie verwenden eigene Zähler und Intervalle und rechnen Energie aus der Hausbatterie oft anders an.
+  Abweichungen um wenige Prozent sind normal.
+- **Stromrechnung:** In die **Netzkosten** fließt nur der Preis pro kWh deines Tarifs ein, nicht die Grundgebühr.
+- **Ladevorgänge:** Ein Ladevorgang verwendet die aktuellen Messwerte während des Ladens, die Seite **Energie** dagegen die Summen aus 15-Minuten-Intervallen.
+  PV-Anteil und Preis eines Ladevorgangs können daher von den Werten abweichen, die hier für den Ladepunkt angezeigt werden.
+- **Auswertung Ladeenergie:** Dieser ältere Dialog basiert ausschließlich auf Ladevorgängen und nicht auf den Daten der Seite **Energie**.
+  Er verwendet einen eigenen Referenzpreis, siehe [Berechnung der Ersparnis](/de/faq#savings-calculation).
+- **Zähler mit seltenen Aktualisierungen oder grober Auflösung:** Manche Zähler melden ihre Energiewerte nur gelegentlich, z. B. einmal pro Stunde.
+  Die Energie der gesamten Stunde landet dann in einem einzigen 15-Minuten-Intervall.
+  Andere Zähler zählen in groben Schritten, z. B. in Schritten von 0,1 kWh, die in den Diagrammen als Stufen erscheinen.
+  Diese Werte werden so aufgezeichnet, wie sie eintreffen, und nicht geglättet.
+  Die Tagessummen stimmen, aber die Zuordnung zu den Energiequellen und die Kosten dieser Geräte sind nur Näherungswerte.

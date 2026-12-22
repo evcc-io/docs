@@ -1,0 +1,288 @@
+---
+title: "Statistiky energie"
+description: "Zjistíte, co znamenají údaje na stránce Energie a jak se počítá soběstačnost, úspora, ušetřené emise CO₂, náklady na energii z baterie a přesnost předpovědi."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+Na stránce **Energie** vidíte, odkud energie pocházela a kam směřovala za den, měsíc nebo rok.
+Dozvíte se, kolik energie vyrobila vaše fotovoltaická elektrárna, kolik spotřeboval dům, vozidla a topení a kolik jste odebrali ze sítě nebo do ní exportovali.
+Uvidíte také, kolik vás energie stála a kolik jste ušetřili díky fotovoltaické elektrárně a domácí baterii.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="Stránka Energie s přehledem za rok"
+/>
+
+## Výroba \{#production\}
+
+Výroba udává, kolik energie dodaly vaše fotovoltaické elektrárny.
+Vyrobená energie se rozdělí do tří kategorií:
+
+- **Direct use** označuje solární energii, kterou dům, vozidlo nebo topení spotřebuje přímo v okamžiku výroby.
+- **Nabíjení baterie** označuje solární energii uloženou do domácí baterie na později.
+  Energie ze sítě použitá k nabíjení baterie sem nepatří a počítá se jako odběr ze sítě.
+- **Export do sítě** je zbývající energie.
+
+**Vlastní spotřeba** je podíl výroby, který jste neexportovali do sítě, tedy přímé využití a nabíjení baterie dohromady.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Roční souhrn: 47 % výroby se využilo přímo, 7 % se uložilo do baterie a 45 % se exportovalo do sítě"
+/>
+
+Pokud máte předpověď solární výroby, skutečná výroba se porovnává s předpovědí, viz [Přesnost předpovědi](#forecast).
+
+## Spotřeba \{#consumption\}
+
+**Total consumption** je veškerá energie, kterou spotřeboval váš dům, nabíjecí body a topení.
+**Spotřeba** bez přívlastku _celková_ označuje jen spotřebu domu.
+
+Dům nemá vlastní měřič.
+Jeho spotřeba se dopočítá z ostatních hodnot a nikdy neklesne pod nulu:
+
+```text
+consumption = production ± grid ± battery − charging points − heaters
+```
+
+Energie dodaná ze sítě nebo z baterie se přičítá, energie odebraná sítí nebo baterií se odečítá.
+
+Chyby měření ostatních zařízení se promítnou do spotřeby domu.
+
+Spotřebiče s vlastním měřičem jsou uvedeny samostatně.
+**Ostatní** označuje část spotřeby domu, kterou nepokrývá žádný měřič.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Roční spotřeba podle spotřebičů"
+/>
+
+V tomto příkladu mají myčka, lednice, pračka, sušička a elektrokolo vlastní měřiče a jejich spotřeba dohromady tvoří dobrou třetinu z celkových 4 908 kWh.
+Zbývajících 3 111 kWh spadá do položky **Ostatní**.
+
+Měřiče nastavené v části **Další měřiče** se zobrazují samostatně a nezapočítávají se do žádných součtů, podílů ani nákladů.
+
+## Nabíjení a vytápění \{#charging\}
+
+Nabíjecí body a topení se vykazují odděleně od spotřeby domu a každé zařízení má vlastní údaje o energii a nákladech.
+Provoz těchto zařízení lze přesunout na jinou dobu, proto je zajímavé sledovat, kdy byla v provozu a odkud čerpala energii.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Využití energie během jarního dne"
+/>
+
+V tento jarní den odebral nabíjecí bod Carport většinu ze svých 13,0 kWh v noci ze sítě.
+Tepelné čerpadlo spotřebovalo kolem poledne 13,1 kWh a jeho spotřebu v tu dobu pokryla fotovoltaická elektrárna.
+
+U jednotlivého nabíjecího bodu nebo topení zobrazuje **Vzorec**, kdy je zařízení obvykle v provozu, podle dnů v roce nebo hodin dne.
+Tepelné čerpadlo na obrázku spotřebovalo za rok 4 522 kWh, z toho téměř vše mezi říjnem a březnem.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Průběh provozu tepelného čerpadla během roku"
+/>
+
+V denním zobrazení se ukazuje také stav nabití vozidla nebo teplota topení, pokud zařízení tento údaj poskytuje.
+
+## Zdroje energie \{#sources\}
+
+Každé zařízení má svůj vlastní poměr solární energie, energie z baterie a energie ze sítě.
+Tento poměr vychází z doby, kdy bylo zařízení v provozu.
+U sušičky, která běžela večer, se zobrazí energie z baterie a ze sítě, i když po většinu dne spotřebu pokrývala solární energie.
+
+V domovních rozvodech nelze sledovat, kam přesně energie proudí.
+Měřiče zaznamenávají, kolik energie každý zdroj dodal a kolik každé zařízení spotřebovalo, ale nepoznají, který zdroj napájel které zařízení.
+Rozdělení se počítá pro každý 15minutový interval podle pevného pravidla:
+
+1. Energie se ze zdrojů čerpá v tomto pořadí: fotovoltaická elektrárna, domácí baterie, síť.
+2. Energie se přiděluje v tomto pořadí: export do sítě, dům, nabíjení baterie, nabíjecí body a topení.
+3. Baterie nikdy nenabíjí sama sebe a energie ze sítě se nikdy nepoužije k exportu do sítě.
+
+Export do sítě má přednost, protože exportovaná energie může pocházet pouze z fotovoltaické elektrárny nebo z baterie.
+Dům má přednost před nabíjecími body a topením, protože jeho spotřebu nelze přesunout na jinou dobu.
+
+Příklad: za 15 minut spotřebuje dům 0,6 kWh a nabíjecí bod 1,9 kWh.
+Fotovoltaická elektrárna dodá 1,0 kWh, baterie 0,5 kWh a síť zbývající 1,0 kWh.
+
+| Zdroj      |  Dodáno |     Dům | Nabíjecí bod |
+| ---------- | ------: | ------: | -----------: |
+| Solár      | 1,0 kWh | 0,6 kWh |      0,4 kWh |
+| Baterie    | 0,5 kWh |       — |      0,5 kWh |
+| Síť        | 1,0 kWh |       — |      1,0 kWh |
+| **Celkem** | 2,5 kWh | 0,6 kWh |      1,9 kWh |
+
+Solární energie se nejprve přidělí domu, takže jeho spotřebu pokryje výhradně solární energie.
+Zbývajících 0,4 kWh připadne nabíjecímu bodu, který tak získá 21 % energie z fotovoltaické elektrárny, 26 % z baterie a 53 % ze sítě.
+Nabíjecí body a topení, které běží současně, si zbývající energii rozdělí v poměru ke své spotřebě.
+
+Za den, měsíc nebo rok se výsledky z jednotlivých 15minutových intervalů sečtou.
+Výsledek zobrazuje **Tok energie**:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Tok energie za rok"
+/>
+
+V tomto roce pokryly fotovoltaická elektrárna a baterie přibližně 90 % ze spotřeby domu ve výši 4 908 kWh, protože dům dostává energii přednostně.
+Nabíjecí body odebraly velkou část energie ze sítě, např. když se vozidlo nabíjelo v noci.
+Velká část odběru ze sítě připadla také na baterii, která se ze sítě nabíjí v hodinách s nízkou cenou.
+
+Stejný princip vysvětluje i ukazatel **Soběstačnost**, tedy podíl celkové spotřeby, který nepocházel ze sítě.
+Energie ze sítě se stále počítá jako energie ze sítě, i když se mezitím uložila do baterie.
+Ve výše uvedeném souhrnu pocházelo přímo ze sítě jen 27 % celkové spotřeby, soběstačnost je ale 52 %, nikoli 73 %.
+
+Pokud se součet energie ze zdrojů neshoduje se spotřebou zařízení, např. kvůli rozdílným údajům dvou měřičů, rozdíl se vynechá a nezapočítá se jako energie ze sítě.
+Součet jednotlivých podílů pak může vyjít o něco nižší než naměřené celkové hodnoty.
+
+## Náklady, úspory a CO₂ \{#savings\}
+
+Každé spotřebované kilowatthodině se přiřadí cena jejího zdroje v daném okamžiku:
+
+| Zdroj          | Cena                                                                       |
+| -------------- | -------------------------------------------------------------------------- |
+| Síť            | Cena odběru ze sítě v daném okamžiku                                       |
+| Solár          | Cena výkupu v daném okamžiku, protože tuto kWh byste jinak mohli prodat    |
+| Domácí baterie | Cena vypočtená z nákladů na nabití baterie, viz [Domácí baterie](#battery) |
+
+Bez tarifu výkupu energie se solární energie počítá jako bezplatná.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Zdroje roční spotřeby domu s údaji o energii, nákladech a ceně"
+/>
+
+V tomto příkladu dům za rok spotřeboval 4 908 kWh.
+Z toho 53 % připadlo na solární energii za výkupní cenu 8,0 ct/kWh, 37 % na energii z baterie za 15,5 ct/kWh a 11 % na energii ze sítě za 21,4 ct/kWh.
+Celkem to vychází na 598 €, tedy 12,2 ct za kWh.
+
+Ukazatel **Úspory** porovnává tyto náklady s tím, kolik by stejné množství energie stálo při průměrné ceně odběru ze sítě za dané období:
+
+```text
+savings = consumed energy × average import price − cost
+```
+
+Průměrná cena odběru ze sítě se počítá ze všech hodin daného období bez ohledu na to, kdy jste energii spotřebovali.
+Tolik by zaplatila domácnost bez fotovoltaické elektrárny a baterie, pokud by energii spotřebovávala rovnoměrně ve dne i v noci.
+U úspory se zobrazují obě ceny, např. _13,7 oproti 26,3 ct/kWh_, tedy vaše cena za kWh a průměrná cena odběru ze sítě.
+
+U dynamického tarifu se do úspor započítává i spotřeba v hodinách s nízkou cenou.
+Domácí baterie, která se v noci nabíjí ze sítě, tak vykazuje úsporu i bez fotovoltaické elektrárny.
+Úspora může být záporná, pokud většinu energie nakupujete v hodinách s vysokou cenou.
+
+Příjmy z exportu do sítě se do úspory nezapočítávají.
+Nezapočítávají se ani náklady na fotovoltaickou elektrárnu a baterii nebo pevné měsíční poplatky.
+**Náklady za síť** jsou jiný ukazatel a zahrnují jen energii odebranou ze sítě.
+
+Pro ukazatel **Ušetřené CO₂** se používá stejný výpočet, jen se místo ceny dosazuje intenzita emisí CO₂ v síti.
+U solární energie se počítá s nulovými emisemi.
+Energii z domácí baterie se připisují emise CO₂ energie použité k jejímu nabití.
+
+## Domácí baterie \{#battery\}
+
+I energie z domácí baterie má svou cenu.
+Buď jste ji nakoupili ze sítě, nebo jste ji místo uložení mohli exportovat do sítě.
+U energie uložené v baterii eviduje evcc její množství, náklady, emise CO₂ a solární podíl.
+
+- Při nabíjení se přičítá energie i její náklady.
+  Energie ze sítě se oceňuje cenou odběru ze sítě a solární energie cenou výkupu.
+- Ztráty se zohledňují pevně stanovenou účinností 90 %.
+  Z 10 kWh dodaných do baterie je později k dispozici 9 kWh, ale započítají se plné náklady na všech 10 kWh.
+  Jedna kWh z baterie je proto asi o 11 % dražší než jedna kWh dodaná do baterie.
+- Při vybíjení se energie odečítá za průměrnou cenu uložené energie.
+- Pokud baterie dodá více energie, než se zaznamenalo při nabíjení, např. protože už při zahájení záznamu obsahovala energii, rozdíl se započítá jako solární energie za výkupní cenu.
+
+Příklad: v noci se do baterie dodá 10 kWh ze sítě za 19 ct/kWh, což stojí 1,90 €.
+Uloží se 9 kWh, takže jedna kWh v baterii stojí 21,1 ct.
+V poledne se do baterie dodá 5 kWh solární energie s výkupní cenou 8 ct/kWh, čímž se přičte 4,5 kWh a 0,40 €.
+Baterie teď obsahuje 13,5 kWh za 2,30 €, tedy 17,0 ct za kWh, se solárním podílem 33 %.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Baterie během zimního dne: v noci se nabíjí ze sítě a poté se až do večera vybíjí"
+/>
+
+Na stránce [Domácí baterie](/cs/features/battery) se aktuální hodnoty zobrazují jako **⌀ Cena**, **⌀ CO₂** a **Solár**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Cena, emise CO₂ a solární podíl uložené energie na stránce Domácí baterie"
+/>
+
+Při výpočtu solárního podílu, ceny a emisí CO₂ pro [nabíjecí relaci](/cs/features/sessions) se pro energii z baterie používají stejné hodnoty.
+
+Účinnost 90 % se používá pro každou baterii bez ohledu na její skutečnou účinnost, proto jsou hodnoty pouze odhadem.
+Více domácích baterií se vyhodnocuje jako jedna.
+
+## Přesnost předpovědi \{#forecast\}
+
+Přesnost vyjadřuje, nakolik předpověď solární výroby odpovídala skutečné výrobě vašich fotovoltaických elektráren.
+Předpověď a výroba se porovnávají po jednotlivých intervalech, tedy po 15 minutách v denním zobrazení, po dnech v měsíčním a po měsících v ročním:
+
+```text
+accuracy = sum of min(forecast, production) ÷ sum of max(forecast, production)
+```
+
+V každém intervalu představuje nižší z obou hodnot část, ve které se předpověď a výroba shodují.
+Hodnota 100 % znamená, že se obě hodnoty shodují v každém intervalu.
+Předpověď ve výši poloviny nebo dvojnásobku skutečné výroby dává přesnost 50 %.
+Nadhodnocení a podhodnocení mají stejnou váhu a vzájemně se neruší, takže např. příliš vysoká ranní předpověď nevyrovná příliš nízkou odpolední předpověď.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Den se skutečnou výrobou 60,3 kWh, předpovědí 53,0 kWh a přesností 87 %"
+/>
+
+Kliknutím na údaj o přesnosti zobrazíte v grafu položku **Odchylka**, která ukazuje rozdíl mezi předpovědí a výrobou.
+V měsíčním nebo ročním zobrazení zahrnuje jeden interval celý den nebo měsíc.
+Odchylky uvnitř intervalu se vyrovnávají, takže přesnost vychází vyšší než za jednotlivý den.
+Intervaly bez zaznamenané předpovědi se vynechávají.
+Pro aktuální den se přesnost zatím nezobrazuje, místo ní se ukazuje výroba očekávaná do konce dne.
+
+## Zaznamenávané údaje \{#data\}
+
+Každých 15 minut se ukládají údaje o energii ze všech měřičů a zařízení: odběr ze sítě a export do sítě, údaje z každé fotovoltaické elektrárny, domácí baterie, nabíjecího bodu, topení, spotřebiče a dalšího měřiče.
+Stavy nabití a teploty se ukládají, pokud je zařízení poskytuje.
+Spolu s nimi se ukládá cena odběru ze sítě, cena výkupu, intenzita emisí CO₂ v síti a předpověď solární výroby platné v danou dobu.
+
+Pokud má zařízení měřič energie, použijí se jeho stavy.
+Jinak se energie vypočítá z výkonu.
+
+Aktuální 15minutový interval se zobrazí až po skončení.
+Žádné údaje se automaticky nemažou.
+
+Po restartu se u zařízení s měřičem energie započítá i energie za dobu výpadku.
+Energie za dobu výpadku se přičte k prvnímu 15minutovému intervalu po restartu.
+U zařízení bez měřiče energie a ve spotřebě domu zůstane za tuto dobu mezera.
+Pokud mezi dvěma zaznamenanými hodnotami chybí jediná hodnota, doplní se jejich průměrem.
+
+Chybné hodnoty, např. z nesprávně nastaveného měřiče, lze [smazat za vybrané období](/cs/faq#delete-history).
+
+## Požadavky \{#requirements\}
+
+Některé údaje se zobrazují jen v případě, že máte odpovídající zařízení, tarify nebo předpovědi:
+
+- Souhrn se zobrazuje pro domy s fotovoltaickou elektrárnou nebo domácí baterií.
+- Výpočet nákladů a úspor vyžaduje tarif dodávky energie, a pokud za export do sítě dostáváte zaplaceno, také tarif výkupu energie.
+  Doby bez zaznamenané ceny odběru ze sítě se z obou výpočtů vynechávají.
+- Ukazatel **Ušetřené CO₂** vyžaduje předpověď intenzity emisí CO₂.
+- Výpočet přesnosti předpovědi vyžaduje předpověď solární výroby.
+- Zařízení bez údajů ve vybraném období se nezobrazují.
+
+Tarify a předpovědi se přidávají v části **Konfigurace → Tarify a Předpovědní modely**, viz [Tarify a předpovědní modely](/cs/tariffs).
+
+## Rozdíly \{#differences\}
+
+- **Aplikace střídačů a baterií:** Používají vlastní měřiče a intervaly a energii z baterie často počítají jinak.
+  Rozdíly v řádu několika procent jsou běžné.
+- **Vyúčtování elektřiny:** Ukazatel **Náklady za síť** zohledňuje pouze cenu za kWh podle vašeho tarifu, bez pevných poplatků.
+- **Nabíjecí relace:** Nabíjecí relace vychází z průběžných hodnot během nabíjení, zatímco stránka **Energie** používá součty za 15 minut.
+  Solární podíl a cena nabíjecí relace se mohou lišit od hodnot, které zde vidíte u příslušného nabíjecího bodu.
+- **Přehled energie:** Toto starší dialogové okno vychází jen z nabíjecích relací, nikoli z údajů na stránce **Energie**.
+  Používá vlastní referenční cenu, viz [Výpočet úspor](/cs/faq#savings-calculation).
+- **Měřiče, které hlásí hodnoty zřídka nebo po velkých krocích:** Některé měřiče hlásí údaje o energii jen občas, např. jednou za hodinu.
+  Energie za celou hodinu se pak zapíše do jediného 15minutového intervalu.
+  Jiné měřiče počítají energii po větších krocích, např. po 0,1 kWh, což se v grafech projeví jako schody.
+  Tyto hodnoty se zaznamenávají tak, jak přicházejí, a nevyhlazují se.
+  Denní součty jsou správné, ale rozdělení podle zdrojů a náklady těchto zařízení jsou jen přibližné.

@@ -1,0 +1,288 @@
+---
+title: "Energistatistik"
+description: "Forstå tallene på siden Energi, og se, hvordan selvforsyningsgrad, besparelser, CO₂, batteriomkostninger og prognosens nøjagtighed beregnes."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+For en dag, en måned eller et år kan du på siden **Energi** se, hvor din energi kom fra, og hvor den endte.
+Du kan se, hvor meget dit solcelleanlæg producerede, hvor meget dit hjem, dine køretøjer og din opvarmning brugte, og hvor meget du importerede fra eller eksporterede til elnettet.
+Du kan også se, hvad energien kostede, og hvor meget du sparede med dit solcelleanlæg og hjemmebatteri.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="Siden Energi for et helt år"
+/>
+
+## Produktion \{#production\}
+
+Produktionen er den energi, dine solcelleanlæg leverer.
+Energien kan gå tre steder hen:
+
+- **Direct use** er solenergi, som dit hjem, et køretøj eller en varmeenhed bruger, i samme øjeblik den produceres.
+- **Batteriopladning** er solenergi, der lagres i hjemmebatteriet til senere brug.
+  Energi fra elnettet, der bruges til at oplade batteriet, indgår ikke her, men tæller som import fra elnettet.
+- **Eksport til elnettet** er den energi, der er tilovers.
+
+**Selv-forbrugt** er den andel af produktionen, du ikke eksporterede, altså direkte forbrug og batteriopladning tilsammen.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Årsoversigt: 47 % af produktionen blev brugt direkte, 7 % gik til batteriet, og 45 % blev eksporteret"
+/>
+
+Med en solprognose sammenlignes produktionen også med prognosen, se [Prognosens nøjagtighed](#forecast).
+
+## Forbrug \{#consumption\}
+
+**Total consumption** er al den energi, du har brugt i hjemmet og på dine ladepunkter og varmeenheder.
+**Forbrug** uden _total_ dækker kun dit hjem.
+
+Dit hjem har ikke sin egen måler.
+Hjemmets forbrug er det, der er tilbage, når alt andet er gjort op, og det bliver aldrig negativt:
+
+```text
+forbrug = produktion ± elnet ± batteri − ladepunkter − varmeenheder
+```
+
+Bidrag fra elnettet og batteriet lægges til, når de leverer energi, og trækkes fra, når de modtager den.
+
+Målefejl fra de øvrige enheder slår igennem i hjemmets forbrug.
+
+Forbrugsenheder med egen måler vises særskilt.
+**Andre** er den del af hjemmets forbrug, som ingen måler dækker.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Årets forbrug fordelt på forbrugsenheder"
+/>
+
+I dette eksempel har opvaskemaskinen, køleskabet, vaskemaskinen, tørretumbleren og elcyklen hver sin måler og står for godt en tredjedel af de 4.908 kWh.
+De resterende 3.111 kWh hører under **Andre**.
+
+Målere, der er konfigureret under **Tilføj ekstra målere**, vises særskilt og indgår ikke i nogen totaler, andele eller omkostninger.
+
+## Opladning og opvarmning \{#charging\}
+
+For hvert ladepunkt og hver varmeenhed opgøres energiforbruget og omkostningerne særskilt fra hjemmets forbrug.
+Brugen af disse enheder kan flyttes til andre tidspunkter, så det interessante er, hvornår de kørte, og hvilke energikilder de brugte.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Anvendelse på en forårsdag"
+/>
+
+På denne forårsdag fik ladepunktet Carport størstedelen af sine 13,0 kWh fra elnettet om natten.
+Varmepumpen brugte 13,1 kWh omkring middag, hvor solcelleanlægget dækkede forbruget.
+
+For et enkelt ladepunkt eller en varmeenhed viser **Mønster**, hvornår enheden typisk kører, fordelt på årets dage eller døgnets timer.
+Varmepumpen nedenfor brugte 4.522 kWh på et år, næsten alt sammen fra oktober til marts.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="En varmepumpes mønster over et år"
+/>
+
+Når du ser på en enkelt dag, vises også køretøjets opladningsniveau eller varmeenhedens temperatur, hvis enheden rapporterer værdien.
+
+## Energikilder \{#sources\}
+
+Hver enhed har sin egen fordeling mellem energi fra sol, batteri og elnet.
+Fordelingen afhænger af, hvornår enheden kørte.
+For en tørretumbler, der kørte om aftenen, viser oversigten energi fra batteriet og elnettet, selv om solenergi dækkede det meste af dagens forbrug.
+
+Energien kan ikke spores gennem ledningerne i dit hjem.
+Målerne registrerer, hvor meget hver kilde leverede, og hvor meget hver enhed brugte, men ikke hvilken kilde der forsynede hvilken enhed.
+Fordelingen beregnes for hvert kvarter efter en fast regel:
+
+1. Energien fordeles først fra solcelleanlægget, derefter fra hjemmebatteriet og til sidst fra elnettet.
+2. Energien fordeles i denne rækkefølge: eksport til elnettet, hjemmet, batteriopladning, ladepunkter og varmeenheder.
+3. Batteriet forsyner aldrig sig selv, og energi fra elnettet kan ikke tælle som eksport til elnettet.
+
+Eksport til elnettet kommer først, fordi den eksporterede energi kun kan komme fra solcelleanlægget eller batteriet.
+Hjemmet kommer før ladepunkter og varmeenheder, fordi hjemmets forbrug ikke kan flyttes til andre tidspunkter.
+
+Et eksempel: På et kvarter bruger hjemmet 0,6 kWh, og et ladepunkt bruger 1,9 kWh.
+Solcelleanlægget leverer 1,0 kWh, batteriet 0,5 kWh og elnettet de resterende 1,0 kWh.
+
+| Kilde     | Leveret |    Hjem | Ladepunkt |
+| --------- | ------: | ------: | --------: |
+| Sol       | 1,0 kWh | 0,6 kWh |   0,4 kWh |
+| Batteri   | 0,5 kWh |       — |   0,5 kWh |
+| Elnet     | 1,0 kWh |       — |   1,0 kWh |
+| **Total** | 2,5 kWh | 0,6 kWh |   1,9 kWh |
+
+Solenergien går først til hjemmet, som derfor udelukkende bruger solenergi.
+De resterende 0,4 kWh går til ladepunktet, som dermed får 21 % fra solcelleanlægget, 26 % fra batteriet og 53 % fra elnettet.
+Ladepunkter og varmeenheder, der kører samtidig, deler den energi, der er tilbage til dem, i forhold til deres forbrug.
+
+For en dag, en måned eller et år lægges resultaterne fra de enkelte kvarterer sammen.
+Diagrammet **Energiflow** viser resultatet:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Energiflow for et helt år"
+/>
+
+I dette år fik hjemmet ca. 90 % af sine 4.908 kWh fra solcelleanlægget og batteriet, fordi det forsynes først.
+Ladepunkterne fik en stor del af deres energi fra elnettet, f.eks. når et køretøj blev opladet om natten.
+En stor del af importen fra elnettet gik også til batteriet, som oplades fra elnettet, når prisen er lav.
+
+Det forklarer også tallet for **Selvforsyningsgrad**, som viser, hvor stor en andel af dit samlede forbrug der ikke kom fra elnettet.
+Energi fra elnettet tæller stadig som energi fra elnettet, selv om den har været lagret i batteriet.
+I oversigten ovenfor kom kun 27 % af det samlede forbrug direkte fra elnettet, men selvforsyningsgraden er 52 % og ikke 73 %.
+
+Hvis kilderne tilsammen ikke leverer det samme, som enhederne har brugt, f.eks. fordi to målere viser forskellige værdier, udelades forskellen og tæller ikke som energi fra elnettet.
+Andelene kan derfor tilsammen svare til lidt mindre end de målte totaler.
+
+## Omkostninger, besparelser og CO₂ \{#savings\}
+
+Hver kWh, du bruger, får den pris, der gjaldt for energikilden på det tidspunkt:
+
+| Kilde         | Pris                                                                       |
+| ------------- | -------------------------------------------------------------------------- |
+| Elnet         | Importprisen på det tidspunkt                                              |
+| Sol           | Eksportprisen på det tidspunkt, fordi du kunne have solgt den kWh i stedet |
+| Hjemmebatteri | Det, det kostede at oplade batteriet, se [Hjemmebatteri](#battery)         |
+
+Uden en eksporttarif regnes solenergi som gratis.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Hjemmets forbrug over et år fordelt på energikilder med energi, omkostning og pris"
+/>
+
+I dette eksempel brugte hjemmet 4.908 kWh på et år.
+53 % var solenergi til en eksportpris på 8,0 ct/kWh, 37 % kom fra batteriet til 15,5 ct/kWh, og 11 % kom fra elnettet til 21,4 ct/kWh.
+Det giver i alt 598 € eller 12,2 ct pr. kWh.
+
+Tallet under **Besparelser** sammenligner denne omkostning med, hvad den samme energi ville have kostet til periodens gennemsnitlige importpris:
+
+```text
+besparelse = forbrugt energi × gennemsnitlig importpris − omkostning
+```
+
+Den gennemsnitlige importpris beregnes over alle timer i perioden, uanset hvornår du brugte energien.
+Det er, hvad et hjem uden solcelleanlæg og batteri ville betale, hvis forbruget var jævnt fordelt over døgnet.
+Sammen med besparelsen vises begge priser, f.eks. _13,7 mod 26,3 ct/kWh_ for din pris pr. kWh og den gennemsnitlige importpris.
+
+Med en dynamisk tarif tæller det også som en besparelse at bruge energi i timer med lav pris.
+Et hjemmebatteri, der oplades fra elnettet om natten, giver en besparelse i oversigten, selv uden et solcelleanlæg.
+Besparelsen kan være negativ, hvis det meste af din energi købes i timer med høj pris.
+
+Indtægter fra eksport til elnettet indgår ikke i besparelsen.
+Udgifter til dit solcelleanlæg og batteri samt faste månedlige gebyrer indgår heller ikke.
+**Omkostning fra elnettet** er et andet tal og dækker kun den energi, du importerede.
+
+**CO₂ sparet** beregnes på samme måde, men med elnettets CO₂-intensitet i stedet for prisen.
+Solenergi tæller som nul.
+For energi fra hjemmebatteriet medregnes CO₂-udledningen fra den energi, batteriet blev opladet med.
+
+## Hjemmebatteri \{#battery\}
+
+Energi fra hjemmebatteriet har også en pris.
+Enten blev energien købt fra elnettet, eller også kunne den have været eksporteret i stedet.
+For den energi, der er lagret i batteriet, holder evcc styr på mængden, omkostningen, CO₂ og solandelen.
+
+- Ved opladning lægges energien og dens omkostning til.
+  Energi fra elnettet regnes til importprisen og solenergi til eksportprisen.
+- Der regnes med en fast virkningsgrad på 90 % for at tage højde for tab.
+  Når batteriet oplades med 10 kWh, kan du senere bruge 9 kWh, men omkostningen for alle 10 kWh regnes med.
+  Det gør en kWh fra batteriet ca. 11 % dyrere end en kWh, der tilføres det.
+- Ved afladning trækkes energien fra til gennemsnitsprisen for den lagrede energi.
+- Hvis batteriet leverer mere energi, end der er registreret ved opladning, f.eks. fordi det allerede indeholdt energi, da registreringen begyndte, regnes resten som solenergi til eksportprisen.
+
+Et eksempel: Om natten oplades batteriet med 10 kWh fra elnettet til 19 ct/kWh, hvilket koster 1,90 €.
+Af dem lagres 9 kWh, så en kWh i batteriet koster 21,1 ct.
+Ved middagstid oplades det med 5 kWh solenergi til en eksportpris på 8 ct/kWh, så der lægges 4,5 kWh og 0,40 € til.
+Batteriet indeholder nu 13,5 kWh til 2,30 €, hvilket svarer til 17,0 ct pr. kWh med en solandel på 33 %.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Batteri på en vinterdag med opladning fra elnettet om natten og afladning frem til aften"
+/>
+
+På siden [Hjemmebatteri](/da/features/battery) vises de aktuelle værdier som **⌀ pris**, **⌀ CO₂** og **Sol**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Pris, CO₂ og solandel for den lagrede energi på siden Hjemmebatteri"
+/>
+
+Solandel, pris og CO₂ for en [opladningssession](/da/features/sessions) beregnes med de samme værdier for energi fra batteriet.
+
+Virkningsgraden på 90 % bruges for alle batterier, uanset deres faktiske virkningsgrad, så værdierne er skøn.
+Flere hjemmebatterier behandles som ét.
+
+## Prognosens nøjagtighed \{#forecast\}
+
+Nøjagtigheden viser, hvor godt solprognosen stemte med det, dine solcelleanlæg producerede.
+Prognose og produktion sammenlignes interval for interval, dvs. pr. kvarter for en dag, pr. dag for en måned og pr. måned for et år:
+
+```text
+nøjagtighed = summen af min(prognose, produktion) ÷ summen af max(prognose, produktion)
+```
+
+I hvert interval angiver den mindste af de to værdier, hvor stor en del af prognosen og produktionen der stemmer overens.
+100 % betyder, at de to værdier er ens i hvert interval.
+En prognose på det halve eller det dobbelte af produktionen giver 50 %.
+For høje og for lave prognoser vægter lige meget og udligner ikke hinanden, f.eks. hvis prognosen er for høj om morgenen og for lav om eftermiddagen.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="En dag med en produktion på 60,3 kWh, en prognose på 53,0 kWh og en nøjagtighed på 87 %"
+/>
+
+Klik på nøjagtigheden for at få vist forskellen mellem prognose og produktion i diagrammet under **Afvigelse**.
+For en måned eller et år dækker hvert interval henholdsvis en hel dag eller en hel måned.
+Afvigelser inden for intervallet udligner hinanden, så nøjagtigheden bliver højere end for en enkelt dag.
+Intervaller uden en registreret prognose udelades.
+Dagens nøjagtighed vises endnu ikke; i stedet vises den forventede produktion resten af dagen.
+
+## Registrerede data \{#data\}
+
+Hvert kvarter gemmes energidata for alle målere og enheder: import fra og eksport til elnettet samt data for hvert solcelleanlæg, hjemmebatteri, ladepunkt, hver varmeenhed, forbrugsenhed og ekstra måler.
+Opladningsniveauer og temperaturer gemmes, når enhederne rapporterer dem.
+Sammen med målingerne gemmes de værdier, der gjaldt på det tidspunkt, for importpris, eksportpris, elnettets CO₂-intensitet og solprognose.
+
+Hvis en enhed har en energimåler, bruges dens målerstande.
+Ellers beregnes energien ud fra effekten.
+
+Det aktuelle kvarter vises først, når det er slut.
+Intet slettes automatisk.
+
+Efter en genstart indhentes de manglende energidata for enheder med energimåler.
+Energien fra nedetiden lægges til det første kvarter efter genstarten.
+For enheder uden energimåler og for hjemmets forbrug er der et hul i dataene for den periode.
+Hvis der mangler en enkelt værdi mellem to registrerede værdier, bruges gennemsnittet af de to.
+
+Forkerte værdier, f.eks. fra en forkert konfigureret måler, kan [slettes for et bestemt tidsrum](/da/faq#delete-history).
+
+## Krav \{#requirements\}
+
+Nogle tal vises kun, hvis de relevante enheder, tariffer eller prognoser er tilgængelige:
+
+- Oversigten vises for hjem med et solcelleanlæg eller et hjemmebatteri.
+- Omkostninger og besparelser kræver en importtarif og desuden en eksporttarif, hvis du får betaling for energi, du eksporterer til elnettet.
+  Tidsrum uden en registreret importpris udelades fra begge beregninger.
+- **CO₂ sparet** kræver en CO₂-prognose.
+- Prognosens nøjagtighed kræver en solprognose.
+- Enheder uden data i den valgte periode vises ikke.
+
+Tariffer og prognoser tilføjes under **Opsætning → Tariffer og prognoser**, se [Tariffer og prognoser](/da/tariffs).
+
+## Forskelle \{#differences\}
+
+- **Apps til invertere og batterier:** De bruger deres egne målere og intervaller og opgør ofte energien fra batteriet på en anden måde.
+  Forskelle på nogle få procent er normale.
+- **Elregning:** **Omkostning fra elnettet** omfatter kun din tarifs pris pr. kWh, ikke faste gebyrer.
+- **Opladnings Sessioner:** En opladningssession bruger de aktuelle værdier under opladningen, mens siden **Energi** bruger totalerne for hvert kvarter.
+  Solandel og pris for en opladningssession kan afvige fra værdierne for det tilhørende ladepunkt her.
+- **Oversigt over ladeenergi:** Denne ældre dialogboks bygger kun på opladningssessioner og ikke på data fra siden **Energi**.
+  Den har sin egen referencepris, se [Beregning af besparelser](/da/faq#savings-calculation).
+- **Målere, der opdaterer sjældent eller i store trin:** Nogle målere rapporterer kun energi med mellemrum, f.eks. én gang i timen.
+  Hele timens energi registreres så i ét enkelt kvarter.
+  Andre målere tæller i store trin, f.eks. 0,1 kWh, hvilket ses som trin i diagrammerne.
+  Værdierne registreres, som de modtages, og udjævnes ikke.
+  Døgnets totaler er korrekte, men fordelingen på energikilder og omkostningerne for disse enheder er omtrentlige.

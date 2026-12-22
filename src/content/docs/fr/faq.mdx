@@ -4,7 +4,7 @@ description: "Trouvez des réponses sur la configuration, le dépannage, les com
 toc_max_heading_level: 2
 sidebar:
   order: 8
-translatedFrom: "0b24fc73ac90"
+translatedFrom: "badeaa9f282b"
 ---
 
 ## Configuration \{#configuration\}
@@ -330,7 +330,7 @@ evcc cache clear
 ### Comment supprimer des valeurs erronées de l’historique ? \{#delete-history\}
 
 Une erreur de configuration, p. ex. un mauvais registre ou facteur d’échelle sur votre compteur avant réseau, peut enregistrer des valeurs invraisemblables, comme une puissance de plusieurs mégawatts.
-Ces valeurs faussent les graphiques d’énergie et les totaux historiques, même après la correction de la configuration.
+Ces valeurs faussent les graphiques et les totaux de la page [Énergie](/fr/features/energy), même après la correction de la configuration.
 Elles ne peuvent pas être supprimées dans l’interface, mais vous pouvez les retirer pour une période via l’API REST.
 La suppression nécessite une clé API, que vous créez sous **Configuration → Général → Sécurité**.
 Faites d’abord une sauvegarde : les valeurs supprimées ne peuvent pas être restaurées, et la période reste ensuite vide.
@@ -393,48 +393,47 @@ Vous trouverez plus d’informations sur notre utilisation des données dans not
 
 ### Calcul des économies \{#savings-calculation\}
 
-En bas à droite de l’interface d’evcc, vous trouverez la part solaire de l’énergie utilisée pour charger vos véhicules (p. ex. _85 % d’énergie solaire_).
+:::note
+La boîte de dialogue **Aperçu de l'énergie de charge** décrite ici utilise l’ancienne méthode de calcul des économies, qui ne couvre que vos sessions de charge.
+La page [Énergie](/fr/features/energy#savings) la remplace et calcule les économies pour l’ensemble du logement.
+:::
 
-Un clic dessus ouvre une boîte de dialogue avec plus de détails, notamment les économies totales calculées par rapport au réseau.
-
-Pour que ces chiffres soient exacts, ajoutez votre tarif d’import du réseau et votre tarif d’export vers le réseau dans **Configuration → Tarifs & prévisions**.
+Pour ouvrir la boîte de dialogue, cliquez sur la valeur affichée en haut à droite dans l’en-tête de la page, par exemple la part solaire de vos sessions de charge.
+Elle utilise le tarif d’import du réseau et le tarif d’export vers le réseau que vous ajoutez sous **Configuration → Tarifs & prévisions**.
 La page [Tarifs & prévisions](/fr/tariffs) présente les différents types de tarifs, dont les tarifs dynamiques comme ceux d’Octopus Energy.
 
-_Veuillez noter que ces statistiques sont approximatives et ne doivent pas être considérées comme parfaitement exactes._
+_Ces chiffres sont des estimations et ne doivent pas être considérés comme parfaitement exacts._
 
-Pour calculer les économies, evcc utilise la quantité totale d’énergie chargée et les sources d’énergie utilisées pendant la charge (réseau, batterie domestique, solaire).
+**Part solaire d’une session de charge**
 
-**Qu’est-ce que l’énergie solaire ?**
+Si vous puisez de l’énergie dans plusieurs sources à la fois, votre propre énergie est d’abord attribuée à votre logement.
+Cela comprend tous les consommateurs qui ne sont pas pilotés par evcc.
+La part restante est ensuite répartie entre les sessions de charge.
+Exemple : votre installation photovoltaïque produit 3 kW.
+Ces 3 kW sont entièrement consommés par le logement, par exemple par le lave-linge.
+En parallèle, vous chargez votre véhicule à 3 kW en mode **Rapide**.
+Dans ce cas, la part solaire calculée est de 100 % pour le logement et de 0 % pour le véhicule.
 
-L’énergie solaire est l’énergie utilisée directement depuis l’installation photovoltaïque ainsi que l’énergie fournie par une éventuelle batterie domestique.
-evcc suppose que la batterie domestique sert principalement à stocker le surplus d’énergie solaire autoproduite.
-Si la batterie domestique fournit aussi des services au réseau (p. ex. Sonnen) ou s’étalonne avec l’énergie du réseau, cette hypothèse n’est pas toujours exacte.
-Les pertes de conversion de la batterie (onduleur/redresseur) ne sont pas non plus prises en compte.
+L’énergie fournie par la batterie domestique est comptabilisée comme solaire à hauteur de la part d’énergie solaire utilisée pour charger la batterie.
+L’énergie utilisée pour charger la batterie depuis le réseau est comptabilisée comme énergie du réseau (voir [Batterie domestique](/fr/features/energy#battery)).
 
-**Calcul des économies / du prix effectif**
+**Prix d’une session de charge**
 
-L’algorithme distingue l’énergie du réseau de l’énergie solaire autoproduite (solaire et batterie domestique).
+L’énergie du réseau est comptabilisée au prix d’import du réseau en vigueur au moment de la charge.
+L’énergie solaire est comptabilisée au tarif d’export vers le réseau, puisque vous auriez pu l’exporter.
+L’énergie fournie par la batterie domestique est comptabilisée au prix de l’énergie qui a servi à la charger.
 
-L’avantage financier de votre énergie solaire est calculé à partir de la différence entre votre tarif d’import du réseau (p. ex. 30 ct/kWh) et votre tarif d’export vers le réseau (p. ex. 8 ct/kWh).
-Dans cet exemple, chaque kWh autoproduit vous revient 22 ct (30 ct − 8 ct) moins cher qu’un kWh importé du réseau.
-Si vous avez chargé un véhicule avec 2 kWh de votre propre énergie, cela correspond à une économie effective de 44 ct.
+Exemple : avec un prix d’import du réseau de 30 ct/kWh et un tarif d’export vers le réseau de 8 ct/kWh, le _prix effectif de l’énergie_ d’une session alimentée à 100 % par le solaire est de 8 ct/kWh.
+Avec 50 % d’énergie solaire et 50 % d’énergie du réseau, ce prix est de 19 ct/kWh.
+Si l’énergie que vous exportez vers le réseau n’est pas rémunérée, l’énergie solaire est considérée comme gratuite.
 
-Si vous avez chargé à 100 % avec votre propre énergie solaire, le _prix effectif de l’énergie_ affiché correspond au manque à gagner, c.-à-d. au tarif d’export vers le réseau (p. ex. 8 ct/kWh).
-Si vous chargez avec 50 % d’énergie solaire et 50 % d’énergie du réseau, le _prix effectif de l’énergie_ s’adapte en conséquence (p. ex. 19 ct/kWh).
+**Économies affichées dans la boîte de dialogue**
 
-Si l’énergie exportée ne vous est pas rémunérée, vous pouvez régler le tarif d’export vers le réseau sur 0. L’énergie solaire est alors considérée comme gratuite.
+La boîte de dialogue agrège les données des sessions de charge terminées pendant la période sélectionnée.
+Pour calculer les économies, on soustrait le prix moyen de ces sessions de votre prix d’import du réseau actuel, puis on multiplie la différence par la quantité d’énergie chargée.
+Avec un tarif dynamique, le calcul utilise la moyenne des prix connus au moment du calcul.
+Les émissions de CO₂ sont évaluées par rapport à l’intensité moyenne en CO₂ de la région sélectionnée.
 
 Nous savons bien que ces économies ne sont pas dues à evcc seul.
 Si vous branchez votre voiture sur un chargeur _non pilotable_ par une journée ensoleillée, une partie de l’énergie chargée sera également solaire.
 evcc vous aide à maximiser la part d’énergie solaire que vous chargez.
-
-**Calcul de la part solaire**
-
-Si vous puisez de l’énergie dans plusieurs sources en même temps (p. ex. 50 % solaire, 50 % réseau), votre propre énergie est d’abord attribuée à votre maison.
-Cela comprend tous les consommateurs qui ne sont pas pilotés par evcc.
-La part restante est ensuite répartie entre les sessions de charge.
-Exemple : votre installation photovoltaïque produit 3 kW. Ces 3 kW sont entièrement consommés par la maison (p. ex. le lave-linge).
-En parallèle, vous chargez votre voiture avec 3 kW (p. ex. en mode **Rapide**).
-Dans ce cas, la part solaire est de 100 % pour la maison et de 0 % pour la voiture.
-
-Les tarifs dynamiques (Octopus Energy, Awattar, Tibber, etc.) sont pris en compte pour déterminer le prix effectif de l’énergie.
