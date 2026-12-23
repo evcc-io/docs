@@ -391,7 +391,11 @@ export function modbusCategoriesFor(
   ];
 }
 
-/** Same interface labels as the parameter list: Serial / Network. */
+/**
+ * Same interface labels as the parameter list: Serial / Network.
+ * Dedicated Modbus templates omit the generated `modbus` block and only
+ * expose `host`; those devices are reached over the network.
+ */
 function modbusInterfaceDetail(entry: DeviceEntry, lang: string): string {
   const t = useTranslations(lang);
   const modbus = entry.data.modbus;
@@ -399,6 +403,15 @@ function modbusInterfaceDetail(entry: DeviceEntry, lang: string): string {
     modbus?.rs485serial && t("params.serial"),
     (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) && t("params.network"),
   ].filter(Boolean) as string[];
+  if (labels.length === 0) {
+    const params = ((entry.data as any).params ?? []) as Array<{
+      name?: string;
+      deprecated?: boolean;
+    }>;
+    if (params.some((p) => p.name === "host" && !p.deprecated)) {
+      labels.push(t("params.network"));
+    }
+  }
   return new Intl.ListFormat(lang, { type: "disjunction" }).format(labels);
 }
 
