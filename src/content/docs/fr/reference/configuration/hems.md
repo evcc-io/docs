@@ -3,7 +3,7 @@ title: "hems"
 description: "Configurez dans evcc.yaml les limites externes de consommation et d’export vers le réseau, p. ex. pour le § 14a EnWG ou le § 9 EEG, via relais, boîtier FNN ou EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 La section `hems` configure la commande externe de la puissance de consommation et d’export vers le réseau.

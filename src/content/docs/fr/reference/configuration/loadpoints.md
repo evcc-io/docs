@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Configurez les points de charge dans evcc.yaml avec chargeur, compteur et véhicule, choisissez le mode par défaut et ajustez l’interrogation, les seuils et les phases."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 `loadpoints` (points de charge) est une liste de points de charge qui associe pour chacun un chargeur, des véhicules et, si nécessaire, un compteur, avec d’autres paramètres facultatifs. Une configuration minimale nécessite un chargeur.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Si le point de charge n’est pas associé à un chargeur mais à l’une des prises commutables compatibles (AVM FritzDECT, Shelly, Tasmota, TP-Link, etc.), `phases` doit être réglé sur **1** pour garantir un pilotage correct de la charge.
 :::
+
+---
+
+### `circuit`
+
+Référence à un [circuit](/fr/reference/configuration/circuits#name) pour la [gestion de la charge](/fr/features/loadmanagement).
+Les limites de ce circuit et de tous les circuits en amont s’appliquent au point de charge.
+
+**Exemple** :
+
+```yaml
+circuit: garage
+```
 
 ---
 

@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Richt laadpunten in via evcc.yaml: koppel een lader, meter en voertuig, kies de standaardmodus en stem het opvragen van voertuiggegevens, de drempels en de fasen af."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 `loadpoints` (laadpunten) is een lijst met laadpunten. Elk laadpunt combineert een lader, voertuigen en zo nodig een meter met optionele parameters. Een minimale configuratie vereist een lader.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Als aan het laadpunt geen lader maar een van de ondersteunde schakelbare stopcontacten (AVM FritzDECT, Shelly, Tasmota, TP-Link enz.) is toegewezen, moet `phases` op **1** worden gezet om het laden goed te kunnen aansturen.
 :::
+
+---
+
+### `circuit`
+
+Verwijzing naar een [circuit](/nl/reference/configuration/circuits#name) voor [load management](/nl/features/loadmanagement).
+De limieten van dit circuit en van alle bovenliggende circuits gelden voor het laadpunt.
+
+**Voorbeeld**:
+
+```yaml
+circuit: garage
+```
 
 ---
 

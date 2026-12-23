@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "In der evcc.yaml verknüpfst du für jeden Ladepunkt Wallbox, Zähler und Fahrzeug, wählst den Standardmodus und passt Fahrzeugabfrage, Schwellwerte und Phasen an."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 `loadpoints` (Ladepunkte) ist eine Liste von Ladepunkten, die jeweils eine Wallbox, Fahrzeuge und, falls notwendig, einen Zähler mit weiteren optionalen Parametern kombinieren. Eine minimale Konfiguration erfordert eine Wallbox.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Ist dem Ladepunkt keine Wallbox, sondern eine der unterstützten schaltbaren Steckdosen (AVM FritzDECT, Shelly, Tasmota, TP-Link usw.) zugewiesen, muss `phases` auf **1** gesetzt werden, um eine ordnungsgemäße Steuerung des Ladens zu gewährleisten.
 :::
+
+---
+
+### `circuit`
+
+Referenz auf einen [Stromkreis](/de/reference/configuration/circuits#name) für das [Lastmanagement](/de/features/loadmanagement).
+Für den Ladepunkt gelten die Limits dieses Stromkreises und aller übergeordneten Stromkreise.
+
+**Beispiel**:
+
+```yaml
+circuit: garage
+```
 
 ---
 
