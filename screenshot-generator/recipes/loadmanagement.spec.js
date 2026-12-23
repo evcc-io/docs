@@ -86,7 +86,7 @@ function seedGridPeaks() {
       0,
       0
     FROM d;`;
-  execSync(`sqlite3 ./evcc.db "${statement.replace(/"/g, '\\"')}"`);
+  execSync("sqlite3 ./evcc.db", { input: statement });
 }
 
 test.describe("first circuit", () => {
