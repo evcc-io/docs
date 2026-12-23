@@ -16,6 +16,7 @@ All of them are developed independently by their authors and are not part of evc
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): macOS menu bar app with live energy overview and charging status
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): touch display next to the wallbox (ESP32-4848S040C) that shows charging power and solar share and switches charging modes – installable straight from the browser
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): round knob display next to the wallbox (ESP32-C3) that shows solar and charging power, battery levels and active phases and switches charging modes – runs as an ESPHome package for Home Assistant or as standalone firmware that talks to evcc directly
+- [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): A small desktop utility that reads an evcc charge-session export (.xlsx, .csv or .json), lets you pick the billing month, driver, charge point, identifier, vehicle and electricity price, and writes a one- or multi-page A4 PDF report with the charge sessions.
 
 ## Automations & Control {#automations}
 
