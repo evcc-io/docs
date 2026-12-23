@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Sæt ladepunkter op i evcc.yaml ved at koble oplader, måler og køretøj sammen, vælge standardtilstanden og finjustere køretøjsforespørgsler, tærskler og faser."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 `loadpoints` er listen over dine ladepunkter. Hvert ladepunkt samler en oplader, køretøjer og om nødvendigt en måler med yderligere valgfrie parametre. En minimal konfiguration kræver en oplader.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Hvis ladepunktet ikke er tildelt en oplader, men en af de understøttede styrbare stikkontakter (AVM FritzDECT, Shelly, Tasmota, TP-Link osv.), skal `phases` sættes til **1** for at sikre korrekt styring af opladningen.
 :::
+
+---
+
+### `circuit`
+
+Reference til et [kredsløb](/da/reference/configuration/circuits#name) til [belastningsstyring](/da/features/loadmanagement).
+Grænserne for dette kredsløb og alle overordnede kredsløb gælder for ladepunktet.
+
+**Eksempel**:
+
+```yaml
+circuit: garage
+```
 
 ---
 

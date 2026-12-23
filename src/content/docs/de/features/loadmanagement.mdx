@@ -1,192 +1,239 @@
 ---
 title: "Lastmanagement"
-description: "Das Lastmanagement fasst Ladepunkte zu Stromkreisen mit maximaler Stromstärke oder Leistung zusammen, damit mehrere Wallboxen deine Hausinstallation nie überlasten."
+description: "Richte Stromkreise mit Strom- oder Leistungsgrenzen ein, damit deine Ladepunkte und Heizungen zusammen weder den Netzanschluss noch eine Unterverteilung überlasten."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Experimentell]
-Das Lastmanagement ist noch experimentell. In Kombination mit einigen anderen Funktionen verhält es sich möglicherweise nicht wie erwartet.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Lizenz]
+Für größere Installationen wird künftig eine separate Lizenz eingeführt.
+Für kleine Installationen bleibt das Lastmanagement kostenlos.
 :::
 
-Mit dem Lastmanagement (Lastausgleich) lässt sich die Leistung von Wallboxen begrenzen, um eine Überlastung der Stromkreise und das Auslösen von Sicherungen zu verhindern.
-Die Begrenzung der Leistung kann auch nützlich sein, wenn du ungewollte Lastspitzen vermeiden willst.
-Dazu kann ein Ladepunkt einem Stromkreis (`circuit`) zugeordnet werden.
-Ein Stromkreis (`circuit`) kann eine maximale Stromstärke (`maxCurrent`) und/oder eine maximale Leistung (`maxPower`) haben.
-Das System arbeitet hierarchisch, d. h. ein Stromkreis kann Teil eines übergeordneten Stromkreises sein.
+Das Lastmanagement sorgt dafür, dass deine Ladepunkte und Heizungen die Grenzwerte deiner Elektroinstallation einhalten.
+Dazu fasst du sie zu _Stromkreisen_ zusammen.
+Für jeden Stromkreis gilt eine maximale Stromstärke, eine maximale Leistung oder beides.
+Erreicht ein Stromkreis seinen Grenzwert, steht seinen Ladepunkten und Heizungen nur die noch verfügbare Leistung zur Verfügung.
+Stromkreise können verschachtelt sein, z. B. wenn die Unterverteilung einer Garage dem Netzanschluss untergeordnet ist.
+Eine Leistungsgrenze hilft auch, hohe Lastspitzen zu vermeiden.
 
-:::note[Konfiguration über die Oberfläche]
-Diese Seite beschreibt die Konfiguration über die Datei `evcc.yaml`.
-Die Konfiguration ist auch über die Oberfläche möglich.
+## Einrichtung \{#setup\}
 
-Stromkreise können unter **Konfiguration → Lastmanagement** angelegt werden.
-Die Eingabe erfolgt im YAML-Format und entspricht dem Inhalt unterhalb von `circuits:` in den folgenden Beispielen.
-Wir arbeiten daran, dies durch eine formularbasierte Eingabe zu ersetzen.
+Stromkreise werden unter **Konfiguration → Lastmanagement** eingerichtet.
 
-Anschließend kann jeder Ladepunkt unter **Konfiguration → Ladepunkte & Heizungen → [Name]** einem Stromkreis zugeordnet werden (Neustart erforderlich).
-:::
+<Steps>
 
-## Konfiguration
+1. **Hauptstromkreis anlegen**
 
-Im Abschnitt `circuits` werden die Stromkreise definiert.
-Jeder Ladepunkt kann dann einem Stromkreis zugeordnet werden.
+   Wähle **Hauptstromkreis hinzufügen**.
+   Der _Hauptstromkreis_ ist die oberste Ebene deiner Installation, in der Regel der Netzanschluss.
+   Vergib einen **Titel** und trage die Grenzwerte ein.
+   **Maximaler Strom** ist die Stromstärke pro Phase, z. B. der Nennstrom deiner Hauptsicherung.
+   **Maximale Leistung** ist die Gesamtleistung des Stromkreises in W.
+   Beide Felder sind optional, und ihre Grenzwerte werden unabhängig voneinander überwacht.
+   Ein leeres Feld bedeutet, dass kein Grenzwert gilt.
 
-### Beispiel: Hauptstromkreis
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Hauptstromkreis mit Stromgrenze, Leistungsgrenze und Netzzähler"
+   />
 
-```yaml
-circuits:
-  - name: main # eindeutiger Name, andere Stromkreise verweisen über parent darauf
-    title: "Hauptstromkreis" # Name für die Oberfläche (dort noch nicht umgesetzt)
-    maxCurrent: 63 # 63 A (optional)
-    maxPower: 30000 # 30 kW (optional)
-    meter: grid # optional
+2. **Zähler auswählen**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   Die **Zählerauswahl** bestimmt, wie die Last des Hauptstromkreises ermittelt wird.
 
-Diese Konfiguration definiert den Hauptstromkreis `main` mit einer maximalen Leistung von 30 kW und einer maximalen Stromstärke von 63 A pro Phase.
-Die Ladepunkte _Garage_ und _Carport_ sind diesem Stromkreis zugeordnet.
-Ziehen andere Verbraucher wie ein Backofen oder eine Wärmepumpe (dafür ist ein Zähler nötig) insgesamt 50 A, dürfen die Ladepunkte nur noch die verbleibenden 13 A nutzen.
-Da der Netzzähler diesem Stromkreis zugeordnet ist, wird die Leistung der Ladepunkte so gedrosselt, dass die Grenzwerte am Netzanschluss nicht überschritten werden.
-Ohne Zuordnung des Netzzählers gelten die Grenzwerte direkt für die Summe aller Ladepunkte.
+   **Netzbezugszähler** verwendet den Netzzähler deiner Installation.
+   Diese Option ist vorausgewählt und nur verfügbar, wenn ein Netzzähler konfiguriert ist.
+   Die Grenzwerte gelten dann für den gesamten Netzanschluss einschließlich des Verbrauchs deines Hauses.
 
-### Beispiel: Verschachtelte Stromkreise
+   Wähle **Dedizierter Zähler**, wenn deine Ladepunkte eine eigene Zuleitung mit separatem Zähler haben.
+   Wähle **Dedizierten Energiezähler hinzufügen**, um diesen Zähler einzurichten.
+   Die Grenzwerte gelten dann nur für diese Zuleitung.
 
-```yaml
-circuits:
-  - name: main
-    title: "Hauptstromkreis"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Bei der Option **Kein Zähler** wird die Last aus der Summe aller zugeordneten Ladepunkte, Heizungen und Unterstromkreise berechnet.
+   Der Verbrauch deines Hauses wird nicht berücksichtigt, sodass der Netzanschluss weiterhin überlastet werden kann.
+   Für den Hauptstromkreis wird ein Zähler dringend empfohlen.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Wärmepumpe
-    circuit: main
-```
+3. **Unterstromkreise hinzufügen**
 
-Hier gibt es zwei Stromkreise, `garage` und `carport`, die beide dem Hauptstromkreis untergeordnet sind (`parent: main`).
-Der Stromkreis `main` hat eine maximale Stromstärke von 48 A.
-Die Stromkreise `garage` und `carport` haben jeweils eine maximale Stromstärke von 32 A.
-Die Ladepunkte Garage A, Garage B und Garage C sind dem Stromkreis `garage` zugeordnet (`circuit: garage`).
-Die Ladepunkte Carport A und Carport B sind dem Stromkreis `carport` zugeordnet (`circuit: carport`).
-Die Stromkreise `garage` und `carport` sowie die Wärmepumpe sind direkt an den Hauptstromkreis (`main`) angeschlossen.
-Die Regelung stellt sicher, dass die Grenzwerte der jeweiligen Stromkreise zu keinem Zeitpunkt überschritten werden.
+   Wähle unterhalb eines Stromkreises für jede Unterverteilung mit eigener Sicherung **Unterstromkreis hinzufügen**, z. B. für eine Garage oder einen Carport.
+   Jeder Unterstromkreis erhält einen eigenen Titel und eigene Grenzwerte.
+   Der **Zähler** ist hier optional.
+   Er ist sinnvoll, wenn weitere Verbraucher an derselben Sicherung angeschlossen sind.
 
-**Wichtig:** Es muss immer genau einen Hauptstromkreis geben (einen Stromkreis ohne die Eigenschaft `parent`).
+4. **Ladepunkte und Heizungen zuordnen**
 
-:::note[Externe Begrenzung (§ 14a, § 9)]
-Wenn eine [externe Begrenzung](/de/external-limit) aktiv ist, begrenzt sie die Leistung des Hauptstromkreises.
-Das zeigt der Hinweis **Verbrauch begrenzt** auf der Lastmanagement-Kachel an.
-:::
+   Ladepunkte und Heizungen ohne Stromkreis stehen unter **Nicht zugeordnet**.
+   Ziehe ein Gerät auf einen Stromkreis oder wähle zuerst das Gerät und dann den Stromkreis aus.
+   Auf dieselbe Weise verschiebst du ein Gerät in einen anderen Stromkreis.
+   Um die Zuordnung aufzuheben, verschiebe das Gerät zurück in den Bereich **Nicht zugeordnet**.
+   Geräte ohne Stromkreis werden vom Lastmanagement nicht begrenzt.
+   Deaktivierte Ladepunkte lassen sich nicht verschieben.
 
-## Messwerte
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Zuordnung eines Ladepunkts zu einem Stromkreis"
+   />
 
-Standardmäßig berechnet die Regelung die aktuelle Leistung und Stromstärke aus der Summe der jeweils zugeordneten Ladepunkte.
-Wird an einem Stromkreis (`circuit`) ein Zähler (`meter`) konfiguriert, kann auch die tatsächliche Last berücksichtigt werden.
-Das ist besonders sinnvoll, wenn an der Sicherung noch weitere Verbraucher angeschlossen sind.
+5. **Neu starten**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Stromkreise und Zuordnungen werden sofort gespeichert und nach einem Neustart wirksam.
+   Wähle im Hinweis am unteren Seitenrand **Neu starten**.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Beispiel \{#example\}
 
-Hinweis: Kommt ein Zähler zum Einsatz, der noch nicht für einen anderen Zweck (z. B. `grid`) verwendet wird, muss er als externer Zähler unter `site.meters.ext` eingebunden werden.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Netzanschluss mit zwei Unterstromkreisen"
+/>
 
-## Grenzwerte
+Der Hauptstromkreis _Netzanschluss_ ist auf 63 A pro Phase und 30 kW begrenzt und nutzt den Netzzähler.
+Darunter liegen die Unterstromkreise _Garage_ und _Carport_ mit Grenzwerten von 25 A bzw. 16 A.
+Die beiden Wallboxen in der Garage können mit jeweils 16 A laden, ziehen zusammen aber nie mehr als 25 A.
+Die Wärmepumpe ist direkt dem Hauptstromkreis zugeordnet.
 
-An jedem Stromkreis kann sowohl eine maximale Stromstärke pro Phase (`maxCurrent`) als auch eine maximale Leistung (`maxPower`) konfiguriert werden.
-Diese Werte werden, sofern konfiguriert, unabhängig voneinander überwacht.
-Ein Wert von `0` bedeutet keine Begrenzung, genau wie das Weglassen der Einstellung.
+Für ein Gerät gelten gleichzeitig die Grenzwerte seines Stromkreises und aller übergeordneten Stromkreise.
+Wenn der Backofen und andere Verbraucher im Haus auf einer Phase bereits 50 A ziehen, bleiben für alle Ladepunkte und die Wärmepumpe zusammen nur 13 A übrig, unabhängig davon, wie viel die Unterstromkreise zulassen würden.
 
-### Externe Grenzwerte
+## Überwachung \{#monitoring\}
 
-Bei Bedarf können mit `GetMaxCurrent` und `GetMaxPower` auch externe Grenzwerte definiert werden. Im Fehlerfall gelten die fest definierten Grenzwerte.
-Auch hier bedeutet `0` keine Begrenzung und sperrt den Stromkreis nicht.
-Soll an einem Stromkreis gar nicht geladen werden, muss stattdessen ein sehr kleiner Wert wie `1` geliefert werden.
+Nach dem Neustart zeigt die Kachel **Lastmanagement** auf der Konfigurationsseite die aktuellen Werte jedes Stromkreises.
+Neben den Grenzwerten siehst du die Leistung des Stromkreises und die Stromstärke der am stärksten belasteten Phase.
+Die Stromstärke wird nur bei Stromkreisen mit einer Stromgrenze angezeigt.
+Ladepunkte und Heizungen werden mit ihrer Leistung unterhalb ihres Stromkreises aufgeführt.
 
-Beispiel:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Lastmanagement-Kachel mit aktuellen Werten"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "Hauptstromkreis"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+Ein Balken wird kurz vor Erreichen des Grenzwerts orange und bei Überschreitung rot.
+Ohne Leistungsgrenze ist der Leistungsbalken gestreift.
+Ein gelb gestreifter Balken bedeutet, dass der Stromkreis gerade Leistung einspeist, z. B. wenn der Netzzähler die Einspeisung aus der PV-Anlage misst.
+**Kein Zähler** neben dem Hauptstromkreis erinnert daran, dass der Verbrauch deines Hauses nicht berücksichtigt wird.
 
-:::note[Hinweis]
-Mit einer externen Begrenzung lassen sich Steuerungsanweisungen des Netzbetreibers umsetzen.
-Weitere Informationen findest du unter [Externe Begrenzung](/de/external-limit).
-:::
+## Anforderungen an Zähler \{#meter\}
 
-## Phasenumschaltung
+Ein Zähler an einem Stromkreis mit Stromgrenze muss die Stromstärke pro Phase liefern.
+Liefert ein dedizierter Zähler länger als eine Minute keine Werte, gilt der Stromkreis als überlastet.
+Das Laden in diesem Stromkreis wird dann unterbrochen, bis der Zähler wieder antwortet.
 
-Bei Wallboxen mit automatischer Phasenumschaltung (1P/3P) kann das Lastmanagement die Umschaltung nutzen, um innerhalb der konfigurierten Grenzwerte zu laden.
-Reicht die verfügbare Leistung nicht für 3-phasiges Laden, schaltet evcc automatisch auf 1-phasiges Laden um.
+## Externe Begrenzung \{#external-limit\}
 
-Das gilt auch im Modus **Schnell** und beim Laden nach Ladeplan.
-Begrenzt das Lastmanagement die verfügbare Leistung z. B. auf 3,5 kW, schaltet evcc auf 1-phasiges Laden (ab 1,4 kW) um, statt den Ladevorgang zu pausieren.
+Eine aktive [externe Begrenzung](/de/external-limit), z. B. eine Leistungsreduzierung durch den Netzbetreiber nach § 14a EnWG, begrenzt den Hauptstromkreis zusätzlich zu seinen eigenen Grenzwerten.
+Das funktioniert auch, wenn der Hauptstromkreis keine eigene Leistungsgrenze hat.
+Die Leistung aller Ladepunkte und Heizungen, die einem Stromkreis zugeordnet sind, wird entsprechend reduziert.
 
-**Voraussetzung:** Die Wallbox muss Phasenumschaltung unterstützen.
+Solange die Begrenzung aktiv ist, zeigt die Kachel **Lastmanagement** den Hinweis **Verbrauch begrenzt**.
+Die Balken beziehen sich weiterhin auf die von dir konfigurierten Grenzwerte.
+Die aktuell zulässige Leistung wird auf der Kachel **Externe Begrenzung** angezeigt.
 
-## Wallbox-Konfiguration
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Aktive externe Begrenzung auf der Konfigurationsseite"
+/>
+
+### Netzbezugsspitze 🧪 \{#peak\}
+
+Bei einem leistungsbasierten Netzentgelt richtet sich ein Teil der Netzkosten nach dem höchsten durchschnittlichen Netzbezug in einem 15-Minuten-Intervall des Monats.
+Das Lastmanagement kann deinen Netzbezug unter einem von dir gewählten Wert halten.
+Diese Funktion ist experimentell und derzeit für Österreich und Belgien verfügbar, je nachdem, welches **Land** unter **Konfiguration → Standort** eingestellt ist.
+
+Aktiviere experimentelle Funktionen unter **Konfiguration → Experimentell**.
+Die Einstellung findest du dann unter **Konfiguration → Externe Begrenzung → Statische Limits**.
+Aktiviere **Netzbezugsspitze** und gib die Leistung in kW ein, unter der du bleiben möchtest.
+Die Einstellung wird ohne Neustart wirksam.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Netzbezugsspitze mit den Tageshöchstwerten des laufenden Monats"
+/>
+
+Die Leistung der einem Stromkreis zugeordneten Ladepunkte und Heizungen wird so reduziert, dass der durchschnittliche Netzbezug in jedem 15-Minuten-Intervall unter dem Grenzwert bleibt.
+Wird der Grenzwert trotzdem überschritten, z. B. durch andere Verbraucher im Haus, gilt der neue Spitzenwert bis zum Monatsende als Grenzwert, da er ohnehin abgerechnet wird.
+Die Übersicht zeigt den Höchstwert jedes Tages und den Zeitpunkt, zu dem der Grenzwert erstmals überschritten wurde.
+
+Sobald ein Ladepunkt im Modus **Schnell** oder eine Heizung im Modus **Boost** oder **Ein** ist, wird die Begrenzung für die gesamte Installation ausgesetzt und eine höhere Netzbezugsspitze in Kauf genommen.
+Das gilt auch, wenn kein Fahrzeug angeschlossen ist.
+
+Die Begrenzung setzt einen Hauptstromkreis mit der Einstellung **Netzbezugszähler** voraus.
+Die Kachel **Lastmanagement** kennzeichnet die Begrenzung am Balken des Hauptstromkreises als **Netzbezugslimit**.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Netzbezugslimit auf der Lastmanagement-Kachel"
+/>
+
+## Hausbatterie \{#battery\}
+
+Das [Netzladen](/de/features/battery#gridcharge) der Hausbatterie wird vom Lastmanagement berücksichtigt, wenn der Hauptstromkreis einen Zähler hat.
+Das Netzladen beginnt nur, wenn der Hauptstromkreis genügend Spielraum für die Ladeleistung der Hausbatterie hat.
+Es pausiert, sobald der Stromkreis einen seiner Grenzwerte überschreitet.
+Eine aktive externe Begrenzung und die Netzbezugsspitze werden ebenfalls berücksichtigt.
+Laufende Ladevorgänge werden nicht gedrosselt, um Spielraum für die Hausbatterie zu schaffen.
+Während die Hausbatterie aus dem Netz lädt, steht Ladepunkten und Heizungen nur der verbleibende Spielraum zur Verfügung.
+
+Ohne Zähler am Hauptstromkreis wird das Netzladen nicht berücksichtigt und kann den Netzanschluss überlasten.
+
+Damit das funktioniert, muss die Ladeleistung der Hausbatterie bekannt sein.
+Bei vielen Hausbatterien findest du unter **Erweiterte Einstellungen anzeigen** die Option **Maximale Ladeleistung**.
+Ist der Wert nicht bekannt, startet das Netzladen nicht.
+
+Zwei weitere Einstellungen sind bisher nur für wenige Integrationen verfügbar, z. B. für Home Assistant.
+**Netzladeleistung** ist die Leistung, die das Netzladen am Netzanschluss benötigt, falls sie von der maximalen Ladeleistung abweicht.
+**Netzladen vom Lastmanagement ausnehmen** ist für Wechselrichter gedacht, die ihren Netzbezug selbst auf den am Netzanschluss zulässigen Wert begrenzen.
+Die Hausbatterie lädt dann unabhängig vom Stromkreis aus dem Netz.
+Bei mehreren Hausbatterien warten alle, solange für eine Hausbatterie ohne diese Option noch nicht genug Spielraum vorhanden ist.
+
+## Ladepläne und Optimizer \{#planning\}
+
+[Ladepläne](/de/features/plans) berücksichtigen die niedrigste Leistungsgrenze des Stromkreises eines Ladepunkts und aller übergeordneten Stromkreise, einschließlich einer aktiven externen Begrenzung und der Netzbezugsspitze.
+Ein Ladeplan beginnt daher früher, wenn ein Stromkreis nicht die volle Ladeleistung zulässt.
+Stromgrenzen werden bei der Berechnung eines Ladeplans nicht berücksichtigt.
+
+Der [Optimizer 🧪](/de/features/optimizer) plant Netzbezug und Laden innerhalb der Strom- und Leistungsgrenzen des Hauptstromkreises und seiner Unterstromkreise.
+
+## Phasenumschaltung \{#phases\}
+
+Bei Wallboxen mit automatischer Phasenumschaltung (1P/3P) nutzt das Lastmanagement die Umschaltung, um innerhalb der Grenzwerte zu laden.
+Reicht die verfügbare Leistung eines Stromkreises nicht für 3-phasiges Laden, schaltet das Lastmanagement die Wallbox auf 1-phasiges Laden um, statt den Ladevorgang zu pausieren.
+Sind in einem Stromkreis nur noch 3,5 kW verfügbar, lädt das Fahrzeug auf einer Phase weiter, was ab 1,4 kW möglich ist.
+
+Das Lastmanagement schaltet die Phasen auch im Modus **Schnell** und beim Laden nach Ladeplan um.
+
+## Dynamische Grenzwerte \{#dynamic-limits\}
+
+Die Grenzwerte eines Stromkreises lassen sich auch über ein [Plugin](/de/reference/plugins) auslesen, z. B. wenn ein anderes System sie per MQTT bereitstellt.
+Wähle im Stromkreisdialog unter **Stromkreis** die Option **Benutzerdefinierter Stromkreis**.
+Der Editor, der sich daraufhin öffnet, enthält ein Beispiel für dynamische Grenzwerte.
+Die Referenzseite [circuits](/de/reference/configuration/circuits#getmaxcurrent) beschreibt die Parameter.
+Titel und Zähler legst du weiterhin im Formular fest, und der übergeordnete Stromkreis ergibt sich daraus, wo du den Stromkreis hinzufügst.
+
+Ein dynamischer Grenzwert ersetzt den statischen Grenzwert.
+Liefert das Plugin einen Fehler, gilt der statische Grenzwert.
+Ein statischer Grenzwert sollte immer gesetzt sein, da der Stromkreis in diesem Fall sonst unbegrenzt ist.
+Ein Timeout für das Plugin sorgt dafür, dass veraltete Werte als Fehler gelten.
+
+Ein Wert von `0` bedeutet keine Begrenzung und sperrt den Stromkreis nicht.
+Soll an einem Stromkreis gar nicht geladen werden, muss das Plugin stattdessen einen sehr kleinen Wert wie `1` liefern.
+
+## Wallbox-Konfiguration \{#charger\}
 
 Einige Wallboxen bringen eigene Lastmanagement-Funktionen mit.
 Wir empfehlen dringend, diese zu deaktivieren oder Wallboxen ohne eigene Logik zu verwenden.
-evcc erwartet, dass Geräte seine Steuerbefehle direkt umsetzen.
+Von den Geräten wird erwartet, dass sie die empfangenen Steuerbefehle direkt umsetzen.
 Andere Konfigurationen können zu unerwartetem Verhalten führen und müssen von dir selbst gründlich getestet werden.
 
-## Einschränkungen
+## Einschränkungen \{#restrictions\}
 
-:::note
-Für die kommerzielle Nutzung des Lastmanagements wird später eine separate Lizenz erforderlich sein.
-Die private Nutzung mit kleineren Installationen bleibt kostenlos.
-:::
-
-- Die aktuellen Werte und Grenzwerte der einzelnen Stromkreise werden auf der Konfigurationsseite der Oberfläche angezeigt. Eine Visualisierung am Ladepunkt ist geplant.
-- Die Einstellung `priority` am Ladepunkt wird noch nicht berücksichtigt.
-- Neue Ladevorgänge erhalten nur den verbleibenden Spielraum im Stromkreis.
-  Eine Umverteilung zwischen laufenden Ladevorgängen wird noch nicht unterstützt.
-- [Netzladen](/de/features/battery#gridcharge) der Hausbatterie wird nicht berücksichtigt. Wenn die Hausbatterie aktiv aus dem Netz lädt, fließt dieser Verbrauch nicht in die Berechnungen des Lastmanagements ein. Bei aktiven Signalen zur [Leistungsreduzierung nach § 14a](/de/external-limit) wird das Netzladen jedoch automatisch pausiert.
+- Die Grenzwerte sind nur auf der Konfigurationsseite sichtbar.
+  Auf der Laden-Seite siehst du nicht, ob ein Ladepunkt vom Lastmanagement gedrosselt wird.
+- Die **Priorität** eines Ladepunkts wird nicht berücksichtigt.
+- Ein Ladepunkt, der später startet, erhält nur den verbleibenden Spielraum in den für ihn geltenden Stromkreisen.
+  Die verfügbare Leistung wird nicht zwischen bereits aktiven Ladepunkten umverteilt.

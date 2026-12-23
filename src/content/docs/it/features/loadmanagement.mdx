@@ -1,192 +1,239 @@
 ---
 title: "Gestione del carico"
-description: "La gestione del carico raggruppa i punti di ricarica in circuiti con corrente o potenza massima, così che più caricabatterie non sovraccarichino mai l’impianto elettrico."
+description: "Configura circuiti con limiti di corrente o di potenza per evitare che punti di ricarica e riscaldatori sovraccarichino insieme la connessione alla rete o un sottoquadro."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Sperimentale]
-La funzione di gestione del carico è ancora sperimentale. In combinazione con alcune altre funzioni potrebbe non comportarsi come previsto.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licenza]
+In futuro sarà introdotta una licenza separata per gli impianti più grandi.
+La gestione del carico resta gratuita per gli impianti di piccole dimensioni.
 :::
 
-La funzione di gestione e bilanciamento del carico serve a limitare la potenza usata dai caricabatterie, per evitare di sovraccaricare i circuiti e far scattare gli interruttori.
-Limitare la potenza può essere utile anche per evitare picchi di consumo indesiderati.
-Per farlo, un punto di ricarica può essere assegnato a un circuito (`circuit`).
-Un circuito (`circuit`) può avere una corrente massima (`maxCurrent`) e/o una potenza massima (`maxPower`).
-Il sistema funziona in modo gerarchico, cioè un circuito può far parte di un circuito di livello superiore.
+La gestione del carico mantiene i punti di ricarica e i riscaldatori entro i limiti dell’impianto elettrico.
+Puoi raggrupparli in _circuiti_.
+Ogni circuito ha una corrente massima, una potenza massima o entrambe.
+Quando un circuito raggiunge il limite, i punti di ricarica e i riscaldatori ricevono solo la potenza ancora disponibile.
+I circuiti possono essere annidati, ad es. con il sottoquadro di un garage a valle della connessione alla rete.
+Un limite di potenza aiuta anche a evitare picchi di consumo elevati.
 
-:::note[Configurazione tramite UI]
-Questa pagina descrive la configurazione tramite il file `evcc.yaml`.
-La configurazione è possibile anche tramite la UI.
+## Configurazione \{#setup\}
 
-I circuiti si definiscono in **Configurazione → Gestione del carico**.
-L’inserimento avviene in formato YAML e corrisponde al contenuto sotto `circuits:` negli esempi seguenti.
-Stiamo lavorando per sostituirlo con campi di inserimento nell’interfaccia.
+I circuiti si configurano in **Configurazione → Gestione del carico**.
 
-Ogni punto di ricarica può poi essere assegnato a un circuito (è necessario un riavvio) in **Configurazione → Ricarica e riscaldamento → [nome]**.
-:::
+<Steps>
 
-## Configurazione
+1. **Crea il circuito principale**
 
-La sezione `circuits` definisce i circuiti.
-Ogni punto di ricarica può poi essere assegnato a un circuito.
+   Seleziona **Aggiungi il circuito di rete principale**.
+   Il _circuito principale_ rappresenta il livello più alto dell’impianto, di solito la connessione alla rete.
+   Assegna un **Titolo** e inserisci i limiti.
+   La **Corrente massima** è la corrente per fase, ad es. la corrente nominale del fusibile principale.
+   La **Potenza massima** è la potenza totale del circuito in W.
+   Entrambi i campi sono facoltativi e i relativi valori vengono monitorati indipendentemente.
+   Se lasci un campo vuoto, il relativo limite non si applica.
 
-### Esempio: circuito principale
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Circuito principale con limite di corrente, limite di potenza e contatore di rete"
+   />
 
-```yaml
-circuits:
-  - name: main # nome univoco, gli altri circuiti vi fanno riferimento tramite parent
-    title: "circuito principale" # nome per la UI (non ancora implementato nella UI)
-    maxCurrent: 63 # 63 A (opzionale)
-    maxPower: 30000 # 30 kW (opzionale)
-    meter: grid # opzionale
+2. **Scegli il contatore**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   La **Selezione del contatore** determina come viene misurato il carico del circuito principale.
 
-Questa configurazione definisce il circuito principale `main` con una potenza massima di 30 kW e una corrente massima di 63 A per fase.
-I punti di ricarica _Garage_ e _Carport_ sono assegnati a questo circuito.
-Se altri consumatori, come un forno o una pompa di calore (serve un contatore), assorbono in totale 50 A, i punti di ricarica possono usare solo i 13 A rimanenti.
-Poiché il contatore di rete è assegnato a questo circuito, la potenza dei punti di ricarica viene ridotta in modo che i limiti non vengano superati al punto di connessione alla rete.
-Senza il contatore di rete assegnato, i limiti si applicano direttamente alla somma di tutti i punti di ricarica.
+   L’opzione **Contatore di rete** usa il contatore di rete dell’impianto.
+   Questa opzione è preselezionata ed è disponibile solo se hai configurato un contatore di rete.
+   In questo caso i limiti si applicano all’intera connessione alla rete, compresi i consumi domestici.
 
-### Esempio: circuiti annidati
+   Scegli **Contatore dedicato** se i punti di ricarica hanno una propria linea di alimentazione con un contatore separato.
+   Seleziona **Aggiungi un contatore d'energia dedicato** per configurarlo.
+   In questo caso i limiti si applicano solo a questa linea di alimentazione.
 
-```yaml
-circuits:
-  - name: main
-    title: "circuito principale"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Con **Nessun contatore**, il carico si calcola sommando i carichi di tutti i punti di ricarica, dei riscaldatori e dei sotto-circuiti assegnati.
+   I consumi domestici non sono inclusi, quindi la connessione alla rete può comunque sovraccaricarsi.
+   Per il circuito principale è vivamente consigliato un contatore.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Pompa di calore
-    circuit: main
-```
+3. **Aggiungi i sotto-circuiti**
 
-Qui ci sono due circuiti, `garage` e `carport`, entrambi figli del circuito principale, cioè a valle di esso (`parent: main`).
-Il circuito `main` ha una corrente massima di 48 A.
-I circuiti `garage` e `carport` hanno ciascuno una corrente massima di 32 A.
-I punti di ricarica Garage A, Garage B e Garage C sono assegnati al circuito `garage` (`circuit: garage`).
-I punti di ricarica Carport A e Carport B sono assegnati al circuito `carport` (`circuit: carport`).
-I circuiti `garage`, `carport` e la pompa di calore sono collegati direttamente al circuito principale (`main`).
-La regolazione garantisce che i limiti dei rispettivi circuiti non vengano mai superati.
+   Seleziona **Aggiungi sotto-circuito** sotto un circuito per ogni sottoquadro con un proprio fusibile, ad es. quello di un garage o di una tettoia.
+   Ogni sotto-circuito ha un titolo e limiti propri.
+   Qui il **Contatore d'energia** è facoltativo.
+   È utile quando allo stesso fusibile sono collegati altri consumatori.
 
-**Importante:** deve esserci sempre esattamente un circuito principale (un circuito senza la proprietà `parent`).
+4. **Assegna i punti di ricarica e i riscaldatori**
 
-:::note[Limite esterno (§ 14a, § 9)]
-Quando è attivo un [limite esterno](/it/external-limit), questo pone un tetto alla potenza del circuito principale.
-Lo segnala l’avviso **Consumi limitati** nella scheda **Gestione del carico**.
-:::
+   I punti di ricarica e i riscaldatori senza circuito sono elencati sotto **Non assegnato**.
+   Trascina un dispositivo su un circuito oppure seleziona prima il dispositivo e poi il circuito.
+   Puoi spostare un dispositivo in un altro circuito allo stesso modo.
+   Per rimuovere l’assegnazione, riporta il dispositivo in **Non assegnato**.
+   La gestione del carico non limita i dispositivi senza circuito.
+   I punti di ricarica disattivati non si possono spostare.
 
-## Misurazione
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Assegnazione di un punto di ricarica a un circuito"
+   />
 
-Per impostazione predefinita, la regolazione calcola la potenza e la corrente attuali sommando i valori dei punti di ricarica assegnati.
-Assegnando un contatore (`meter`) a un circuito (`circuit`), si può tenere conto anche del carico reale.
-Questo è particolarmente utile se allo stesso fusibile sono collegati anche altri consumatori.
+5. **Riavvia**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   I circuiti e le assegnazioni vengono salvati subito e diventano operativi dopo un riavvio.
+   Seleziona **Riavvia** nell’avviso in fondo alla pagina.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Esempio \{#example\}
 
-Nota: se si usa un contatore che non è già impiegato per un altro scopo (ad es. come `grid`), deve essere registrato come contatore aggiuntivo in `site.meters.ext`.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Connessione alla rete con due sotto-circuiti"
+/>
 
-## Limiti
+Il circuito principale _Connessione alla rete_ ha un limite di 63 A per fase e di 30 kW e usa il contatore di rete.
+I sotto-circuiti _Garage_ e _Tettoia_ sono a valle del circuito principale e hanno rispettivamente un limite di 25 A e di 16 A.
+I due caricabatterie del garage possono caricare a 16 A ciascuno, ma insieme non assorbono mai più di 25 A.
+La pompa di calore è assegnata direttamente al circuito principale.
 
-Su ogni circuito si possono configurare sia una corrente massima per fase (`maxCurrent`) sia una potenza massima (`maxPower`).
-Se configurati, questi valori vengono monitorati indipendentemente l’uno dall’altro.
-Un valore di `0` significa nessun limite, come se l’impostazione venisse omessa.
+I limiti del circuito a cui è assegnato un dispositivo e quelli di tutti i circuiti a monte si applicano contemporaneamente.
+Se il forno e gli altri consumatori di casa assorbono già 50 A su una fase, restano solo 13 A per tutti i punti di ricarica e la pompa di calore insieme, a prescindere dal margine disponibile nei sotto-circuiti.
 
-### Limiti esterni
+## Monitoraggio \{#monitoring\}
 
-Se necessario, si possono definire anche limiti esterni tramite `GetMaxCurrent` e `GetMaxPower`. In caso di errore valgono i limiti predefiniti.
-Anche qui `0` significa nessun limite e non blocca il circuito.
-Per interrompere ogni ricarica su un circuito, restituisci invece un valore molto piccolo, ad es. `1`.
+Dopo il riavvio, la scheda **Gestione del carico** nella pagina di configurazione mostra i valori in tempo reale di ogni circuito.
+Accanto al limite puoi vedere la potenza del circuito e la corrente della fase più caricata.
+La corrente è visibile solo per i circuiti con un limite di corrente.
+Sotto ogni circuito trovi i punti di ricarica e i riscaldatori assegnati, con la potenza di ciascuno.
 
-Esempio:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Scheda Gestione del carico con i valori in tempo reale"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "circuito principale"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+La barra diventa arancione poco prima che il valore misurato raggiunga il limite e rossa quando lo supera.
+Se non c’è un limite di potenza, la barra della potenza è a strisce.
+Una barra gialla a strisce indica che la potenza fluisce dal circuito verso monte, ad es. quando il contatore di rete rileva un’immissione dovuta alla produzione solare.
+La dicitura **Nessun contatore** accanto al circuito principale ricorda che i consumi domestici non sono inclusi.
 
-:::note[Nota]
-Un limite esterno permette di attuare le richieste di controllo del gestore di rete.
-Per maggiori informazioni, vedi [Limite esterno](/it/external-limit).
-:::
+## Requisiti dei contatori \{#meter\}
 
-## Commutazione delle fasi
+Il contatore di un circuito con un limite di corrente deve fornire i valori di corrente per fase.
+Se un contatore dedicato non fornisce valori per più di un minuto, il circuito viene considerato sovraccarico.
+La ricarica su quel circuito si interrompe finché il contatore non torna a rispondere.
 
-Con i caricabatterie dotati di commutazione automatica delle fasi (1P/3P), la gestione del carico può sfruttare questa capacità per caricare entro i limiti configurati.
-Quando la potenza disponibile non basta per la ricarica trifase, evcc passa automaticamente alla ricarica monofase.
+## Limite esterno \{#external-limit\}
 
-Questo vale anche per la ricarica veloce e per i piani di ricarica.
-Ad es., se la gestione del carico limita la potenza disponibile a 3,5 kW, evcc passa alla ricarica monofase (a partire da 1,4 kW) invece di mettere in pausa la ricarica.
+Un [limite esterno](/it/external-limit) attivo, ad es. una riduzione di potenza disposta dal gestore di rete ai sensi del § 14a EnWG, impone un tetto al circuito principale in aggiunta ai limiti già configurati.
+Questo vale anche se il circuito principale non ha un proprio limite di potenza.
+Di conseguenza, viene ridotta la potenza di tutti i punti di ricarica e di tutti i riscaldatori assegnati a un circuito.
 
-**Requisito:** il caricabatterie deve supportare la commutazione delle fasi.
+Finché il limite è attivo, la scheda **Gestione del carico** mostra l’avviso **Consumi limitati**.
+Le barre continuano a fare riferimento ai limiti che hai configurato.
+La potenza attualmente consentita è visibile nella scheda **Limite prelievo da rete**.
 
-## Configurazione del caricabatterie
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Limite esterno attivo nella pagina di configurazione"
+/>
+
+### Picco di prelievo dalla rete 🧪 \{#peak\}
+
+Con una tariffa a potenza, una parte dei costi di rete dipende dal prelievo medio più alto registrato in un intervallo di 15 minuti nel corso del mese.
+La gestione del carico può mantenere il prelievo dalla rete al di sotto di un valore a tua scelta.
+Questa funzione è sperimentale e al momento è disponibile per Austria e Belgio, in base al **Paese** impostato in **Configurazione → Sito**.
+
+Attiva le funzioni sperimentali in **Configurazione → Sperimentale**.
+Trovi quindi l’impostazione in **Configurazione → Limite prelievo da rete → Limiti statici**.
+Attiva **Grid import peak** e inserisci la potenza in kW al di sotto della quale vuoi rimanere.
+L’impostazione ha effetto senza riavvio.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Picco di prelievo dalla rete con i picchi giornalieri del mese in corso"
+/>
+
+La potenza dei punti di ricarica e dei riscaldatori assegnati a un circuito viene ridotta per mantenere il prelievo medio dalla rete sotto il limite in ogni intervallo di 15 minuti.
+Se il limite viene comunque superato, ad es. per via di altri consumatori domestici, il nuovo picco diventa il limite fino alla fine del mese, perché verrà comunque fatturato.
+Il riepilogo mostra il valore più alto di ogni giorno e quando il limite è stato superato per la prima volta.
+
+Non appena un punto di ricarica è in modalità **Veloce** o un riscaldatore è in modalità **Boost** o **On**, il limite viene sospeso per tutto l’impianto e si accetta un picco più alto.
+Questo vale anche se non è collegato alcun veicolo.
+
+Il limite richiede un circuito principale con **Contatore di rete**.
+Nella scheda **Gestione del carico**, il limite è indicato con **Grid peak limit** sulla barra del circuito principale.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Limite del picco di prelievo nella scheda Gestione del carico"
+/>
+
+## Batteria domestica \{#battery\}
+
+La gestione del carico tiene conto della [carica dalla rete](/it/features/battery#gridcharge) della batteria domestica se il circuito principale ha un contatore.
+La carica dalla rete inizia solo quando il circuito principale ha un margine sufficiente per la potenza di carica della batteria.
+La carica dalla rete viene messa in pausa non appena il circuito supera uno dei suoi limiti.
+Contano anche un eventuale limite esterno attivo e il picco di prelievo dalla rete.
+La potenza delle ricariche in corso non viene ridotta per fare spazio alla batteria.
+Mentre la batteria si carica dalla rete, i punti di ricarica e i riscaldatori possono usare solo il margine residuo.
+
+Senza un contatore sul circuito principale, la carica dalla rete non viene considerata e può sovraccaricare la connessione alla rete.
+
+Perché questa funzione operi, occorre conoscere la potenza di carica della batteria.
+Per molte batterie trovi **Potenza massima di carica** sotto **Mostra impostazioni avanzate**.
+Se questo valore non è noto, la carica dalla rete non parte.
+
+Per ora, altre due impostazioni sono disponibili solo per alcune integrazioni, ad es. Home Assistant.
+La **Potenza di carica dalla rete** è la potenza richiesta al punto di connessione alla rete per caricare la batteria, se diversa dalla potenza massima di carica.
+L’opzione **Escludi la carica dalla rete dalla gestione del carico** è pensata per gli inverter che limitano autonomamente il proprio prelievo al punto di connessione alla rete.
+In questo caso la batteria si carica dalla rete indipendentemente dai limiti del circuito.
+Se ci sono più batterie, tutte aspettano finché ciascuna delle batterie senza questa opzione non dispone di un margine sufficiente.
+
+## Piani di ricarica e ottimizzatore \{#planning\}
+
+I [piani di ricarica](/it/features/plans) tengono conto del limite di potenza più basso tra il circuito del punto di ricarica e tutti quelli a monte, compresi un eventuale limite esterno attivo e il picco di prelievo dalla rete.
+Un piano parte quindi prima se un circuito non consente di usare tutta la potenza di ricarica.
+Il calcolo di un piano non tiene conto dei limiti di corrente.
+
+L’[ottimizzatore](/it/features/optimizer) pianifica il prelievo dalla rete e la ricarica rispettando i limiti di corrente e di potenza del circuito principale e dei suoi sotto-circuiti.
+
+## Commutazione delle fasi \{#phases\}
+
+Con i caricabatterie dotati di commutazione automatica delle fasi (1P/3P), la gestione del carico usa questa funzione per ricaricare entro i limiti.
+Quando la potenza disponibile in un circuito non basta per la ricarica trifase, il caricabatterie passa alla ricarica monofase anziché interromperla.
+Se in un circuito restano solo 3,5 kW, il veicolo continua a caricare su una sola fase, dove bastano 1,4 kW.
+
+La gestione del carico commuta le fasi anche in modalità **Veloce** e per i piani di ricarica.
+
+## Limiti dinamici \{#dynamic-limits\}
+
+I limiti di un circuito si possono leggere anche da un [plugin](/it/reference/plugins), ad es. quando li fornisce un altro sistema tramite MQTT.
+Seleziona **Circuito definito dall'utente** sotto **Circuito** nella finestra di dialogo del circuito.
+Nell’editor che si apre trovi un esempio di limiti dinamici.
+La [pagina di riferimento di circuits](/it/reference/configuration/circuits#getmaxcurrent) descrive le impostazioni.
+Il titolo e il contatore si impostano comunque nel modulo, mentre il circuito a monte dipende da dove aggiungi il nuovo circuito.
+
+Un limite dinamico sostituisce il limite statico.
+Se il plugin restituisce un errore, si applica il limite statico.
+È bene impostare sempre un limite statico, altrimenti in questo caso il circuito non ha limiti.
+Un timeout sul plugin fa sì che i valori non più aggiornati siano trattati come un errore.
+
+Un valore di `0` significa che non c’è alcun limite e non blocca il circuito.
+Per interrompere tutte le ricariche in un circuito, il plugin deve invece restituire un valore molto piccolo, ad es. `1`.
+
+## Configurazione del caricabatterie \{#charger\}
 
 Alcuni caricabatterie hanno funzioni di gestione del carico proprie.
 Si consiglia vivamente di disattivarle o di usare caricabatterie senza logica di controllo propria.
-evcc si aspetta che i dispositivi seguano direttamente i suoi comandi.
+Ci si aspetta che i dispositivi eseguano direttamente i comandi che ricevono.
 Altre configurazioni possono causare comportamenti imprevisti e vanno testate a fondo in autonomia.
 
-## Limitazioni
+## Limitazioni \{#restrictions\}
 
-:::note
-In futuro l’uso commerciale della gestione del carico richiederà una licenza separata.
-L’uso privato con impianti più piccoli resterà gratuito.
-:::
-
-- I valori di corrente e i limiti dei singoli circuiti sono visualizzati nella pagina di configurazione della UI. È prevista la visualizzazione anche nella scheda del punto di ricarica.
-- Le impostazioni `priority` del punto di ricarica non vengono ancora considerate.
-- Le nuove sessioni ricevono solo il margine residuo del circuito.
-  Il ribilanciamento tra le sessioni attive non è ancora supportato.
-- La [carica dalla rete](/it/features/battery#gridcharge) della batteria domestica non viene considerata. Quando la batteria domestica si carica attivamente dalla rete, questo consumo non rientra nei calcoli della gestione del carico. Tuttavia, mentre è attivo un segnale di [riduzione della potenza secondo il § 14a](/it/external-limit), la carica dalla rete viene messa automaticamente in pausa.
+- I limiti sono visibili solo nella pagina di configurazione.
+  La pagina Carica non indica quando la gestione del carico riduce la potenza di un punto di ricarica.
+- La **Priorità** di un punto di ricarica non viene considerata.
+- Un punto di ricarica che parte più tardi può usare solo il margine residuo nei suoi circuiti.
+  La potenza disponibile non viene ridistribuita tra i punti di ricarica già attivi.

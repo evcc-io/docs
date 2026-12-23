@@ -1,192 +1,239 @@
 ---
 title: "Gestion de la charge"
-description: "La gestion de la charge regroupe les points de charge en circuits limités en courant ou en puissance, pour ne jamais surcharger votre installation électrique."
+description: "Configurez des circuits limités en courant ou en puissance pour que charge et chauffage ne surchargent ensemble ni le raccordement au réseau ni un tableau divisionnaire."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Expérimental]
-La fonction de gestion de la charge est encore expérimentale. Elle peut ne pas se comporter comme prévu en combinaison avec certaines autres fonctions.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licence]
+Une licence distincte sera proposée à l’avenir pour les installations de plus grande taille.
+La gestion de la charge reste gratuite pour les petites installations.
 :::
 
-La fonction de gestion de la charge (équilibrage de charge) permet de limiter la puissance utilisée par les chargeurs afin d’éviter de surcharger les circuits et de faire déclencher les disjoncteurs.
-Limiter la puissance peut aussi être utile si vous voulez éviter des pics de consommation élevés imprévus.
-Pour cela, un point de charge peut être affecté à un `circuit`.
-Un `circuit` peut avoir un courant maximal (`maxCurrent`), une puissance maximale (`maxPower`) ou les deux.
-Le système fonctionne de manière hiérarchique, c.-à-d. qu’un circuit peut faire partie d’un circuit de niveau supérieur.
+La gestion de la charge maintient vos points de charge et de chauffage dans les limites de votre installation électrique.
+Vous les regroupez en _circuits_.
+Chaque circuit a un courant maximal, une puissance maximale ou les deux.
+Lorsqu’un circuit atteint sa limite, ses points de charge et de chauffage ne disposent que de la puissance encore disponible.
+Les circuits peuvent être imbriqués, par exemple lorsqu’un tableau divisionnaire de garage se trouve en aval du raccordement au réseau.
+Une limite de puissance aide aussi à éviter les pics de consommation élevés.
 
-:::note[Configuration via l’interface]
-Cette page décrit la configuration via le fichier `evcc.yaml`.
-La configuration est aussi possible via l’interface.
+## Configuration \{#setup\}
 
-Les circuits se définissent sous **Configuration → Gestion de la charge**.
-La saisie se fait au format YAML et correspond au contenu sous `circuits:` dans les exemples qui suivent.
-Nous travaillons à remplacer cette saisie par un formulaire.
+Configurez les circuits sous **Configuration → Gestion de la charge**.
 
-Chaque point de charge peut ensuite être affecté à un circuit sous **Configuration → Bornes de recharge et chauffages → [nom]** (redémarrage nécessaire).
-:::
+<Steps>
 
-## Configuration
+1. **Créer le circuit racine**
 
-La section `circuits` définit les circuits.
-Chaque point de charge peut ensuite être affecté à un circuit.
+   Sélectionnez **Ajouter le circuit principal**.
+   Le _circuit racine_ correspond au niveau le plus élevé de votre installation, généralement le raccordement au réseau.
+   Donnez-lui un **Titre** et renseignez ses limites.
+   Le **Courant maximum** correspond au courant par phase, par exemple au calibre de votre fusible principal.
+   La **Puissance maximale** correspond à la puissance totale du circuit, en W.
+   Les deux champs sont facultatifs et leurs valeurs sont surveillées indépendamment l’une de l’autre.
+   Un champ vide signifie qu’aucune limite ne s’applique.
 
-### Exemple : circuit principal
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Circuit racine avec limites de courant et de puissance et compteur général"
+   />
 
-```yaml
-circuits:
-  - name: main # nom unique, les autres circuits y font référence via parent
-    title: "circuit principal" # nom pour l’interface (pas encore implémenté dans l’interface)
-    maxCurrent: 63 # 63 A (facultatif)
-    maxPower: 30000 # 30 kW (facultatif)
-    meter: grid # facultatif
+2. **Choisir le compteur**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   Le **Choix du compteur** détermine comment la charge du circuit racine est mesurée.
 
-Cette configuration définit le circuit principal `main` avec une puissance maximale de 30 kW et un courant maximal de 63 A par phase.
-Les points de charge _Garage_ et _Carport_ sont affectés à ce circuit.
-Si d’autres consommateurs, p. ex. un four ou une pompe à chaleur, tirent 50 A au total (ce qui suppose un compteur), les points de charge ne peuvent utiliser que les 13 A restants.
-Comme le compteur avant réseau est affecté à ce circuit, la puissance des points de charge est réduite pour que les limites ne soient pas dépassées au point de raccordement.
-Sans compteur avant réseau affecté, les limites s’appliquent directement à la somme de tous les points de charge.
+   L’option **Compteur de réseau** utilise le compteur général de votre installation.
+   Elle est présélectionnée et n’est disponible que si un compteur général est configuré.
+   Les limites s’appliquent alors à l’ensemble du raccordement au réseau, y compris à la consommation de votre logement.
 
-### Exemple : circuits imbriqués
+   Choisissez **Compteur dédié** si vos points de charge disposent de leur propre ligne d’alimentation avec un compteur distinct.
+   Sélectionnez **Ajouter un compteur d'énergie dédié** pour configurer ce compteur.
+   Les limites s’appliquent alors uniquement à cette ligne d’alimentation.
 
-```yaml
-circuits:
-  - name: main
-    title: "circuit principal"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Avec l’option **Pas de compteur**, la charge est calculée en additionnant les valeurs de tous les points de charge et de chauffage et de tous les sous-circuits affectés au circuit racine.
+   La consommation de votre logement n’est pas prise en compte, de sorte que le raccordement au réseau peut encore être surchargé.
+   Il est fortement recommandé d’utiliser un compteur pour le circuit racine.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Pompe à chaleur
-    circuit: main
-```
+3. **Ajouter des sous-circuits**
 
-Cet exemple définit deux circuits, `garage` et `carport`, tous deux sous-circuits du circuit principal (`parent: main`).
-Le circuit `main` a un courant maximal de 48 A.
-Les circuits `garage` et `carport` ont chacun un courant maximal de 32 A.
-Les points de charge Garage A, Garage B et Garage C sont affectés au circuit `garage` (`circuit: garage`).
-Les points de charge Carport A et Carport B sont affectés au circuit `carport` (`circuit: carport`).
-Les circuits `garage` et `carport` ainsi que la pompe à chaleur sont raccordés directement au circuit racine (`main`).
-La régulation garantit que les limites des différents circuits ne sont dépassées à aucun moment.
+   Sélectionnez **Ajouter un sous-circuit** sous un circuit pour chaque tableau divisionnaire protégé par son propre fusible, par exemple celui d’un garage ou d’un abri de voiture.
+   Chaque sous-circuit a son propre titre et ses propres limites.
+   Le **Compteur** est facultatif ici.
+   Il est utile lorsque d’autres consommateurs sont raccordés en aval du même fusible.
 
-**Important :** il doit toujours y avoir exactement un circuit racine (un circuit sans propriété `parent`).
+4. **Affecter les points de charge et de chauffage**
 
-:::note[Limite externe (§ 14a, § 9)]
-Lorsqu’une [limite externe](/fr/external-limit) est active, elle plafonne la puissance du circuit racine.
-Cela est signalé par l’indication « Consommation limitée » sur la carte Gestion de la charge.
-:::
+   Les points de charge et de chauffage sans circuit sont répertoriés sous **Non assigné**.
+   Faites glisser un appareil sur un circuit ou sélectionnez d’abord l’appareil, puis le circuit.
+   Procédez de la même façon pour déplacer un appareil vers un autre circuit.
+   Pour retirer l’affectation, replacez l’appareil sous **Non assigné**.
+   La gestion de la charge ne limite pas les appareils sans circuit.
+   Les points de charge désactivés ne peuvent pas être déplacés.
 
-## Mesure
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Affectation d’un point de charge à un circuit"
+   />
 
-Par défaut, la régulation calcule la puissance et le courant actuels à partir de la somme des points de charge concernés.
-Si un `meter` est configuré sur un `circuit`, la régulation peut aussi tenir compte de la consommation réelle du circuit.
-C’est particulièrement utile lorsque d’autres consommateurs sont branchés derrière le même fusible.
+5. **Redémarrer**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Les circuits et les affectations sont enregistrés immédiatement et prennent effet après un redémarrage.
+   Sélectionnez **Redémarrer** dans le message en bas de la page.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Exemple \{#example\}
 
-Remarque : si le compteur du circuit n’a pas déjà un autre rôle (p. ex. `grid`), il doit être déclaré comme compteur externe sous `site.meters.ext`.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Raccordement au réseau avec deux sous-circuits"
+/>
 
-## Limites
+Le circuit racine _Raccordement au réseau_ est limité à 63 A par phase et à 30 kW et utilise le compteur général.
+Les sous-circuits _Garage_ et _Abri de voiture_ en dépendent et sont limités respectivement à 25 A et à 16 A.
+Les deux chargeurs du garage peuvent chacun charger à 16 A, mais ensemble, ils ne tirent jamais plus de 25 A.
+La pompe à chaleur est affectée directement au circuit racine.
 
-Chaque circuit peut recevoir un courant maximal par phase (`maxCurrent`) et une puissance maximale (`maxPower`).
-Ces valeurs, si elles sont configurées, sont surveillées indépendamment l’une de l’autre.
-Une valeur de `0` signifie qu’il n’y a pas de limite, comme si le paramètre n’était pas renseigné.
+Les limites du circuit auquel un appareil est affecté et celles de tous les circuits en amont s’appliquent simultanément.
+Si le four et les autres consommateurs du logement tirent déjà 50 A sur une phase, il ne reste que 13 A pour l’ensemble des points de charge et la pompe à chaleur, quelles que soient les limites des sous-circuits.
 
-### Limites externes
+## Suivi \{#monitoring\}
 
-Si nécessaire, des limites externes peuvent aussi être définies avec `GetMaxCurrent` et `GetMaxPower`. En cas d’erreur, les limites prédéfinies s’appliquent.
-Ici aussi, `0` signifie qu’il n’y a pas de limite et ne bloque pas le circuit.
-Pour arrêter toute charge sur un circuit, renvoyez plutôt une très petite valeur comme `1`.
+Après le redémarrage, la carte **Gestion de la charge** de la page de configuration affiche les valeurs de chaque circuit en temps réel.
+La puissance totale du circuit et le courant de la phase la plus chargée s’affichent à côté de leur limite respective.
+Le courant ne s’affiche que pour les circuits dont le courant est limité.
+Les points de charge et de chauffage apparaissent sous leur circuit avec leur puissance.
 
-Exemple :
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Carte Gestion de la charge avec les valeurs en temps réel"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "circuit principal"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+Une barre devient orange peu avant que la limite soit atteinte, puis rouge lorsqu’elle est dépassée.
+En l’absence de limite de puissance, la barre de puissance est hachurée.
+Une barre jaune hachurée indique que le circuit exporte actuellement de la puissance, par exemple lorsque le compteur général mesure un export de production solaire vers le réseau.
+La mention **Pas de compteur** à côté du circuit racine rappelle que la consommation de votre logement n’est pas prise en compte.
 
-:::note[Remarque]
-Une limite externe permet de mettre en œuvre les demandes de pilotage du gestionnaire de réseau.
-Pour plus d’informations, consultez [Limite externe](/fr/external-limit).
-:::
+## Exigences relatives aux compteurs \{#meter\}
 
-## Commutation de phases
+Sur un circuit dont le courant est limité, le compteur doit fournir le courant de chaque phase.
+Si un compteur dédié ne fournit aucune valeur pendant plus d’une minute, le circuit est considéré comme surchargé.
+La charge s’arrête alors sur ce circuit jusqu’à ce que le compteur réponde de nouveau.
 
-Pour les chargeurs avec commutation automatique de phases (1P/3P), la gestion de la charge peut utiliser cette capacité pour charger dans les limites configurées.
-Lorsque la puissance disponible ne suffit pas pour une charge triphasée, evcc passe automatiquement en charge monophasée.
+## Limite externe \{#external-limit\}
 
-Cela vaut aussi pour la charge rapide et la charge planifiée.
-Par exemple, si la gestion de la charge limite la puissance disponible à 3,5 kW, evcc passe en charge monophasée (à partir de 1,4 kW) au lieu de mettre la charge en pause.
+Une [limite externe](/fr/external-limit) active, par exemple une réduction de puissance imposée par le gestionnaire de réseau en application du § 14a de l’EnWG, plafonne la puissance du circuit racine en plus de ses propres limites.
+Cela fonctionne même si le circuit racine n’a pas de limite de puissance propre.
+La puissance de tous les points de charge et de chauffage affectés à un circuit est réduite en conséquence.
 
-**Prérequis :** le chargeur doit prendre en charge la commutation de phases.
+Tant que la limite est active, la carte **Gestion de la charge** affiche la mention **Consommation limitée**.
+Les barres continuent d’indiquer les valeurs par rapport aux limites que vous avez configurées.
+La puissance actuellement autorisée figure sur la carte **Limite externe**.
 
-## Configuration du chargeur
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Limite externe active sur la page de configuration"
+/>
+
+### Pic d’import du réseau 🧪 \{#peak\}
+
+Avec un tarif de capacité, une partie des frais de réseau dépend de la puissance moyenne importée du réseau la plus élevée sur un intervalle de 15 minutes au cours du mois.
+La gestion de la charge peut maintenir votre import du réseau sous la valeur de votre choix.
+Cette fonction expérimentale est actuellement proposée pour l’Autriche et la Belgique, selon le **Pays** renseigné sous **Configuration → Localisation**.
+
+Activez les fonctions expérimentales sous **Configuration → Expérimental**.
+Le paramètre se trouve alors sous **Configuration → Limite externe → Limites statiques**.
+Activez **Grid import peak** et saisissez la puissance en kW sous laquelle vous souhaitez rester.
+Le paramètre prend effet sans redémarrage.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Pic d’import du réseau et pics quotidiens du mois en cours"
+/>
+
+La puissance des points de charge et de chauffage affectés à un circuit est réduite de sorte que la puissance moyenne importée du réseau sur chaque intervalle de 15 minutes reste sous la limite.
+Si la limite est malgré tout dépassée, par exemple par d’autres consommateurs du logement, le nouveau pic devient la limite jusqu’à la fin du mois, puisqu’il sera de toute façon facturé.
+L’aperçu indique la valeur la plus élevée de chaque jour et le moment où la limite a été dépassée pour la première fois.
+
+Dès qu’un point de charge est en mode **Rapide** ou qu’un point de chauffage est en mode **Boost** ou **Allumé**, la limite est suspendue pour toute l’installation et un pic plus élevé est accepté.
+Cela vaut même si aucun véhicule n’est connecté.
+
+Cette limite nécessite un circuit racine configuré avec l’option **Compteur de réseau**.
+Sur la carte **Gestion de la charge**, la limite est signalée par la mention **Grid peak limit** sur la barre du circuit racine.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Limite du pic d’import du réseau sur la carte Gestion de la charge"
+/>
+
+## Batterie domestique \{#battery\}
+
+La [charge de la batterie domestique depuis le réseau](/fr/features/battery#gridcharge) est prise en compte par la gestion de la charge lorsque le circuit racine est équipé d’un compteur.
+La charge depuis le réseau ne démarre que si le circuit racine dispose d’une marge suffisante pour la puissance de charge de la batterie.
+Elle est mise en pause dès que le circuit dépasse l’une de ses limites.
+Une limite externe active et le pic d’import du réseau sont également pris en compte.
+La puissance des recharges en cours n’est pas réduite pour laisser davantage de marge à la batterie.
+Pendant que la batterie se charge depuis le réseau, les points de charge et de chauffage ne disposent que de la marge restante.
+
+Sans compteur sur le circuit racine, la charge depuis le réseau n’est pas prise en compte et peut surcharger le raccordement au réseau.
+
+Pour que cela fonctionne, la puissance de charge de la batterie doit être connue.
+Pour de nombreuses batteries, le paramètre **Puissance de charge maximale** est accessible sous **Afficher les paramètres avancés**.
+Si cette valeur n’est pas connue, la charge depuis le réseau ne démarre pas.
+
+Deux autres paramètres ne sont pour l’instant disponibles que pour quelques intégrations, par exemple Home Assistant.
+La **Puissance de charge depuis le réseau** correspond à la puissance nécessaire au point de raccordement pour charger la batterie depuis le réseau, si elle diffère de la puissance de charge maximale.
+L’option **Exclure la charge depuis le réseau de la gestion de la charge** est destinée aux onduleurs qui limitent eux-mêmes la puissance qu’ils importent au point de raccordement.
+La batterie se charge alors depuis le réseau indépendamment des limites du circuit.
+S’il y a plusieurs batteries, elles attendent toutes tant qu’une batterie pour laquelle cette option n’est pas activée ne dispose pas d’une marge suffisante.
+
+## Plans de charge et optimiseur \{#planning\}
+
+Les [plans de charge](/fr/features/plans) tiennent compte de la limite de puissance la plus basse parmi celles du circuit du point de charge et de tous les circuits en amont, y compris une limite externe active et le pic d’import du réseau.
+Un plan démarre donc plus tôt lorsqu’un circuit ne permet pas d’utiliser toute la puissance de charge.
+Les limites de courant ne sont pas prises en compte lors du calcul d’un plan.
+
+L’[optimiseur](/fr/features/optimizer) planifie l’import du réseau et la charge dans les limites de courant et de puissance du circuit racine et de ses sous-circuits.
+
+## Commutation de phases \{#phases\}
+
+Pour les chargeurs avec commutation automatique de phases (1P/3P), la gestion de la charge utilise cette fonction pour charger dans les limites fixées.
+Lorsque la puissance disponible sur un circuit ne suffit pas pour une charge triphasée, le chargeur passe en monophasé au lieu de mettre la charge en pause.
+S’il ne reste que 3,5 kW sur un circuit, le véhicule continue de charger sur une seule phase, ce qui est possible à partir de 1,4 kW.
+
+La gestion de la charge commute également les phases en mode **Rapide** et lors de l’exécution des plans de charge.
+
+## Limites dynamiques \{#dynamic-limits\}
+
+Les limites d’un circuit peuvent aussi être fournies par un [plugin](/fr/reference/plugins), par exemple lorsqu’un autre système les transmet via MQTT.
+Sélectionnez **Circuit défini par l'utilisateur** sous **Circuit** dans la boîte de dialogue du circuit.
+L’éditeur qui s’ouvre contient un exemple de limites dynamiques.
+La page de référence « [circuits](/fr/reference/configuration/circuits#getmaxcurrent) » décrit les paramètres.
+Le titre et le compteur se définissent toujours dans le formulaire, et le circuit parent dépend de l’endroit où vous ajoutez le circuit.
+
+Une limite dynamique remplace la limite statique.
+Si le plugin renvoie une erreur, la limite statique s’applique.
+Il est recommandé de toujours définir une limite statique, faute de quoi le circuit n’a aucune limite en cas d’erreur.
+Un délai d’expiration configuré sur le plugin permet de traiter les valeurs périmées comme une erreur.
+
+Une valeur de `0` signifie qu’il n’y a pas de limite et ne bloque pas le circuit.
+Pour arrêter toute charge sur un circuit, le plugin doit plutôt renvoyer une très petite valeur comme `1`.
+
+## Configuration du chargeur \{#charger\}
 
 Certains chargeurs disposent de leurs propres fonctions de gestion de la charge.
 Il est fortement recommandé de les désactiver ou d’utiliser des chargeurs sans intelligence intégrée.
-evcc attend des appareils qu’ils suivent directement ses commandes.
+Les appareils sont censés exécuter directement les commandes qu’ils reçoivent.
 D’autres configurations peuvent entraîner un comportement inattendu et doivent être testées soigneusement par vos soins.
 
-## Limitations
+## Limitations \{#restrictions\}
 
-:::note
-Une licence distincte sera nécessaire ultérieurement pour l’utilisation commerciale de la gestion de la charge.
-L’utilisation privée pour les petites installations restera gratuite.
-:::
-
-- Les valeurs actuelles et les limites des différents circuits sont affichées sur la page de configuration de l’interface. Un affichage au niveau du point de charge est prévu.
-- Les réglages `priority` du point de charge ne sont pas encore pris en compte.
-- Les nouvelles sessions ne reçoivent que la marge restante du circuit.
-  Le rééquilibrage entre les sessions actives n’est pas encore pris en charge.
-- La [recharge de la batterie domestique depuis le réseau](/fr/features/battery#gridcharge) n’est pas prise en compte. Lorsque la batterie domestique se charge activement depuis le réseau, cette consommation n’est pas incluse dans les calculs de la gestion de la charge. Toutefois, lorsqu’un signal de [réduction de puissance § 14a](/fr/external-limit) est actif, la charge depuis le réseau est automatiquement mise en pause.
+- Les limites ne sont visibles que sur la page de configuration.
+  La page « Charger » n’indique pas quand la gestion de la charge réduit la puissance d’un point de charge.
+- La **Priorité** d’un point de charge n’est pas prise en compte.
+- Un point de charge qui démarre plus tard ne dispose que de la marge restante dans ses circuits.
+  La puissance disponible n’est pas redistribuée entre les points de charge déjà actifs.

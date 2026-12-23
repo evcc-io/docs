@@ -1,192 +1,239 @@
 ---
 title: "Load management"
-description: "Load management verdeelt laadpunten over circuits met een maximale stroom of een maximaal vermogen, zodat meerdere laders uw elektrische installatie nooit overbelasten."
+description: "Stel circuits in met een stroom- of vermogenslimiet, zodat uw laadpunten en verwarmers samen de netaansluiting of een onderverdeler niet overbelasten."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Experimenteel]
-De functie load management is nog experimenteel. In combinatie met sommige andere functies werkt ze mogelijk niet zoals verwacht.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licentie]
+Voor grotere installaties komt er in de toekomst een aparte licentie.
+Voor kleine installaties blijft load management gratis.
 :::
 
-Met load management (in de UI: **Load Balancing**) kan het vermogen van laders worden begrensd, zodat de circuits niet overbelast raken en zekeringen niet doorslaan.
-Het begrenzen van het vermogen kan ook nuttig zijn als u onbedoeld hoge verbruikspieken wilt vermijden.
-Hiervoor kan een laadpunt aan een `circuit` worden toegewezen.
-Een `circuit` kan een maximale stroom (`maxCurrent`) en/of een maximaal vermogen (`maxPower`) hebben.
-Het systeem werkt hiërarchisch, d.w.z. een circuit kan deel uitmaken van een bovenliggend circuit.
+Load management zorgt ervoor dat uw laadpunten en verwarmers binnen de limieten van uw elektrische installatie blijven.
+U groepeert ze in _circuits_.
+Elk circuit heeft een maximale stroom, een maximaal vermogen of beide.
+Wanneer een circuit zijn limiet bereikt, krijgen de laadpunten en verwarmers alleen het vermogen dat nog beschikbaar is.
+Circuits kunnen worden genest, bijv. met een circuit voor de onderverdeler in de garage onder het circuit voor de netaansluiting.
+Een vermogenslimiet helpt ook om hoge verbruikspieken te voorkomen.
 
-:::note[Configuratie via de UI]
-Deze pagina beschrijft de configuratie via het bestand `evcc.yaml`.
-Configuratie is ook mogelijk via de UI.
+## Instellen \{#setup\}
 
-Circuits kunt u definiëren onder **Configuratie → Load Balancing**.
-De invoer is in YAML-formaat en komt overeen met de inhoud onder `circuits:` in de volgende voorbeelden.
-We werken eraan om dit te vervangen door een formulier.
+U stelt circuits in onder **Configuratie → Load Balancing**.
 
-Daarna kunt u elk laadpunt onder **Configuratie → Laadpunten & verwarmers → [naam]** aan een circuit toewijzen (herstart vereist).
-:::
+<Steps>
 
-## Configuratie
+1. **Maak het hoofdcircuit aan**
 
-De sectie `circuits` definieert de circuits.
-Daarna kan elk laadpunt aan een circuit worden toegewezen.
+   Selecteer **Hoofdcircuit toevoegen**.
+   Het _hoofdcircuit_ is het hoogste niveau van uw installatie, meestal de netaansluiting.
+   Geef het circuit een **Titel** en voer de limieten in.
+   **Maximale stroom** is de stroom per fase, bijv. de nominale stroom van uw hoofdzekering.
+   **Maximaal vermogen** is het totale vermogen van het circuit in W.
+   Beide velden zijn optioneel en de limieten worden onafhankelijk van elkaar bewaakt.
+   Een leeg veld betekent dat er geen limiet geldt.
 
-### Voorbeeld: hoofdcircuit
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Hoofdcircuit met stroomlimiet, vermogenslimiet en netmeter"
+   />
 
-```yaml
-circuits:
-  - name: main # unieke naam, andere circuits verwijzen ernaar via parent
-    title: "hoofdcircuit" # naam voor de UI (nog niet in de UI geïmplementeerd)
-    maxCurrent: 63 # 63A (optioneel)
-    maxPower: 30000 # 30kW (optioneel)
-    meter: grid # optioneel
+2. **Kies de meter**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   **Meterselectie** bepaalt hoe de belasting van het hoofdcircuit wordt gemeten.
 
-Deze configuratie definieert het hoofdcircuit `main` met een maximaal vermogen van 30 kW en een maximale stroom van 63 A per fase.
-De laadpunten _Garage_ en _Carport_ zijn aan dit circuit toegewezen.
-Als andere verbruikers zoals een oven of warmtepomp (hiervoor is een meter nodig) samen 50 A gebruiken, mogen de laadpunten nog maar de resterende 13 A gebruiken.
-Omdat de netmeter aan dit circuit is toegewezen, wordt het vermogen van de laadpunten zo begrensd dat de limieten op de netaansluiting niet worden overschreden.
-Zonder toegewezen netmeter gelden de limieten direct voor de som van alle laadpunten.
+   **Netmeter** gebruikt de netmeter van uw installatie.
+   Deze optie is standaard geselecteerd en is alleen beschikbaar als er een netmeter is geconfigureerd.
+   De limieten gelden dan voor de hele netaansluiting, inclusief het verbruik van uw woning.
 
-### Voorbeeld: geneste circuits
+   Kies **Toegewijde meter** als uw laadpunten een eigen voedingsleiding met een aparte meter hebben.
+   Selecteer **Voeg een toegewijde energiemeter toe** om deze meter in te stellen.
+   De limieten gelden dan alleen voor deze voedingsleiding.
 
-```yaml
-circuits:
-  - name: main
-    title: "hoofdcircuit"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Met **Geen meter** wordt de belasting berekend als de som van alle toegewezen laadpunten, verwarmers en onderliggende circuits.
+   Het verbruik van uw woning telt niet mee, waardoor de netaansluiting alsnog overbelast kan raken.
+   Voor het hoofdcircuit wordt een meter sterk aanbevolen.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Warmtepomp
-    circuit: main
-```
+3. **Voeg onderliggende circuits toe**
 
-Hier zijn er twee circuits, `garage` en `carport`, die allebei onder het hoofdcircuit hangen (`parent: main`).
-Het circuit `main` heeft een maximale stroom van 48 A.
-De circuits `garage` en `carport` hebben elk een maximale stroom van 32 A.
-De laadpunten Garage A, Garage B en Garage C zijn toegewezen aan het circuit `garage` (`circuit: garage`).
-De laadpunten Carport A en Carport B zijn toegewezen aan het circuit `carport` (`circuit: carport`).
-De circuits `garage` en `carport` en de warmtepomp zijn direct aangesloten op het hoofdcircuit (`main`).
-De regeling zorgt ervoor dat de limieten van de betreffende circuits op geen enkel moment worden overschreden.
+   Selecteer **Onderliggend circuit toevoegen** onder een circuit voor elke onderverdeler met een eigen zekering, bijv. voor een garage of carport.
+   Een onderliggend circuit krijgt een eigen titel en eigen limieten.
+   De **Energiemeter** is hier optioneel.
+   Deze is nuttig als er andere verbruikers achter dezelfde zekering zijn aangesloten.
 
-**Belangrijk:** er moet altijd precies één hoofdcircuit zijn (een circuit zonder de eigenschap `parent`).
+4. **Wijs laadpunten en verwarmers toe**
 
-:::note[Externe limiet (§ 14a, § 9)]
-Wanneer een [externe limiet](/nl/external-limit) actief is, begrenst die het vermogen van het hoofdcircuit.
-Dit wordt aangegeven met de melding “Verbruik gelimiteerd” op de kaart Load Balancing.
-:::
+   Laadpunten en verwarmers zonder circuit staan onder **Niet toegewezen**.
+   Sleep een apparaat naar een circuit of selecteer eerst het apparaat en daarna het circuit.
+   Op dezelfde manier kunt u een apparaat naar een ander circuit verplaatsen.
+   Verplaats het apparaat terug naar **Niet toegewezen** om de toewijzing te verwijderen.
+   Apparaten zonder circuit worden niet begrensd door load management.
+   Uitgeschakelde laadpunten kunnen niet worden verplaatst.
 
-## Meten
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Een laadpunt toewijzen aan een circuit"
+   />
 
-Standaard berekent de regeling het actuele vermogen en de actuele stroom uit de som van de betreffende laadpunten.
-Door een `meter` aan een `circuit` toe te wijzen, kan ook de werkelijke belasting worden meegenomen.
-Dit is vooral nuttig als er ook andere verbruikers achter dezelfde zekering zijn aangesloten.
+5. **Herstart**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Circuits en toewijzingen worden meteen opgeslagen en worden na een herstart van kracht.
+   Selecteer **Herstart** in de melding onderaan de pagina.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Voorbeeld \{#example\}
 
-Let op: als een meter wordt gebruikt die nog geen andere rol heeft (bijv. `grid`), moet deze onder `site.meters.ext` als externe meter worden gekoppeld.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Netaansluiting met twee onderliggende circuits"
+/>
 
-## Limieten
+Het hoofdcircuit _Netaansluiting_ is begrensd op 63 A per fase en 30 kW en gebruikt de netmeter.
+De onderliggende circuits _Garage_ en _Carport_ vallen onder dit hoofdcircuit en zijn begrensd op respectievelijk 25 A en 16 A.
+De twee laders in de garage kunnen elk met 16 A laden, maar nemen samen nooit meer dan 25 A af.
+De warmtepomp is rechtstreeks aan het hoofdcircuit toegewezen.
 
-Op elk circuit kunnen zowel een maximale stroom per fase (`maxCurrent`) als een maximaal vermogen (`maxPower`) worden ingesteld.
-Deze waarden worden, indien ingesteld, onafhankelijk van elkaar bewaakt.
-Een waarde van `0` betekent geen limiet, net als wanneer de instelling wordt weggelaten.
+De limieten van het circuit waaraan een apparaat is toegewezen en die van alle bovenliggende circuits gelden tegelijkertijd.
+Als de oven en andere verbruikers in huis op één fase al 50 A gebruiken, blijft er voor alle laadpunten en de warmtepomp samen maar 13 A over, ongeacht wat de onderliggende circuits toelaten.
 
-### Externe limieten
+## Actuele waarden bekijken \{#monitoring\}
 
-Indien nodig kunnen ook externe limieten worden gedefinieerd met `GetMaxCurrent` en `GetMaxPower`. Bij een fout gelden de vooraf ingestelde limieten.
-Ook hier betekent `0` geen limiet en blokkeert het circuit niet.
-Om al het laden op een circuit te stoppen, moet in plaats daarvan een zeer kleine waarde zoals `1` worden teruggegeven.
+Na de herstart toont de kaart **Load Balancing** op de configuratiepagina de actuele waarden van elk circuit.
+Naast de limiet ziet u het vermogen van het circuit en de stroom op de zwaarst belaste fase.
+De stroom wordt alleen getoond voor circuits met een stroomlimiet.
+Onder elk circuit staan de bijbehorende laadpunten en verwarmers met hun vermogen.
 
-Voorbeeld:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Kaart Load Balancing met actuele waarden"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "hoofdcircuit"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+Een balk wordt oranje kort voordat de limiet wordt bereikt en rood zodra die wordt overschreden.
+Zonder vermogenslimiet is de vermogensbalk gestreept.
+Een gestreepte gele balk betekent dat het circuit op dat moment vermogen teruglevert, bijv. als de netmeter teruglevering van zonne-energie meet.
+**Geen meter** naast het hoofdcircuit herinnert u eraan dat het verbruik van uw woning niet meetelt.
 
-:::note[Opmerking]
-Met een externe limiet kunnen stuurverzoeken van de netbeheerder worden opgevolgd.
-Meer informatie vindt u onder [Externe limiet](/nl/external-limit).
-:::
+## Vereisten voor meters \{#meter\}
 
-## Faseomschakeling
+Een meter op een circuit met een stroomlimiet moet de stroom per fase doorgeven.
+Als een toegewijde meter langer dan een minuut geen waarden doorgeeft, wordt het circuit als overbelast beschouwd.
+Het laden in dit circuit stopt dan totdat de meter weer reageert.
 
-Bij laders met automatische faseomschakeling (1P/3P) kan load management deze omschakeling gebruiken om binnen de ingestelde limieten te laden.
-Als het beschikbare vermogen niet voldoende is om driefasig te laden, schakelt evcc automatisch over naar eenfasig laden.
+## Externe limiet \{#external-limit\}
 
-Dit geldt ook in de modus **Snel** en bij laden volgens een laadplan.
-Als load management het beschikbare vermogen bijv. op 3,5 kW begrenst, schakelt evcc over naar eenfasig laden (vanaf 1,4 kW) in plaats van het laden te pauzeren.
+Een actieve [externe limiet](/nl/external-limit), bijv. een vermogensreductie door de netbeheerder volgens § 14a EnWG, begrenst het hoofdcircuit boven op de eigen limieten van het circuit.
+Dit werkt ook als het hoofdcircuit zelf geen vermogenslimiet heeft.
+Het vermogen van alle laadpunten en verwarmers die aan een circuit zijn toegewezen, wordt overeenkomstig verlaagd.
 
-**Vereiste:** de lader moet faseomschakeling ondersteunen.
+Zolang de limiet actief is, toont de kaart **Load Balancing** de melding **Verbruik gelimiteerd**.
+De balken blijven de ingestelde limieten als referentie gebruiken.
+Het momenteel toegestane vermogen staat op de kaart **Externe limiet**.
 
-## Configuratie van de lader
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Actieve externe limiet op de configuratiepagina"
+/>
+
+### Piek in de netafname 🧪 \{#peak\}
+
+Bij een capaciteitstarief is een deel van de netkosten gebaseerd op de hoogste gemiddelde netafname over een kwartier in de maand.
+Load management kan uw netafname onder een door u gekozen waarde houden.
+Deze functie is experimenteel en momenteel beschikbaar voor Oostenrijk en België, afhankelijk van het **Land** dat is ingesteld onder **Configuratie → Locatie**.
+
+Schakel experimentele functies in onder **Configuratie → Experimenteel**.
+De instelling staat dan onder **Configuratie → Externe limiet → Statische limieten**.
+Schakel **Grid import peak** in en voer het vermogen in kW in waaronder u wilt blijven.
+De instelling wordt zonder herstart van kracht.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Piek in de netafname met de dagelijkse pieken van de huidige maand"
+/>
+
+Het vermogen van laadpunten en verwarmers die aan een circuit zijn toegewezen, wordt verlaagd zodat de gemiddelde netafname in elk kwartier onder de limiet blijft.
+Wordt de limiet toch overschreden, bijv. door andere verbruikers in huis, dan geldt de nieuwe piek tot het einde van de maand als limiet, omdat die piek hoe dan ook in rekening wordt gebracht.
+Het overzicht toont de hoogste waarde van elke dag en wanneer de limiet voor het eerst werd overschreden.
+
+Zodra één laadpunt in de modus **Snel** staat of een verwarmer in de modus **Boost** of **Aan**, wordt de limiet voor de hele installatie tijdelijk opgeheven en is een hogere piek toegestaan.
+Dit geldt ook als er geen voertuig is aangesloten.
+
+Voor deze limiet is een hoofdcircuit met **Netmeter** vereist.
+Op de kaart **Load Balancing** staat de limiet als **Grid peak limit** op de balk van het hoofdcircuit.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Pieklimiet voor de netafname op de kaart Load Balancing"
+/>
+
+## Thuisbatterij \{#battery\}
+
+[Netladen](/nl/features/battery#gridcharge) van de thuisbatterij valt onder load management als het hoofdcircuit een meter heeft.
+Netladen begint alleen als het hoofdcircuit voldoende ruimte heeft voor het laadvermogen van de batterij.
+Het netladen wordt gepauzeerd zodra het circuit een van zijn limieten overschrijdt.
+Een actieve externe limiet en de piek in de netafname tellen ook mee.
+Het vermogen van lopende laadsessies wordt niet verlaagd om ruimte te maken voor de batterij.
+Zolang de batterij met netstroom laadt, krijgen laadpunten en verwarmers alleen het vermogen dat nog beschikbaar is.
+
+Zonder meter op het hoofdcircuit telt netladen niet mee en kan de netaansluiting overbelast raken.
+
+Hiervoor moet het laadvermogen van de batterij bekend zijn.
+Bij veel batterijen staat **Maximaal laadvermogen** onder **Toon geavanceerde instellingen**.
+Als die waarde niet bekend is, begint het netladen niet.
+
+Twee andere instellingen zijn voorlopig alleen beschikbaar bij enkele integraties, bijv. Home Assistant.
+**Netlaadvermogen** is het vermogen dat netladen op de netaansluiting vraagt, als dit afwijkt van het maximale laadvermogen.
+**Netladen vrijstellen van load management** is bedoeld voor omvormers die hun eigen netafname zelf begrenzen op basis van de netaansluiting.
+De batterij kan dan met netstroom laden zonder dat het circuit het netladen begrenst.
+Bij meerdere batterijen wachten ze allemaal zolang er voor een batterij zonder deze optie onvoldoende ruimte is.
+
+## Laadplannen en optimizer \{#planning\}
+
+[Laadplannen](/nl/features/plans) houden rekening met de laagste vermogenslimiet van het circuit van een laadpunt en alle bovenliggende circuits, inclusief een actieve externe limiet en de piek in de netafname.
+Een laadplan begint daarom eerder als een circuit niet het volledige laadvermogen toelaat.
+Bij het berekenen van een laadplan wordt geen rekening gehouden met stroomlimieten.
+
+De [optimizer](/nl/features/optimizer) plant de netafname en het laden binnen de stroom- en vermogenslimieten van het hoofdcircuit en de onderliggende circuits.
+
+## Faseomschakeling \{#phases\}
+
+Bij laders met automatische faseomschakeling (1P/3P) gebruikt load management die mogelijkheid om binnen de limieten te laden.
+Als het beschikbare vermogen van een circuit onvoldoende is om driefasig te laden, schakelt de lader over op eenfasig laden in plaats van het laden te pauzeren.
+Als er op een circuit nog maar 3,5 kW beschikbaar is, blijft het voertuig op één fase laden, wat al vanaf 1,4 kW kan.
+
+Load management schakelt ook tussen een- en driefasig laden in de modus **Snel** en bij laden volgens een laadplan.
+
+## Dynamische limieten \{#dynamic-limits\}
+
+De limieten van een circuit kunnen ook worden uitgelezen via een [plugin](/nl/reference/plugins), bijv. als een ander systeem ze via MQTT doorgeeft.
+Selecteer in het venster voor het circuit **Gebruiker-gedefiniëerd circuit** onder **Circuit**.
+De editor die dan opent, bevat een voorbeeld van dynamische limieten.
+De naslagpagina [circuits](/nl/reference/configuration/circuits#getmaxcurrent) beschrijft de instellingen.
+De titel en meter stelt u nog steeds in het formulier in, en het bovenliggende circuit wordt bepaald door de plek waar u het circuit toevoegt.
+
+Een dynamische limiet vervangt de statische limiet.
+Als de plugin een fout teruggeeft, geldt de statische limiet.
+Stel altijd een statische limiet in, anders geldt er in dat geval geen limiet voor het circuit.
+Een time-out voor de plugin zorgt ervoor dat verouderde waarden als fout worden beschouwd.
+
+Een waarde van `0` betekent dat er geen limiet geldt en blokkeert het circuit niet.
+Om al het laden in een circuit te stoppen, moet de plugin in plaats daarvan een zeer kleine waarde zoals `1` teruggeven.
+
+## Configuratie van de lader \{#charger\}
 
 Sommige laders hebben hun eigen functies voor load management.
 We raden sterk aan deze uit te schakelen of laders zonder ingebouwde intelligentie te gebruiken.
-evcc verwacht dat apparaten zijn commando’s direct opvolgen.
+Van apparaten wordt verwacht dat ze de commando’s die ze ontvangen direct opvolgen.
 Andere configuraties kunnen tot onverwacht gedrag leiden en moeten zelf grondig worden getest.
 
-## Beperkingen
+## Beperkingen \{#restrictions\}
 
-:::note
-Voor commercieel gebruik van load management is later een aparte licentie nodig.
-Privégebruik bij kleinere installaties blijft kosteloos.
-:::
-
-- De actuele waarden en limieten van afzonderlijke circuits worden weergegeven op de configuratiepagina in de UI. Weergave bij het laadpunt is gepland.
-- Instellingen voor `priority` bij het laadpunt worden nog niet meegenomen.
-- Nieuwe laadsessies krijgen alleen de resterende capaciteit van het circuit.
-  Herverdeling over actieve laadsessies wordt nog niet ondersteund.
-- [Netladen](/nl/features/battery#gridcharge) van de thuisbatterij wordt niet meegenomen. Wanneer de thuisbatterij actief uit het net laadt, houdt load management geen rekening met dit verbruik. Tijdens actieve signalen voor [vermogensreductie volgens § 14a](/nl/external-limit) wordt netladen echter automatisch gepauzeerd.
+- De limieten zijn alleen zichtbaar op de configuratiepagina.
+  Op de Laden-pagina ziet u niet of het vermogen van een laadpunt door load management wordt begrensd.
+- De **Prioriteit** van een laadpunt wordt niet meegenomen.
+- Een laadpunt dat later begint met laden, krijgt alleen de capaciteit die in zijn circuits nog beschikbaar is.
+  Het beschikbare vermogen wordt niet herverdeeld over laadpunten die al actief zijn.

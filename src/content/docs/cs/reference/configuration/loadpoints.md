@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Nastavte v evcc.yaml nabíjecí body, propojte nabíječku, měřič a vozidlo, zvolte výchozí režim a dolaďte dotazování vozidla, prahové hodnoty a fáze."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 Seznam `loadpoints` obsahuje nabíjecí body. Každý z nich spojuje nabíječku, vozidla a v případě potřeby i měřič s dalšími volitelnými parametry. Minimální konfigurace vyžaduje nabíječku.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Pokud nabíjecímu bodu není přiřazena nabíječka, ale jedna z podporovaných přepínatelných zásuvek (AVM FritzDECT, Shelly, Tasmota, TP-Link atd.), je nutné nastavit `phases` na **1**, aby řízení nabíjení fungovalo správně.
 :::
+
+---
+
+### `circuit`
+
+Odkaz na [okruh](/cs/reference/configuration/circuits#name) pro [řízení zátěže](/cs/features/loadmanagement).
+Pro nabíjecí bod platí limity tohoto okruhu i všech nadřazených okruhů.
+
+**Příklad**:
+
+```yaml
+circuit: garage
+```
 
 ---
 
