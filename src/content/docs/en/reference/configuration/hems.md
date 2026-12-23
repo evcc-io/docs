@@ -13,7 +13,7 @@ For background and setup details, see [External Limit](/en/external-limit).
 Curtailment acts directly on the curtailable `pv` meters and [curtailment devices](/en/reference/configuration/curtailers), dimming acts directly on the controllable consumers.
 No circuit configuration is required for either.
 To apply the consumption limit to charging points, circuits must be set up in [Load Management](/en/features/loadmanagement).
-An active limit then caps the top-level circuit.
+An active limit then caps the root circuit.
 :::
 
 :::note[SMA Sunny Home Manager & SEMP Protocol]
