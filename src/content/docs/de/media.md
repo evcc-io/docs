@@ -82,8 +82,6 @@ Neuigkeiten und Ankündigungen vom Core-Team findest du im [offiziellen evcc-Blo
 
 Hier ist eine Liste von Artikeln aus der Community:
 
-- November 2026 · wattzuhause.de \
-  [evcc: PV-Überschuss laden mit Easee-Wallboxen und alter SMA-Anlage](https://wattzuhause.de/evcc-pv-ueberschuss-laden)
 - August 2026 · mihaigafiteanu.eu (en) \
   [Charging on solar surplus — the build, and the prosumer's case behind it](https://evcc-tuned-by.mihaigafiteanu.eu/)
 - Juli 2025 · markus-haack.com (en) \
