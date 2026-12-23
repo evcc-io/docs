@@ -1,7 +1,7 @@
 ---
 title: "Foredrag, videoer og blogs"
 description: "Samler videoer, konferenceforedrag, podcasts og blogindlæg fra fællesskabet, som viser, hvordan du opsætter evcc, og fortæller historien bag projektet."
-translatedFrom: "662cea38fa42"
+translatedFrom: "d93cdd61c77d"
 ---
 
 Ud over den officielle dokumentation findes der mange gode, praktiske introduktions- og vejledningsvideoer.
@@ -82,6 +82,8 @@ Nyheder og meddelelser fra kerneteamet finder du på den [officielle evcc-blog](
 
 Her er en liste over artikler fra fællesskabet:
 
+- november 2026 · wattzuhause.de (de) \
+  [evcc: PV-Überschuss laden mit Easee-Wallboxen und alter SMA-Anlage](https://wattzuhause.de/evcc-pv-ueberschuss-laden)
 - august 2026 · mihaigafiteanu.eu (en) \
   [Charging on solar surplus — the build, and the prosumer's case behind it](https://evcc-tuned-by.mihaigafiteanu.eu/)
 - juli 2025 · markus-haack.com (en) \

@@ -1,7 +1,7 @@
 ---
 title: "Vorträge, Videos & Blogs"
 description: "Hier findest du Videos, Vorträge, Podcasts und Blogbeiträge aus der Community, die zeigen, wie du evcc einrichtest, oder die Geschichte hinter dem Projekt erzählen."
-translatedFrom: "662cea38fa42"
+translatedFrom: "d93cdd61c77d"
 ---
 
 Abseits der offiziellen Dokumentation gibt es viele gute und praxisnahe Einstiegs- und Erklärvideos.
@@ -82,6 +82,8 @@ Neuigkeiten und Ankündigungen vom Core-Team findest du im [offiziellen evcc-Blo
 
 Hier ist eine Liste von Artikeln aus der Community:
 
+- November 2026 · wattzuhause.de \
+  [evcc: PV-Überschuss laden mit Easee-Wallboxen und alter SMA-Anlage](https://wattzuhause.de/evcc-pv-ueberschuss-laden)
 - August 2026 · mihaigafiteanu.eu (en) \
   [Charging on solar surplus — the build, and the prosumer's case behind it](https://evcc-tuned-by.mihaigafiteanu.eu/)
 - Juli 2025 · markus-haack.com (en) \

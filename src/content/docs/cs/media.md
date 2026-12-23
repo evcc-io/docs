@@ -1,7 +1,7 @@
 ---
 title: "Přednášky, videa a blogy"
 description: "Najdete tu videa, přednášky z konferencí, podcasty a blogové příspěvky komunity, které ukazují nastavení evcc a přibližují příběh projektu."
-translatedFrom: "662cea38fa42"
+translatedFrom: "d93cdd61c77d"
 ---
 
 Kromě oficiální dokumentace existuje spousta dobrých videí s praktickými úvody a návody.
@@ -82,6 +82,8 @@ Novinky a oznámení hlavního týmu najdete na [oficiálním blogu evcc](/cs/bl
 
 Zde je seznam článků z komunity:
 
+- Listopad 2026 · wattzuhause.de (de) \
+  [evcc: PV-Überschuss laden mit Easee-Wallboxen und alter SMA-Anlage](https://wattzuhause.de/evcc-pv-ueberschuss-laden)
 - Srpen 2026 · mihaigafiteanu.eu (en) \
   [Charging on solar surplus — the build, and the prosumer's case behind it](https://evcc-tuned-by.mihaigafiteanu.eu/)
 - Červenec 2025 · markus-haack.com (en) \
