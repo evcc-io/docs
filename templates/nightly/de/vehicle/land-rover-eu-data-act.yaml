@@ -1,0 +1,203 @@
+template: jlr-datahub
+product:
+  identifier: land-rover-eu-data-act
+  brand: Land Rover
+  description: EU Data Act
+protocols: [mqtt]
+cloud: true
+requirements: ["skiptest"]
+description: |
+  Nutzt den Live-Stream (MQTT) des [JLR Data Hub](https://data.jlr.com) (EU Data Act).
+
+  Voraussetzungen (einmalig unter [data.jlr.com](https://data.jlr.com)):
+
+  - Ein privater Account im JLR Data Hub.
+  - Ein Access Credential mit mindestens den Datenkategorien `EV` und `STATUS` und freigegebenem Fahrzeug. Dazu das öffentliche Zertifikat zum eigenen RSA-Schlüssel hochladen und die Client ID notieren.
+  - Aktivierter Stream mit den EV-Signalen (Ladestand, Reichweite, Ladestatus, Ladelimit). Das Portal zeigt danach Broker-URL, Port, Benutzername, Client ID und Account ID an. Benutzername und Client ID sind identisch, benötigt werden nur Client ID und Account ID. Die angezeigte Broker-URL ist nicht korrekt, evcc verbindet sich fest mit `stream-data.jlr-vcdp.com:8883`.
+
+  Der Stream sendet nur bei Änderungen. Nach dem Start sind Werte erst verfügbar, wenn das Fahrzeug Daten meldet. JLR erlaubt nur eine Streaming-Verbindung pro Zugang.
+
+render:
+  - default: |
+      type: template
+      template: jlr-datahub
+      clientid: # Client ID
+      privatekey: # Privater Schlüssel, RSA-Schlüssel im PEM-Format, dessen Zertifikat im JLR Data Hub hinterlegt ist. Alternativ der Pfad zur PEM-Datei.
+      accountid: # Account ID, Account ID aus den Streaming-Zugangsdaten im Portal.
+      vin: SADHA... # Fahrzeugidentifikationsnummer, Wenn mehrere Fahrzeuge eines Herstellers vorhanden sind
+      title: # Titel, Wird in der Benutzeroberfläche angezeigt (optional)
+      capacity: 50 # Akkukapazität (kWh), optional
+    advanced: |
+      type: template
+      template: jlr-datahub
+      clientid: # Client ID
+      privatekey: # Privater Schlüssel, RSA-Schlüssel im PEM-Format, dessen Zertifikat im JLR Data Hub hinterlegt ist. Alternativ der Pfad zur PEM-Datei.
+      accountid: # Account ID, Account ID aus den Streaming-Zugangsdaten im Portal.
+      vin: SADHA... # Fahrzeugidentifikationsnummer, Wenn mehrere Fahrzeuge eines Herstellers vorhanden sind
+      title: # Titel, Wird in der Benutzeroberfläche angezeigt (optional)
+      capacity: 50 # Akkukapazität (kWh), optional
+      icon: car # Icon, Wird in der Benutzeroberfläche angezeigt [car, bike, bus, moped, motorcycle, rocket, scooter, taxi, tractor, rickshaw, shuttle, van, airpurifier, battery, bulb, climate, coffeemaker, compute, cooking, cooler, desktop, device, dishwasher, dryer, floorlamp, generic, heater, heatexchange, heatpump, kettle, laundry, laundry2, machine, meter, microwave, pump, smartconsumer, tool, waterheater] (optional)
+      phases: # Maximale Phasenanzahl, Wird für die Bestimmung des minimalen Solar-Überschusses und der Planungsdauer verwendet. [1, 2, 3] (optional)
+      minCurrent: 6 # Minimale Stromstärke (A), Definiert die minimale Stromstärke pro angeschlossener Phase die genutzt werden kann (optional)
+      maxCurrent: 16 # Maximale Stromstärke (A), Definiert die maximale Stromstärke pro angeschlossener Phase die genutzt werden kann (optional)
+      maxPower: 10000 # Ladeleistungs-Hinweis (W), Definiert die maximale Ladeleistung des Fahrzeugs. Hilft, die Ladeplanung zu verbessern, wenn das Fahrzeug üblicherweise weniger Strom nutzt als angeboten oder höhere Ströme bei einphasigem Laden erlaubt als bei dreiphasigem. _Der bereitgestellte Strom des Ladepunktes wird nicht beeinflusst._ (optional)
+      identifiers: # RFID-Identifikation, Für die Zuordnung des Fahrzeugs an einen Ladepunkt via RFID-Karte. Die Kennung wird am Ladepunkt angezeigt. Übernehme den Wert von dort. [Mehr erfahren.](https://docs.evcc.io/docs/features/vehicle) (optional)
+      priority: # Priorität, Priorität des Ladepunktes oder Fahrzeugs in Relation zu anderen Ladepunkten oder Fahrzeugen für die Zuweisung von Überschussenergie (höhere Werte, höhere Priorität). (optional)
+      climaterdisabled: # Klimatisierungserkennung deaktivieren, Klimatisierungsstatus des Fahrzeugs für die Ladesteuerung ignorieren, sodass der Ladevorgang am SoC- oder Energielimit endet, auch wenn das Fahrzeug einen aktiven Klimatisierungswunsch signalisiert. (optional)
+      autodetectdisabled: # Von automatischer Erkennung ausschließen, Das Fahrzeug von der automatischen Erkennung beim Anschließen eines Fahrzeugs ausschließen (optional)
+      wakeupdisabled: # Aufweck-Aufrufe deaktivieren, Keine Aufweck-Aufrufe an Fahrzeug oder Ladegerät senden, hilfreich bei Fahrzeugen, die nach wiederholtem Aufwecken das Laden verweigern. (optional)
+      user: # Streaming-Benutzername, Nur nötig, wenn der Benutzername im Portal von der Client ID abweicht. (optional)
+params:
+  - name: clientid
+    example:
+    default:
+    choice: []
+    unit:
+    description: Client ID
+    help:
+    advanced: false
+    optional: false
+  - name: privatekey
+    example:
+    default:
+    choice: []
+    unit:
+    description: Privater Schlüssel
+    help: RSA-Schlüssel im PEM-Format, dessen Zertifikat im JLR Data Hub hinterlegt ist. Alternativ der Pfad zur PEM-Datei.
+    advanced: false
+    optional: false
+  - name: accountid
+    example:
+    default:
+    choice: []
+    unit:
+    description: Account ID
+    help: Account ID aus den Streaming-Zugangsdaten im Portal.
+    advanced: false
+    optional: false
+  - name: vin
+    example: SADHA...
+    default:
+    choice: []
+    unit:
+    description: Fahrzeugidentifikationsnummer
+    help: Wenn mehrere Fahrzeuge eines Herstellers vorhanden sind
+    advanced: false
+    optional: false
+  - name: title
+    example:
+    default:
+    choice: []
+    unit:
+    description: Titel
+    help: Wird in der Benutzeroberfläche angezeigt
+    advanced: false
+    optional: true
+  - name: capacity
+    example: 50
+    default:
+    choice: []
+    unit: kWh
+    description: Akkukapazität
+    help:
+    advanced: false
+    optional: true
+  - name: icon
+    example:
+    default: car
+    choice: ['car', 'bike', 'bus', 'moped', 'motorcycle', 'rocket', 'scooter', 'taxi', 'tractor', 'rickshaw', 'shuttle', 'van', 'airpurifier', 'battery', 'bulb', 'climate', 'coffeemaker', 'compute', 'cooking', 'cooler', 'desktop', 'device', 'dishwasher', 'dryer', 'floorlamp', 'generic', 'heater', 'heatexchange', 'heatpump', 'kettle', 'laundry', 'laundry2', 'machine', 'meter', 'microwave', 'pump', 'smartconsumer', 'tool', 'waterheater']
+    unit:
+    description: Icon
+    help: Wird in der Benutzeroberfläche angezeigt
+    advanced: true
+    optional: true
+  - name: phases
+    example:
+    default:
+    choice: ['1', '2', '3']
+    unit:
+    description: Maximale Phasenanzahl
+    help: Wird für die Bestimmung des minimalen Solar-Überschusses und der Planungsdauer verwendet.
+    advanced: true
+    optional: true
+  - name: minCurrent
+    example: 6
+    default:
+    choice: []
+    unit: A
+    description: Minimale Stromstärke
+    help: Definiert die minimale Stromstärke pro angeschlossener Phase die genutzt werden kann
+    advanced: true
+    optional: true
+  - name: maxCurrent
+    example: 16
+    default:
+    choice: []
+    unit: A
+    description: Maximale Stromstärke
+    help: Definiert die maximale Stromstärke pro angeschlossener Phase die genutzt werden kann
+    advanced: true
+    optional: true
+  - name: maxPower
+    example: 10000
+    default:
+    choice: []
+    unit: W
+    description: Ladeleistungs-Hinweis
+    help: Definiert die maximale Ladeleistung des Fahrzeugs. Hilft, die Ladeplanung zu verbessern, wenn das Fahrzeug üblicherweise weniger Strom nutzt als angeboten oder höhere Ströme bei einphasigem Laden erlaubt als bei dreiphasigem. _Der bereitgestellte Strom des Ladepunktes wird nicht beeinflusst._
+    advanced: true
+    optional: true
+  - name: identifiers
+    example:
+    default:
+    choice: []
+    unit:
+    description: RFID-Identifikation
+    help: Für die Zuordnung des Fahrzeugs an einen Ladepunkt via RFID-Karte. Die Kennung wird am Ladepunkt angezeigt. Übernehme den Wert von dort. [Mehr erfahren.](https://docs.evcc.io/docs/features/vehicle)
+    advanced: true
+    optional: true
+  - name: priority
+    example:
+    default:
+    choice: []
+    unit:
+    description: Priorität
+    help: Priorität des Ladepunktes oder Fahrzeugs in Relation zu anderen Ladepunkten oder Fahrzeugen für die Zuweisung von Überschussenergie (höhere Werte, höhere Priorität).
+    advanced: true
+    optional: true
+  - name: climaterdisabled
+    example:
+    default:
+    choice: []
+    unit:
+    description: Klimatisierungserkennung deaktivieren
+    help: Klimatisierungsstatus des Fahrzeugs für die Ladesteuerung ignorieren, sodass der Ladevorgang am SoC- oder Energielimit endet, auch wenn das Fahrzeug einen aktiven Klimatisierungswunsch signalisiert.
+    advanced: true
+    optional: true
+  - name: autodetectdisabled
+    example:
+    default:
+    choice: []
+    unit:
+    description: Von automatischer Erkennung ausschließen
+    help: Das Fahrzeug von der automatischen Erkennung beim Anschließen eines Fahrzeugs ausschließen
+    advanced: true
+    optional: true
+  - name: wakeupdisabled
+    example:
+    default:
+    choice: []
+    unit:
+    description: Aufweck-Aufrufe deaktivieren
+    help: Keine Aufweck-Aufrufe an Fahrzeug oder Ladegerät senden, hilfreich bei Fahrzeugen, die nach wiederholtem Aufwecken das Laden verweigern.
+    advanced: true
+    optional: true
+  - name: user
+    example:
+    default:
+    choice: []
+    unit:
+    description: Streaming-Benutzername
+    help: Nur nötig, wenn der Benutzername im Portal von der Client ID abweicht.
+    advanced: true
+    optional: true
