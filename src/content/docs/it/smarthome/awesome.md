@@ -1,7 +1,7 @@
 ---
 title: "Altri progetti fantastici"
 description: "Raccoglie i progetti della community basati su evcc, dalle dashboard Grafana ai display E-Ink fino alle automazioni su limite di prezzo e picchi di prelievo dalla rete."
-translatedFrom: "f8840e51594c"
+translatedFrom: "44911bd98870"
 ---
 
 La community di evcc è piena di creatività.
@@ -17,6 +17,7 @@ Sono tutti sviluppati in modo indipendente dai rispettivi autori e non fanno par
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): app per la barra dei menu di macOS con panoramica energetica in tempo reale e stato di ricarica
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): display touch accanto al caricabatterie (ESP32-4848S040C) che mostra la potenza di ricarica e la quota solare e permette di cambiare la modalità di ricarica, installabile direttamente dal browser
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): display rotondo a manopola accanto al caricabatterie (ESP32-C3) che mostra la potenza solare e di ricarica, i livelli di carica delle batterie e le fasi attive e permette di cambiare la modalità di ricarica. Funziona come pacchetto ESPHome per Home Assistant oppure come firmware autonomo che comunica direttamente con evcc.
+- [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): una piccola applicazione per computer che legge un file di esportazione delle sessioni di ricarica di evcc (.xlsx, .csv o .json), ti permette di scegliere il mese di fatturazione, il conducente, il punto di ricarica, l’identificatore, il veicolo e il prezzo dell’energia e genera un resoconto delle sessioni di ricarica in formato PDF, su una o più pagine A4.
 
 ## Automazioni e controllo {#automations}
 
