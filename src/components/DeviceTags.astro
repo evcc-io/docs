@@ -2,37 +2,65 @@
 import UsageIcons from "./UsageIcons.astro";
 import DeviceFeatureTag from "./DeviceFeatureTag.astro";
 import FeatureIcon from "./FeatureIcon.astro";
+import ConnectionIcon from "./ConnectionIcon.astro";
+import ConnectionKindIcon from "./ConnectionKindIcon.astro";
 import { featureLabel, hasFeatureIcon } from "./features";
+import { connectionKindLabel } from "@utils/devices";
+import type { ConnectionKind } from "@utils/devices";
 
 interface Props {
   usages: string[];
   features: string[];
   protocol: string;
+  connection?: string;
+  connections?: string[];
   lang: string;
 }
 
-const { usages, features, protocol, lang } = Astro.props;
+const { usages, features, protocol, connections = [], lang } = Astro.props;
+const cloudOnly = connections.length === 1 && connections[0] === "cloud";
+const mixedCloud = connections.includes("cloud") && !cloudOnly;
+const localConnections = connections.filter((kind): kind is ConnectionKind => kind === "network" || kind === "serial");
 const iconFeatures = features.filter(hasFeatureIcon);
 const otherFeatures = features.filter((f) => !hasFeatureIcon(f) && f !== "cloud" && f !== "local" && f !== "sponsorship" && f !== "sponsorfree");
 const accessFeatures = features.filter((f) => f === "cloud" || f === "local");
 const sponsorFeatures = features.filter((f) => f === "sponsorship" || f === "sponsorfree");
+const cloudLabel = Astro.locals.t("feature.cloud.label");
+const showIcons = iconFeatures.length > 0 || mixedCloud;
 ---
 
-{(usages.length > 0 || features.length > 0 || protocol) && (
+{(usages.length > 0 || features.length > 0 || protocol || localConnections.length > 0 || cloudOnly || mixedCloud) && (
   <span class="tags">
     {usages.length > 0 && (
       <span class="tag tag-usages"><UsageIcons usages={usages} lang={lang} /></span>
     )}
-    {iconFeatures.length > 0 && (
-      <span class="tag tag-feature feature-icons" role="img" aria-label={iconFeatures.map((f) => featureLabel(f, lang)).join(", ")}>
+    {showIcons && (
+      <span class="tag tag-feature feature-icons" role="img" aria-label={[...iconFeatures.map((f) => featureLabel(f, lang)), mixedCloud ? cloudLabel : ""].filter(Boolean).join(", ")}>
         {iconFeatures.map((f) => (
           <span title={featureLabel(f, lang)}><FeatureIcon feature={f} /></span>
         ))}
+        {mixedCloud && (
+          <span title={cloudLabel}><ConnectionIcon /></span>
+        )}
       </span>
     )}
     {otherFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+    {localConnections.length > 0 && (
+      <span class="tag tag-feature connection-kinds">
+        {localConnections.map((kind, i) => (
+          <>
+            {i > 0 && <span aria-hidden="true">·</span>}
+            <span class="connection-kind" title={connectionKindLabel(kind, lang)}>
+              <ConnectionKindIcon kind={kind} />
+              {connectionKindLabel(kind, lang)}
+            </span>
+          </>
+        ))}
+      </span>
+    )}
+    {cloudOnly && <DeviceFeatureTag feature="cloud" lang={lang} />}
     {protocol && <span class="tag tag-feature">{protocol}</span>}
-    {accessFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+    {!connections.length && accessFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
     {sponsorFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
   </span>
 )}
