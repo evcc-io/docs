@@ -106,6 +106,7 @@ render:
       host:  # Hostname
       port: 1502 # Port
       maxacpower: 0 # Maximum AC power of the hybrid inverter (W), optional
+      secondbattery: # Include second battery, Enable if two batteries are connected to the inverter. Otherwise the solar power is calculated incorrectly. (optional)
       watchdog: 60s # Watchdog, optional
   - usage: battery
     default: |
@@ -158,9 +159,11 @@ render:
       port: 1502 # Port
       minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
       maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      storageunit: 1 # Battery storage unit index, With two batteries, add a separate device for each. Battery control for both runs through battery 1. [1, 2] (optional)
       capacity: 50 # Battery capacity (kWh), optional
       maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power. (optional)
       maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. (optional)
+      gridchargepower: # Grid charge power (W), Limits the charge power during grid charging, including solar power. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. (optional)
       watchdog: 60s # Watchdog, optional
 params:
   - name: modbus
@@ -199,6 +202,24 @@ params:
     help:
     advanced: true
     optional: true
+  - name: secondbattery
+    example:
+    default:
+    choice: []
+    unit:
+    description: Include second battery
+    help: Enable if two batteries are connected to the inverter. Otherwise the solar power is calculated incorrectly.
+    advanced: true
+    optional: true
+  - name: storageunit
+    example:
+    default: 1
+    choice: ['1', '2']
+    unit:
+    description: Battery storage unit index
+    help: With two batteries, add a separate device for each. Battery control for both runs through battery 1.
+    advanced: true
+    optional: true
   - name: capacity
     example: 50
     default:
@@ -224,6 +245,15 @@ params:
     unit: W
     description: Maximum discharge power
     help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+    advanced: true
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Grid charge power
+    help: Limits the charge power during grid charging, including solar power. Load management only starts grid charging if this power is available. Defaults to the maximum charge power.
     advanced: true
     optional: true
   - name: watchdog
