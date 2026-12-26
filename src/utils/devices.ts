@@ -392,29 +392,42 @@ export function modbusCategoriesFor(
 }
 
 /**
+ * Same interface labels as the parameter list: Serial / Network.
+ * Dedicated Modbus templates omit the generated `modbus` block and only
+ * expose `host`; those devices are reached over the network.
+ */
+function modbusInterfaceDetail(entry: DeviceEntry, lang: string): string {
+  const t = useTranslations(lang);
+  const modbus = entry.data.modbus;
+  const labels = [
+    modbus?.rs485serial && t("params.serial"),
+    (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) && t("params.network"),
+  ].filter(Boolean) as string[];
+  if (labels.length === 0) {
+    const params = ((entry.data as any).params ?? []) as Array<{
+      name?: string;
+      deprecated?: boolean;
+    }>;
+    if (params.some((p) => p.name === "host" && !p.deprecated)) {
+      labels.push(t("params.network"));
+    }
+  }
+  return new Intl.ListFormat(lang, { type: "disjunction" }).format(labels);
+}
+
+/**
  * Connection facts for a detail page and its markdown twin: cloud or local,
  * the protocols and, for Modbus, whether the device is reached over the
- * network, via RS485 or both. Undefined when a local device names no protocol.
+ * network, via serial or both. Undefined when a local device names no protocol.
  */
 export function connectionFor(entry: DeviceEntry, lang: string) {
-  const t = useTranslations(lang);
   const access = accessFor(entry);
-  const modbus = entry.data.modbus;
   const protocols = protocolsFor(entry)
     .filter((p) => p !== OTHER_PROTOCOL)
     .map((p) => ({
       label: protocolLabel(p, lang),
       href: p === "modbus" ? `/${lang}/reference/modbus` : undefined,
-      detail:
-        p === "modbus"
-          ? [
-              modbus?.rs485serial && "RS485",
-              (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) &&
-                t("params.network"),
-            ]
-              .filter(Boolean)
-              .join(", ")
-          : "",
+      detail: p === "modbus" ? modbusInterfaceDetail(entry, lang) : "",
     }));
   if (access === "local" && protocols.length === 0) return undefined;
   return {
