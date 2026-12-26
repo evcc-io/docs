@@ -131,6 +131,12 @@ export interface DeviceEntry {
       tcpip?: boolean;
       udp?: boolean;
     };
+    params?: Array<{
+      name?: string;
+      deprecated?: boolean;
+      description?: string | Record<string, string>;
+      help?: string | Record<string, string> | null;
+    }> | null;
   };
 }
 
@@ -363,6 +369,78 @@ export function protocolSummary(d: DeviceEntry, lang: string): string {
     .join(" · ");
 }
 
+export type ConnectionKind = "network" | "serial" | "cloud";
+
+const CONNECTION_ORDER: ConnectionKind[] = ["network", "serial", "cloud"];
+const NETWORK_PARAMS = new Set(["host", "uri", "ip", "stationid", "ski"]);
+
+function paramText(
+  value: string | Record<string, string> | null | undefined,
+): string {
+  if (value == null) return "";
+  return typeof value === "string" ? value : Object.values(value).join(" ");
+}
+
+function activeParams(d: DeviceEntry) {
+  return (d.data.params ?? []).filter((p) => p?.name && !p.deprecated);
+}
+
+function hasSerialConnection(d: DeviceEntry): boolean {
+  if (d.data.modbus?.rs485serial) return true;
+  return activeParams(d).some((p) => {
+    if (p.name !== "device") return false;
+    return /serial port|rs-?485|usb/i.test(
+      `${paramText(p.description)} ${paramText(p.help)}`,
+    );
+  });
+}
+
+function hasNetworkConnection(d: DeviceEntry): boolean {
+  const modbus = d.data.modbus;
+  if (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) return true;
+  const params = activeParams(d);
+  if (params.some((p) => NETWORK_PARAMS.has(p.name!))) return true;
+  const protocols = d.data.protocols ?? [];
+  if (protocols.includes("ocpp") || protocols.includes("eebus")) return true;
+  // Local integrations reached on the LAN without an address field.
+  return (
+    d.data.cloud !== true && protocols.length > 0 && !hasSerialConnection(d)
+  );
+}
+
+/** How evcc can reach the device: network, serial, cloud, or a combination. */
+export function connectionsFor(d: DeviceEntry): ConnectionKind[] {
+  const found = new Set<ConnectionKind>();
+  if (hasNetworkConnection(d)) found.add("network");
+  if (hasSerialConnection(d)) found.add("serial");
+  if (d.data.cloud === true) found.add("cloud");
+  return CONNECTION_ORDER.filter((kind) => found.has(kind));
+}
+
+/** Connection values used in a category, for its filter. */
+export function availableConnections(devices: DeviceEntry[]): ConnectionKind[] {
+  const seen = new Set(devices.flatMap(connectionsFor));
+  return CONNECTION_ORDER.filter((kind) => seen.has(kind));
+}
+
+export function connectionKindLabel(
+  kind: ConnectionKind,
+  lang: string,
+): string {
+  const t = useTranslations(lang);
+  if (kind === "network") return t("params.network");
+  if (kind === "serial") return t("params.serial");
+  return t("feature.cloud.label");
+}
+
+/** Network and serial labels of a device as one chip, e.g. "Network · Serial". */
+export function connectionSummary(d: DeviceEntry, lang: string): string {
+  return connectionsFor(d)
+    .filter((kind) => kind !== "cloud")
+    .map((kind) => connectionKindLabel(kind, lang))
+    .join(" · ");
+}
+
 export type Access = "cloud" | "local";
 
 /** Templates mark cloud services with `cloud: true`; everything else is local. */
@@ -392,29 +470,42 @@ export function modbusCategoriesFor(
 }
 
 /**
+ * Same interface labels as the parameter list: Serial / Network.
+ * Dedicated Modbus templates omit the generated `modbus` block and only
+ * expose `host`; those devices are reached over the network.
+ */
+function modbusInterfaceDetail(entry: DeviceEntry, lang: string): string {
+  const t = useTranslations(lang);
+  const modbus = entry.data.modbus;
+  const labels = [
+    modbus?.rs485serial && t("params.serial"),
+    (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) && t("params.network"),
+  ].filter(Boolean) as string[];
+  if (labels.length === 0) {
+    const params = ((entry.data as any).params ?? []) as Array<{
+      name?: string;
+      deprecated?: boolean;
+    }>;
+    if (params.some((p) => p.name === "host" && !p.deprecated)) {
+      labels.push(t("params.network"));
+    }
+  }
+  return new Intl.ListFormat(lang, { type: "disjunction" }).format(labels);
+}
+
+/**
  * Connection facts for a detail page and its markdown twin: cloud or local,
  * the protocols and, for Modbus, whether the device is reached over the
- * network, via RS485 or both. Undefined when a local device names no protocol.
+ * network, via serial or both. Undefined when a local device names no protocol.
  */
 export function connectionFor(entry: DeviceEntry, lang: string) {
-  const t = useTranslations(lang);
   const access = accessFor(entry);
-  const modbus = entry.data.modbus;
   const protocols = protocolsFor(entry)
     .filter((p) => p !== OTHER_PROTOCOL)
     .map((p) => ({
       label: protocolLabel(p, lang),
       href: p === "modbus" ? `/${lang}/reference/modbus` : undefined,
-      detail:
-        p === "modbus"
-          ? [
-              modbus?.rs485serial && "RS485",
-              (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) &&
-                t("params.network"),
-            ]
-              .filter(Boolean)
-              .join(", ")
-          : "",
+      detail: p === "modbus" ? modbusInterfaceDetail(entry, lang) : "",
     }));
   if (access === "local" && protocols.length === 0) return undefined;
   return {

@@ -1,29 +1,46 @@
 ---
 import { featureLabel, featureDescription, hasFeatureIcon } from "./features";
-import { renderMarkdownInline } from "@utils/devices";
-import ConnectionIcon from "./ConnectionIcon.astro";
+import { connectionKindLabel, renderMarkdownInline } from "@utils/devices";
+import type { ConnectionKind } from "@utils/devices";
+import ConnectionKindIcon from "./ConnectionKindIcon.astro";
 import FeatureIcon from "./FeatureIcon.astro";
 
 interface Props {
   keys: string[];
 }
-const lang = Astro.currentLocale;
+const lang = Astro.currentLocale ?? "en";
+
+function isConnectionKind(key: string): key is ConnectionKind {
+  return key === "network" || key === "serial" || key === "cloud";
+}
+
+function itemLabel(key: string): string {
+  if (key === "cloud") return Astro.locals.t("feature.cloud.only");
+  if (key === "network" || key === "serial") return connectionKindLabel(key, lang);
+  return featureLabel(key, lang);
+}
+
+function itemDescription(key: string): string | null {
+  if (key === "network") return Astro.locals.t("connection.network.description");
+  if (key === "serial") return Astro.locals.t("connection.serial.description");
+  return featureDescription(key, lang);
+}
 ---
 
 <ul class="usage-list feature-list">
   {
     Astro.props.keys.map((f) => (
       <li>
-        {(f === "cloud" || hasFeatureIcon(f)) && (
+        {(isConnectionKind(f) || hasFeatureIcon(f)) && (
           <span class="feature-list-icon" aria-hidden="true">
             <span class:list={["tag", f === "cloud" ? "tag-caution" : "tag-feature"]}>
-              {f === "cloud" ? <ConnectionIcon /> : <FeatureIcon feature={f} />}
+              {isConnectionKind(f) ? <ConnectionKindIcon kind={f} /> : <FeatureIcon feature={f} />}
             </span>
           </span>
         )}
         <span class="feature-list-text">
-          <strong>{f === "cloud" ? Astro.locals.t("feature.cloud.only") : featureLabel(f, lang)}:</strong>{" "}
-          <span set:html={renderMarkdownInline(featureDescription(f, lang))} />
+          <strong>{itemLabel(f)}:</strong>{" "}
+          <span set:html={renderMarkdownInline(itemDescription(f))} />
         </span>
       </li>
     ))
