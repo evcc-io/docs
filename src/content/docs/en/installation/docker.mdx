@@ -213,13 +213,6 @@ services:
     network_mode: host
     volumes:
       - /home/user/.evcc:/data
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
     restart: unless-stopped
 ```
 
@@ -233,10 +226,6 @@ sudo docker run -d --name evcc \
   -e TZ=Europe/Berlin \
   -e EVCC_DATABASE_DSN=/data/evcc.db \
   -v /home/user/.evcc:/data \
-  --read-only \
-  --tmpfs /tmp \
-  --cap-drop ALL \
-  --security-opt no-new-privileges:true \
   --restart unless-stopped \
   evcc/evcc:latest
 ```
@@ -282,6 +271,48 @@ If you use a named volume, mount it as `evcc:/data` and change the owner with th
 ```sh
 sudo docker run --rm --entrypoint chown -v evcc:/data evcc/evcc:latest -R 1000:1000 /data
 ```
+
+### More Protection \{#protection\}
+
+The following options restrict the container further.
+They are optional and independent of each other:
+
+- **Read-only file system** (`read_only`): programs and system files in the container can't be changed. Only the database directory stays writable.
+- **Temporary directory** (`tmpfs`): provides an empty `/tmp` in memory for temporary files. It is only needed together with the read-only file system.
+- **No capabilities** (`cap_drop`): removes all special system permissions, e.g. for changing network settings. The container doesn't need any of them.
+- **No new privileges** (`no-new-privileges`): prevents a program in the container from gaining more rights than it was started with.
+
+<Tabs syncKey="docker-tool">
+  <TabItem label="Docker Compose">
+
+Add these lines to the `evcc` service:
+
+```yaml
+services:
+  evcc:
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+```
+
+  </TabItem>
+  <TabItem label="Docker CLI">
+
+Add these options to the `docker run` command, before the image name:
+
+```sh
+--read-only \
+--tmpfs /tmp \
+--cap-drop ALL \
+--security-opt no-new-privileges:true \
+```
+
+  </TabItem>
+</Tabs>
 
 ## Testing \{#test\}
 
