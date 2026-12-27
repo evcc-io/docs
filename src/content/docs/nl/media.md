@@ -1,7 +1,7 @@
 ---
 title: "Lezingen, video’s & blogs"
 description: "Hier vindt u video’s, lezingen, podcasts en blogposts uit de community die laten zien hoe u evcc instelt of het verhaal achter het project vertellen."
-translatedFrom: "d93cdd61c77d"
+translatedFrom: "190d96896bf1"
 ---
 
 Naast de officiële documentatie zijn er veel goede, praktische introductie- en tutorialvideo’s.
@@ -67,6 +67,8 @@ _✨ met het evcc-kernteam_
 
 ## Podcasts
 
+- december 2026 · Geladen (de) \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - oktober 2026 · Moove (auto motor und sport) (de) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - januari 2026 · SmartHütte Podcast (de) \
