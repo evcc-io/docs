@@ -198,6 +198,9 @@ This is optional and works with the standard image.
 A regular user has no access to `/root`.
 Mount the database directory to `/data` instead and set its location with `EVCC_DATABASE_DSN`:
 
+<Tabs syncKey="docker-tool">
+  <TabItem label="Docker Compose">
+
 ```yaml
 services:
   evcc:
@@ -221,6 +224,28 @@ services:
     restart: unless-stopped
 ```
 
+  </TabItem>
+  <TabItem label="Docker CLI">
+
+```sh
+sudo docker run -d --name evcc \
+  --user 1000:1000 \
+  --network host \
+  -e TZ=Europe/Berlin \
+  -e EVCC_DATABASE_DSN=/data/evcc.db \
+  -v /home/user/.evcc:/data \
+  -v /home/user/evcc.yaml:/etc/evcc.yaml:ro \
+  --read-only \
+  --tmpfs /tmp \
+  --cap-drop ALL \
+  --security-opt no-new-privileges:true \
+  --restart unless-stopped \
+  evcc/evcc:latest
+```
+
+  </TabItem>
+</Tabs>
+
 Replace `1000:1000` with the user and group ID that should run the container.
 The commands `id -u` and `id -g` show the IDs of your current user.
 
@@ -228,11 +253,28 @@ The user needs write access to the database directory and read access to `evcc.y
 If you switch an existing installation, create a [backup](/en/installation/configuration#backup) first.
 Then stop the container, change the owner of the directory and start the container again with the new configuration:
 
+<Tabs syncKey="docker-tool">
+  <TabItem label="Docker Compose">
+
 ```sh
 sudo docker compose down
 sudo chown -R 1000:1000 /home/user/.evcc
 sudo docker compose up -d
 ```
+
+  </TabItem>
+  <TabItem label="Docker CLI">
+
+```sh
+sudo docker stop evcc
+sudo docker rm evcc
+sudo chown -R 1000:1000 /home/user/.evcc
+```
+
+Start the container again with the `docker run` command from above.
+
+  </TabItem>
+</Tabs>
 
 If you use a named volume, mount it as `evcc:/data` and change the owner with this command instead of `sudo chown`:
 
