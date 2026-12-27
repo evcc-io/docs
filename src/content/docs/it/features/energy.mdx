@@ -1,0 +1,288 @@
+---
+title: "Statistiche energetiche"
+description: "Scopri come leggere i dati della pagina Energia e come si calcolano autosufficienza, risparmio, CO₂, costo dell’energia della batteria e accuratezza delle previsioni."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+La pagina **Energia** mostra da dove arriva l’energia e dove va nel corso di un giorno, un mese o un anno.
+Puoi vedere quanta energia ha prodotto il tuo impianto fotovoltaico, quanta ne hanno usata la casa, i veicoli e il riscaldamento e quanta ne hai prelevata dalla rete o immessa in rete.
+La pagina mostra anche quanto è costata l’energia e quanto hai risparmiato grazie all’impianto fotovoltaico e alla batteria domestica.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="La pagina Energia per un anno"
+/>
+
+## Produzione \{#production\}
+
+La produzione è l’energia generata dai tuoi impianti fotovoltaici.
+Può avere tre destinazioni:
+
+- **Direct use** è l’energia solare usata nel momento in cui viene prodotta, dalla casa, da un veicolo o da un riscaldatore.
+- **Carica della batteria** è l’energia solare che viene accumulata nella batteria domestica per usarla in seguito.
+  L’energia di rete usata per caricare la batteria è esclusa da questa voce e conta come prelievo dalla rete.
+- **Immissione in rete** è l’energia che rimane.
+
+La voce **Autoconsumato** indica la quota di produzione che non hai immesso in rete, cioè la somma dell’uso diretto e della carica della batteria.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Riepilogo annuale: il 47% della produzione è stato usato direttamente, il 7% è andato nella batteria e il 45% è stato immesso in rete"
+/>
+
+Se è disponibile una previsione solare, la produzione viene confrontata anche con quella prevista: vedi [Accuratezza della previsione](#forecast).
+
+## Consumo \{#consumption\}
+
+La voce **Total consumption** comprende tutta l’energia che hai usato: quella della casa, dei punti di ricarica e dei riscaldatori.
+La voce **Consumo**, senza _totale_, riguarda solo la casa.
+
+La casa non ha un contatore dedicato.
+Il suo consumo è ciò che resta dopo aver tenuto conto di tutti gli altri flussi e non scende mai sotto zero:
+
+```text
+consumo = produzione ± rete ± batteria − punti di ricarica − riscaldatori
+```
+
+I contributi della rete e della batteria si sommano quando queste forniscono energia e si sottraggono quando la assorbono.
+
+Gli errori di misurazione degli altri dispositivi si riflettono nel consumo della casa.
+
+I consumatori con un contatore dedicato sono elencati separatamente.
+La voce **Altri** indica la parte del consumo della casa che nessun contatore misura.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Consumo annuale per consumatore"
+/>
+
+In questo esempio, lavastoviglie, frigorifero, lavatrice, asciugatrice e bici elettrica hanno ciascuno un contatore e rappresentano poco più di un terzo dei 4.908 kWh.
+I restanti 3.111 kWh rientrano nella voce **Altri**.
+
+I contatori configurati nella sezione **Contatori aggiuntivi** sono mostrati separatamente e non rientrano in alcun totale, quota o costo.
+
+## Ricarica e riscaldamento \{#charging\}
+
+L’energia e il costo di ciascun punto di ricarica e riscaldatore sono calcolati separatamente dal consumo della casa.
+Puoi cambiare gli orari di funzionamento di questi dispositivi, quindi è utile sapere quando hanno funzionato e da quali fonti hanno ricevuto energia.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Utilizzo in una giornata di primavera"
+/>
+
+In questa giornata di primavera, il punto di ricarica Carport ha prelevato dalla rete, durante la notte, gran parte dei suoi 13,0 kWh.
+La pompa di calore ha usato 13,1 kWh intorno a mezzogiorno, quando l’impianto fotovoltaico ne copriva il consumo.
+
+Per un singolo punto di ricarica o riscaldatore, **Andamento** mostra quando funziona di solito, per giorno dell’anno o per ora del giorno.
+La pompa di calore qui sotto ha usato 4.522 kWh in un anno, quasi tutti tra ottobre e marzo.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Andamento di una pompa di calore nell’arco di un anno"
+/>
+
+Per un singolo giorno viene mostrato anche il livello di carica del veicolo o la temperatura del riscaldatore, se il dispositivo fornisce il dato.
+
+## Fonti di energia \{#sources\}
+
+Ogni dispositivo usa una combinazione diversa di energia solare, della batteria e della rete.
+Le proporzioni dipendono dagli orari in cui il dispositivo ha funzionato.
+Per un’asciugatrice che ha funzionato di sera, vedrai energia della batteria e della rete anche se per gran parte della giornata è bastata l’energia solare.
+
+Non puoi tracciare il percorso dell’energia nei cavi di casa.
+I contatori rilevano quanta energia ha fornito ogni fonte e quanta ne ha usata ogni dispositivo, ma non quale fonte ha alimentato ciascun dispositivo.
+La ripartizione si calcola per ogni intervallo di 15 minuti con una regola fissa:
+
+1. Si usa prima tutta l’energia solare disponibile, poi quella della batteria domestica e infine quella della rete.
+2. L’energia viene assegnata nell’ordine seguente: immissione in rete, casa, carica della batteria, punti di ricarica e riscaldatori.
+3. La batteria non può caricare sé stessa e l’energia prelevata dalla rete non può essere assegnata all’immissione in rete.
+
+L’immissione in rete ha la precedenza perché l’energia immessa può provenire solo dall’impianto fotovoltaico o dalla batteria.
+La casa ha la precedenza sui punti di ricarica e sui riscaldatori perché non è possibile spostarne il consumo nel tempo.
+
+Per esempio, in 15 minuti la casa usa 0,6 kWh e un punto di ricarica 1,9 kWh.
+L’impianto fotovoltaico fornisce 1,0 kWh, la batteria 0,5 kWh e la rete il restante 1,0 kWh.
+
+| Fonte      | Energia fornita |    Casa | Punto di ricarica |
+| ---------- | --------------: | ------: | ----------------: |
+| Solare     |         1,0 kWh | 0,6 kWh |           0,4 kWh |
+| Batteria   |         0,5 kWh |       — |           0,5 kWh |
+| Rete       |         1,0 kWh |       — |           1,0 kWh |
+| **Totale** |         2,5 kWh | 0,6 kWh |           1,9 kWh |
+
+L’energia solare va prima alla casa, che quindi funziona solo con energia solare.
+I restanti 0,4 kWh vanno al punto di ricarica, che riceve così il 21% di energia solare, il 26% dalla batteria e il 53% dalla rete.
+I punti di ricarica e i riscaldatori che funzionano nello stesso momento si dividono l’energia rimanente in proporzione a quella che usano.
+
+Per ottenere i dati di un giorno, un mese o un anno, si sommano i risultati dei singoli intervalli di 15 minuti.
+Il **Flusso di energia** mostra il risultato:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Flusso di energia nell’arco di un anno"
+/>
+
+In questo anno la casa ha ricevuto circa il 90% dei suoi 4.908 kWh dall’impianto fotovoltaico e dalla batteria, perché viene alimentata per prima.
+I punti di ricarica hanno prelevato gran parte dell’energia dalla rete, ad es. quando un veicolo si è ricaricato di notte.
+Una parte consistente del prelievo dalla rete è andata anche alla batteria, che si carica dalla rete nelle ore in cui l’energia costa meno.
+
+Questo spiega anche il dato **Autarchia**, cioè la quota del consumo totale che non proviene dalla rete.
+L’energia di rete conta come tale anche se è stata prima accumulata nella batteria.
+Nel riepilogo qui sopra, solo il 27% del consumo totale proviene direttamente dalla rete, ma l’autosufficienza è del 52%, non del 73%.
+
+Se la somma dell’energia fornita dalle fonti non corrisponde a quella usata dai dispositivi, ad es. perché due contatori danno valori diversi, la differenza viene esclusa e non conta come energia di rete.
+La somma delle quote può quindi risultare leggermente inferiore ai totali misurati.
+
+## Costi, risparmio e CO₂ \{#savings\}
+
+A ogni kWh che usi viene assegnato il prezzo della sua fonte in quel momento:
+
+| Fonte              | Prezzo                                                                       |
+| ------------------ | ---------------------------------------------------------------------------- |
+| Rete               | Prezzo di prelievo in quel momento                                           |
+| Solare             | Prezzo di immissione in quel momento, perché avresti potuto vendere quel kWh |
+| Batteria domestica | Quanto è costato caricare la batteria, vedi [Batteria domestica](#battery)   |
+
+Senza una tariffa di immissione, l’energia solare conta come gratuita.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Fonti dell’energia consumata dalla casa in un anno, con quantità, costo e prezzo"
+/>
+
+In questo esempio, la casa ha usato 4.908 kWh in un anno.
+Il 53% era energia solare al prezzo di immissione di 8,0 ct/kWh, il 37% proveniva dalla batteria a 15,5 ct/kWh e l’11% dalla rete a 21,4 ct/kWh.
+In tutto sono 598 €, pari a 12,2 ct per kWh.
+
+Il **Risparmio** si ottiene confrontando questo costo con quanto avresti pagato per la stessa energia al prezzo medio di prelievo del periodo:
+
+```text
+risparmio = energia consumata × prezzo medio di prelievo − costo
+```
+
+Il prezzo medio di prelievo è la media dei prezzi di tutte le ore del periodo, indipendentemente da quando hai usato l’energia.
+È quanto pagherebbe per ogni kWh una casa senza impianto fotovoltaico né batteria se usasse l’energia in modo uniforme a tutte le ore.
+Accanto al risparmio trovi entrambi i prezzi, ad es. _13,7 vs. 26,3 ct/kWh_, rispettivamente il tuo prezzo per kWh e il prezzo medio di prelievo.
+
+Con una tariffa dinamica, anche usare l’energia nelle ore in cui costa meno contribuisce al risparmio.
+Una batteria domestica che si carica dalla rete di notte mostra un risparmio anche senza un impianto fotovoltaico.
+Il risparmio può essere negativo se acquisti gran parte dell’energia nelle ore in cui costa di più.
+
+I ricavi dell’immissione in rete non rientrano nel risparmio.
+Sono esclusi anche il costo dell’impianto fotovoltaico e della batteria e le quote fisse mensili.
+La voce **Costi di rete** è un dato distinto e riguarda solo l’energia che hai prelevato dalla rete.
+
+La voce **CO₂ risparmiata** si basa sullo stesso calcolo, ma usa l’intensità di CO₂ della rete al posto del prezzo.
+All’energia solare si attribuiscono zero emissioni di CO₂.
+All’energia della batteria domestica si attribuisce la CO₂ dell’energia usata per caricarla.
+
+## Batteria domestica \{#battery\}
+
+Anche l’energia della batteria domestica ha un prezzo.
+È energia che hai acquistato dalla rete o che avresti potuto immettere in rete.
+Per l’energia accumulata nella batteria, evcc tiene traccia della quantità, del costo, della CO₂ e della quota solare.
+
+- La carica aggiunge energia e il relativo costo.
+  L’energia di rete è valutata al prezzo di prelievo e quella solare al prezzo di immissione.
+- Per tenere conto delle perdite si usa un rendimento fisso del 90%.
+  Dei 10 kWh caricati, ne restano disponibili 9, a cui si attribuisce l’intero costo dei 10 kWh.
+  Un kWh in uscita dalla batteria costa quindi circa l’11% in più di un kWh in ingresso.
+- L’energia prelevata dalla batteria durante la scarica è valutata al prezzo medio dell’energia accumulata.
+- Se la batteria eroga più energia di quella registrata in ingresso, ad es. perché ne conteneva già all’inizio della registrazione, la parte restante conta come energia solare al prezzo di immissione.
+
+Per esempio, di notte la batteria si carica con 10 kWh dalla rete a 19 ct/kWh, per un costo di 1,90 €.
+Di questi si accumulano 9 kWh, quindi un kWh nella batteria costa 21,1 ct.
+A mezzogiorno riceve 5 kWh di energia solare al prezzo di immissione di 8 ct/kWh, che aggiungono 4,5 kWh e 0,40 €.
+La batteria contiene ora 13,5 kWh per un costo di 2,30 €, pari a 17,0 ct per kWh, con una quota solare del 33%.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Batteria in una giornata invernale, caricata dalla rete di notte e scaricata fino a sera"
+/>
+
+La pagina [Batteria domestica](/it/features/battery) mostra i valori attuali nelle voci **⌀ Prezzo**, **⌀ CO₂** e **Solare**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Prezzo, CO₂ e quota solare dell’energia accumulata nella pagina Batteria domestica"
+/>
+
+Per calcolare la quota solare, il prezzo e la CO₂ di una [sessione di ricarica](/it/features/sessions) si usano gli stessi valori per l’energia proveniente dalla batteria.
+
+Il rendimento del 90% è uguale per tutte le batterie, a prescindere da quello effettivo, quindi i valori sono stime.
+Se ci sono più batterie domestiche, vengono trattate come un’unica batteria.
+
+## Accuratezza della previsione \{#forecast\}
+
+L’accuratezza indica quanto la previsione solare si avvicina alla produzione dei tuoi impianti fotovoltaici.
+Il confronto avviene intervallo per intervallo: ogni 15 minuti nella vista giornaliera, ogni giorno in quella mensile e ogni mese in quella annuale:
+
+```text
+accuratezza = somma di min(previsione, produzione) ÷ somma di max(previsione, produzione)
+```
+
+In ogni intervallo, il minore dei due valori è la parte in cui previsione e produzione coincidono.
+Il 100% indica che i due valori coincidono in ogni intervallo.
+Una previsione pari alla metà o al doppio della produzione dà un’accuratezza del 50%.
+Le sovrastime e le sottostime hanno lo stesso peso e non si compensano tra loro, ad es. se la previsione è troppo alta al mattino e troppo bassa nel pomeriggio.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Una giornata con 60,3 kWh prodotti, 53,0 kWh previsti e un’accuratezza dell’87%"
+/>
+
+Fai clic sul valore dell’accuratezza per mostrare nel grafico lo **Scostamento** tra previsione e produzione.
+Nella vista mensile o annuale, ogni intervallo copre un giorno o un mese intero.
+Gli scostamenti all’interno dell’intervallo si compensano, quindi l’accuratezza è maggiore rispetto a quella di un singolo giorno.
+Gli intervalli senza una previsione registrata sono esclusi.
+Per il giorno in corso non c’è ancora un valore di accuratezza: vedi invece la produzione ancora attesa per il resto della giornata.
+
+## Dati registrati \{#data\}
+
+Ogni 15 minuti si registra l’energia di ogni contatore e dispositivo: prelievo dalla rete e immissione in rete, ogni impianto fotovoltaico, batteria domestica, punto di ricarica, riscaldatore, consumatore e contatore aggiuntivo.
+Si registrano anche i livelli di carica e le temperature, se il dispositivo li fornisce.
+Insieme a questi dati si registrano il prezzo di prelievo, il prezzo di immissione, l’intensità di CO₂ della rete e la previsione solare di quel momento.
+
+Se un dispositivo dispone di un contatore di energia, si usano le letture del contatore.
+Altrimenti si ricava l’energia dalla potenza.
+
+L’intervallo di 15 minuti in corso compare solo quando si conclude.
+Nessun dato viene eliminato automaticamente.
+
+Dopo un riavvio, per i dispositivi con un contatore di energia si recupera il totale dell’energia del periodo di inattività.
+L’energia del periodo di inattività viene aggiunta al primo intervallo di 15 minuti dopo il riavvio.
+Per i dispositivi senza un contatore di energia e per il consumo della casa, i dati di quel periodo restano mancanti.
+Se manca un solo valore tra due valori registrati, lo si sostituisce con la loro media.
+
+I valori errati, ad es. quelli di un contatore configurato male, si possono [eliminare per un intervallo di tempo](/it/faq#delete-history).
+
+## Requisiti \{#requirements\}
+
+Alcuni dati compaiono solo se sono disponibili i dispositivi, le tariffe o le previsioni corrispondenti:
+
+- Il riepilogo compare per le case con un impianto fotovoltaico o una batteria domestica.
+- Per calcolare il costo e il risparmio serve una tariffa di prelievo e, se ricevi un compenso per l’energia immessa in rete, anche una tariffa di immissione.
+  Gli intervalli senza un prezzo di prelievo registrato sono esclusi da entrambi i calcoli.
+- Per la **CO₂ risparmiata** serve una previsione di CO₂.
+- Per calcolare l’accuratezza serve una previsione solare.
+- I dispositivi senza dati nel periodo selezionato non compaiono.
+
+Aggiungi tariffe e previsioni in **Configurazione → Tariffe e previsioni**, vedi [Tariffe e previsioni](/it/tariffs).
+
+## Differenze \{#differences\}
+
+- **App dell’inverter e della batteria:** usano contatori e intervalli propri e spesso conteggiano in modo diverso l’energia della batteria.
+  Differenze di qualche punto percentuale sono normali.
+- **Bolletta elettrica:** la voce **Costi di rete** tiene conto solo del prezzo per kWh della tua tariffa, senza le quote fisse.
+- **Sessioni di ricarica:** una sessione usa i valori rilevati in tempo reale durante la ricarica, mentre la pagina **Energia** usa i totali per intervalli di 15 minuti.
+  La quota solare e il prezzo di una sessione possono differire dai valori del relativo punto di ricarica riportati qui.
+- **Riepilogo energia caricata:** questa finestra di dialogo, introdotta in precedenza, si basa solo sulle sessioni di ricarica e non sui dati della pagina **Energia**.
+  Usa un proprio prezzo di riferimento, vedi [Calcolo del risparmio](/it/faq#savings-calculation).
+- **Contatori con aggiornamenti sporadici o a incrementi ampi:** alcuni contatori comunicano il valore dell’energia solo di tanto in tanto, ad es. una volta all’ora.
+  L’energia dell’intera ora finisce quindi in un solo intervallo di 15 minuti.
+  Altri contatori misurano a incrementi ampi, ad es. di 0,1 kWh, che nei grafici appaiono come gradini.
+  Questi valori vengono registrati così come arrivano, senza distribuirli sui diversi intervalli.
+  I totali giornalieri sono corretti, ma la ripartizione per fonte e il costo per questi dispositivi sono approssimativi.

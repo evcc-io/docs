@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Popisuje, jak v evcc.yaml nastavit tarify dodávky a výkupu, předpovědi CO₂ a soláru a časově závislé poplatky za distribuci pro statistiku úspor a chytré plány nabíjení."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 Můžete zadat svůj tarif dodávky energie a případně i tarif výkupu energie.
-evcc tyto hodnoty používá pro orientační [výpočet úspor](/cs/faq#statistical-data), který se zobrazuje ve webovém rozhraní.
+evcc tyto hodnoty používá k výpočtu [nákladů a úspor](/cs/features/energy#savings) zobrazovaných na stránce Energie i k výpočtu ceny nabíjecích relací.
 Tato data využívá také [plánovač](/cs/features/plans) pro nabíjení optimalizované podle ceny a CO₂.
 
 **Struktura**

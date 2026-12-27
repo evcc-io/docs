@@ -1,0 +1,288 @@
+---
+title: "Energiestatistieken"
+description: "Lees wat de cijfers op de pagina Energie betekenen en hoe zelfvoorzieningsgraad, besparing, CO₂, batterijkosten en nauwkeurigheid van de verwachting worden berekend."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+De pagina **Energie** laat voor een dag, maand of jaar zien waar uw energie vandaan kwam en waar die naartoe ging.
+U ziet hoeveel uw zonnepanelensysteem produceerde, hoeveel uw woning, voertuigen en verwarming verbruikten en hoeveel energie u van het net afnam of eraan terugleverde.
+U ziet ook wat de energie kostte en hoeveel u met uw zonnepanelensysteem en thuisbatterij bespaarde.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="De pagina Energie voor een heel jaar"
+/>
+
+## Productie \{#production\}
+
+Productie is de energie die uw zonnepanelensystemen opwekken.
+Die energie kan drie kanten op:
+
+- **Direct use** is zonne-energie die uw woning, een voertuig of een verwarmer verbruikt op het moment dat ze wordt opgewekt.
+- **Batterijniveau** staat hier voor zonne-energie die in de thuisbatterij wordt opgeslagen voor later gebruik.
+  Energie waarmee de batterij via het net wordt geladen, valt hier niet onder en telt als netafname.
+- **Netinjectie** is wat er overblijft.
+
+**Zelf verbruikt** is het aandeel van de productie dat u niet hebt teruggeleverd, dus het directe gebruik en de batterijlading samen.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Samenvatting van een jaar: 47% van de productie werd direct gebruikt, 7% ging naar de batterij en 45% werd teruggeleverd"
+/>
+
+Als er een verwachting voor zonne-energie is, wordt de productie ook vergeleken met de verwachte productie, zie [Nauwkeurigheid van de verwachting](#forecast).
+
+## Verbruik \{#consumption\}
+
+**Total consumption** is alle energie die u hebt verbruikt: die van uw woning, laadpunten en verwarmers samen.
+**Verbruik** zonder _Total_ gaat alleen over uw woning.
+
+Uw woning heeft geen eigen meter.
+Het verbruik van uw woning is wat overblijft nadat alle andere energiestromen zijn meegerekend, en is nooit lager dan nul:
+
+```text
+verbruik = productie ± net ± batterij − laadpunten − verwarmers
+```
+
+Energie uit het net of de batterij wordt opgeteld; energie die naar het net of de batterij gaat, wordt afgetrokken.
+
+Meetfouten van de andere apparaten werken door in het verbruik.
+
+Verbruikers met een eigen meter worden apart vermeld.
+**Overige** is het deel van het woningverbruik dat niet apart wordt gemeten.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Jaarverbruik per verbruiker"
+/>
+
+In dit voorbeeld hebben de vaatwasser, koelkast, wasmachine, droger en elektrische fiets elk een eigen meter en zijn ze samen goed voor ruim een derde van de 4.908 kWh.
+De resterende 3.111 kWh vallen onder **Overige**.
+
+Meters die onder **Extra meters** zijn ingesteld, worden apart weergegeven en tellen niet mee voor totalen, aandelen of kosten.
+
+## Laden en verwarmen \{#charging\}
+
+Laadpunten en verwarmers worden apart van het woningverbruik geteld, elk met hun eigen energieverbruik en kosten.
+Deze apparaten kunnen op andere tijdstippen draaien, dus het is vooral interessant om te zien wanneer ze draaiden en welke energie ze gebruikten.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Gebruik op een lentedag"
+/>
+
+Op deze lentedag haalde het laadpunt Carport het grootste deel van zijn 13,0 kWh ’s nachts uit het net.
+De warmtepomp verbruikte rond het middaguur 13,1 kWh, die het zonnepanelensysteem op dat moment kon leveren.
+
+Voor een afzonderlijk laadpunt of een afzonderlijke verwarmer laat **Patroon** zien wanneer het apparaat doorgaans draait, per dag van het jaar of per uur van de dag.
+De warmtepomp hieronder verbruikte in een jaar 4.522 kWh, vrijwel allemaal in de periode van oktober tot en met maart.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Patroon van een warmtepomp over een heel jaar"
+/>
+
+In de dagweergave ziet u ook het laadniveau van het voertuig of de temperatuur van de verwarmer, als het apparaat die waarde doorgeeft.
+
+## Energiebronnen \{#sources\}
+
+Elk apparaat heeft zijn eigen mix van zonne-energie, energie uit de batterij en energie van het net.
+Die mix hangt af van de tijdstippen waarop het apparaat draaide.
+Bij een droger die ’s avonds draaide, ziet u energie uit de batterij en het net, ook als zonne-energie het grootste deel van de dag in het verbruik voorzag.
+
+In de bedrading van uw woning is niet te volgen welke bron welk apparaat van energie voorziet.
+De meters registreren hoeveel elke bron leverde en hoeveel elk apparaat verbruikte, maar niet welke bron welk apparaat van energie voorzag.
+Dat wordt per kwartier berekend volgens vaste regels:
+
+1. Energie uit de bronnen wordt in deze volgorde toegewezen: zonne-energie, thuisbatterij, net.
+2. De energie gaat in deze volgorde naar de bestemmingen: teruglevering, woning, batterijlading, laadpunten en verwarmers.
+3. De batterij laadt zichzelf nooit op en het net levert nooit energie voor teruglevering.
+
+Teruglevering komt eerst, omdat teruggeleverde energie alleen van het zonnepanelensysteem of de batterij kan komen.
+De woning gaat voor op laadpunten en verwarmers, omdat het woningverbruik niet naar een ander tijdstip kan worden verschoven.
+
+Een voorbeeld: in een kwartier verbruikt de woning 0,6 kWh en een laadpunt 1,9 kWh.
+Het zonnepanelensysteem levert 1,0 kWh, de batterij 0,5 kWh en het net de resterende 1,0 kWh.
+
+| Bron          | Geleverd |  Woning | Laadpunt |
+| ------------- | -------: | ------: | -------: |
+| Zonne-energie |  1,0 kWh | 0,6 kWh |  0,4 kWh |
+| Batterij      |  0,5 kWh |       — |  0,5 kWh |
+| Net           |  1,0 kWh |       — |  1,0 kWh |
+| **Totaal**    |  2,5 kWh | 0,6 kWh |  1,9 kWh |
+
+De zonne-energie gaat eerst naar de woning, zodat de woning uitsluitend zonne-energie gebruikt.
+De resterende 0,4 kWh gaat naar het laadpunt, dat daarmee 21% zonne-energie, 26% energie uit de batterij en 53% energie van het net krijgt.
+Laadpunten en verwarmers die tegelijk draaien, verdelen de resterende energie naar verhouding van hun verbruik.
+
+Voor een dag, maand of jaar worden deze kwartierwaarden opgeteld.
+De **Energiestroom** laat het resultaat zien:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Energiestroom over een heel jaar"
+/>
+
+In dit jaar kwam ongeveer 90% van de 4.908 kWh die de woning verbruikte uit het zonnepanelensysteem en de batterij, omdat de woning als eerste energie toegewezen krijgt.
+De laadpunten haalden een groot deel van hun energie uit het net, bijv. wanneer een voertuig ’s nachts werd geladen.
+Een groot deel van de netafname ging ook naar de batterij, die tijdens goedkope uren via het net wordt geladen.
+
+Dit verklaart ook het cijfer **Zelfvoorziening**: het aandeel van uw totale verbruik dat niet van het net kwam.
+Energie van het net die tussentijds in de batterij is opgeslagen, telt nog steeds als energie van het net.
+In de samenvatting hierboven kwam slechts 27% van het totale verbruik rechtstreeks van het net, maar de zelfvoorzieningsgraad is 52% en niet 73%.
+
+Als de energie uit de bronnen niet overeenkomt met het verbruik van de apparaten, bijv. doordat twee meters verschillende waarden aangeven, blijft het verschil buiten beschouwing en telt het niet als energie van het net.
+De som van de aandelen kan daardoor iets lager uitvallen dan de gemeten totalen.
+
+## Kosten, besparing en CO₂ \{#savings\}
+
+Elke kWh die u verbruikt, krijgt de prijs die op dat moment voor de bron geldt:
+
+| Bron          | Prijs                                                                       |
+| ------------- | --------------------------------------------------------------------------- |
+| Net           | Netafnameprijs op dat moment                                                |
+| Zonne-energie | Terugleververgoeding op dat moment, omdat u die kWh ook had kunnen verkopen |
+| Thuisbatterij | Wat het laden van de batterij kostte, zie [Thuisbatterij](#battery)         |
+
+Zonder terugleververgoeding telt zonne-energie als gratis.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Bronnen van het woningverbruik over een jaar, met energie, kosten en prijs"
+/>
+
+In dit voorbeeld verbruikte de woning 4.908 kWh in een jaar.
+Daarvan was 53% zonne-energie tegen een terugleververgoeding van 8,0 ct/kWh, kwam 37% uit de batterij tegen 15,5 ct/kWh en kwam 11% van het net tegen 21,4 ct/kWh.
+Samen komt dat neer op 598 €, of 12,2 ct per kWh.
+
+**Besparing** vergelijkt deze kosten met wat dezelfde hoeveelheid energie tegen de gemiddelde netafnameprijs van de periode zou hebben gekost:
+
+```text
+besparing = verbruikte energie × gemiddelde netafnameprijs − kosten
+```
+
+De gemiddelde netafnameprijs is het gemiddelde over alle uren van de periode, ongeacht wanneer u energie verbruikte.
+Dat is wat een woning zonder zonnepanelensysteem en thuisbatterij zou betalen als het energieverbruik dag en nacht gelijkmatig was.
+Bij de besparing staan beide prijzen vermeld, bijv. _13,7 tegenover 26,3 ct/kWh_ voor uw prijs per kWh en de gemiddelde netafnameprijs.
+
+Bij een dynamisch tarief levert verbruik tijdens goedkope uren ook een besparing op.
+Ook zonder zonnepanelensysteem laat de berekening een besparing zien voor een thuisbatterij die ’s nachts via het net wordt geladen.
+De besparing kan negatief zijn als u het grootste deel van uw energie tijdens dure uren inkoopt.
+
+Opbrengsten uit teruglevering tellen niet mee voor de besparing.
+Ook de kosten van uw zonnepanelensysteem en thuisbatterij en vaste maandelijkse kosten tellen niet mee.
+**Netkosten** is een ander cijfer en omvat alleen wat u van het net hebt afgenomen.
+
+Voor **CO₂ bespaard** geldt dezelfde berekening, maar dan met de CO₂-intensiteit van het net in plaats van de prijs.
+Zonne-energie telt mee als nul.
+Voor energie uit de thuisbatterij telt de CO₂-uitstoot mee van de energie waarmee de batterij is geladen.
+
+## Thuisbatterij \{#battery\}
+
+Ook energie uit de thuisbatterij heeft een prijs.
+Die energie is tegen betaling van het net afgenomen of had anders kunnen worden teruggeleverd.
+Voor de energie in de batterij houdt evcc bij hoeveel er is opgeslagen, wat die energie kostte, hoeveel CO₂-uitstoot ermee samenhangt en welk aandeel zonne-energie is.
+
+- Bij het laden worden de toegevoegde energie en de bijbehorende kosten bijgehouden.
+  Voor energie van het net geldt de netafnameprijs en voor zonne-energie de terugleververgoeding.
+- Voor de verliezen wordt gerekend met een vast rendement van 90%.
+  Van 10 kWh waarmee de batterij wordt geladen, is later 9 kWh beschikbaar, tegen de volledige kosten van 10 kWh.
+  Daardoor is een kWh uit de batterij ongeveer 11% duurder dan een kWh waarmee de batterij is geladen.
+- Bij het ontladen wordt energie uit de batterij gehaald tegen de gemiddelde prijs van de opgeslagen energie.
+- Levert de batterij meer energie dan er bij het laden is geregistreerd, bijv. omdat de batterij al energie bevatte toen de registratie begon, dan telt het restant als zonne-energie tegen de terugleververgoeding.
+
+Een voorbeeld: de batterij wordt ’s nachts geladen met 10 kWh van het net tegen 19 ct/kWh, wat 1,90 € kost.
+Daarvan wordt 9 kWh opgeslagen, dus een kWh in de batterij kost 21,1 ct.
+Rond het middaguur wordt de batterij geladen met 5 kWh zonne-energie tegen een terugleververgoeding van 8 ct/kWh, waardoor er 4,5 kWh en 0,40 € bijkomen.
+De batterij bevat nu 13,5 kWh voor 2,30 €, oftewel 17,0 ct per kWh, met een aandeel zonne-energie van 33%.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Batterij op een winterdag, ’s nachts geladen via het net en tot de avond ontladen"
+/>
+
+Op de pagina [Thuisbatterij](/nl/features/battery) staan de actuele waarden onder **⌀ Prijs**, **⌀ CO₂** en **Zonne-energie**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Prijs, CO₂ en aandeel zonne-energie van de opgeslagen energie op de pagina Thuisbatterij"
+/>
+
+Voor het aandeel zonne-energie, de prijs en de CO₂-uitstoot van een [laadsessie](/nl/features/sessions) gelden voor energie uit de batterij dezelfde waarden.
+
+Het rendement van 90% is voor elke batterij hetzelfde, ongeacht het werkelijke rendement, dus de waarden zijn schattingen.
+Meerdere thuisbatterijen worden als één batterij behandeld.
+
+## Nauwkeurigheid van de verwachting \{#forecast\}
+
+De nauwkeurigheid geeft aan hoe goed de verwachting voor zonne-energie overeenkwam met wat uw zonnepanelensystemen produceerden.
+De vergelijking gebeurt per interval: per kwartier voor een dag, per dag voor een maand en per maand voor een jaar:
+
+```text
+nauwkeurigheid = som van min(verwachting, productie) ÷ som van max(verwachting, productie)
+```
+
+Per interval geeft de kleinste van de twee waarden het deel aan waarin verwachting en productie overeenkomen.
+Bij 100% komen beide waarden in elk interval overeen.
+Is de verwachte productie de helft of het dubbele van de werkelijke productie, dan is de nauwkeurigheid 50%.
+Een te hoge en een te lage verwachting wegen even zwaar en heffen elkaar niet op, bijv. als de verwachting voor de ochtend te hoog is en die voor de middag te laag.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Een dag met 60,3 kWh productie, 53,0 kWh verwachte productie en een nauwkeurigheid van 87%"
+/>
+
+Klik op de nauwkeurigheid om de **Afwijking** tussen verwachting en productie in de grafiek te zien.
+In de maand- of jaarweergave duurt een interval een hele dag of maand.
+Afwijkingen binnen zo’n interval kunnen elkaar opheffen, waardoor de nauwkeurigheid hoger uitvalt dan in de dagweergave.
+Intervallen waarvoor geen verwachting is opgeslagen, blijven buiten beschouwing.
+Voor vandaag is er nog geen nauwkeurigheidscijfer; in plaats daarvan ziet u hoeveel productie vandaag nog wordt verwacht.
+
+## Opgeslagen gegevens \{#data\}
+
+Elk kwartier worden de energiewaarden opgeslagen voor netafname en teruglevering, elk zonnepanelensysteem, elke thuisbatterij, elk laadpunt, elke verwarmer, elke verbruiker en elke extra meter.
+Ook laadniveaus en temperaturen worden opgeslagen als een apparaat die doorgeeft.
+De netafnameprijs, terugleververgoeding, CO₂-intensiteit van het net en verwachting voor zonne-energie van dat moment worden daarbij opgeslagen.
+
+Als een apparaat een energiemeter heeft, worden de meterstanden gebruikt.
+Anders wordt de energie berekend uit het vermogen.
+
+Het lopende kwartier verschijnt pas zodra het voorbij is.
+Er wordt niets automatisch verwijderd.
+
+Na een herstart worden de energietotalen van apparaten met een energiemeter bijgewerkt.
+De energie tijdens de onderbreking wordt bij het eerste kwartier na de herstart opgeteld.
+Voor apparaten zonder energiemeter en voor het woningverbruik ontbreekt die periode in de gegevens.
+Eén ontbrekende waarde tussen twee opgeslagen waarden wordt ingevuld met het gemiddelde van die twee waarden.
+
+Onjuiste waarden, bijv. door een verkeerd ingestelde meter, kunnen [voor een bepaalde periode worden verwijderd](/nl/faq#delete-history).
+
+## Vereisten \{#requirements\}
+
+Sommige cijfers verschijnen alleen als de bijbehorende apparaten, tarieven of verwachtingen beschikbaar zijn:
+
+- De samenvatting verschijnt bij woningen met een zonnepanelensysteem of een thuisbatterij.
+- Voor kosten en besparing is een netafnametarief nodig, plus een terugleververgoeding als u voor teruggeleverde energie wordt betaald.
+  Perioden zonder opgeslagen netafnameprijs tellen voor geen van beide mee.
+- Voor **CO₂ bespaard** is een CO₂-verwachting nodig.
+- Voor de berekening van de nauwkeurigheid is een verwachting voor zonne-energie nodig.
+- Apparaten zonder gegevens in de gekozen periode worden niet weergegeven.
+
+Voeg tarieven en verwachtingen toe onder **Configuratie → Tarieven & verwachtingen**, zie [Tarieven & voorspellingen](/nl/tariffs).
+
+## Verschillen \{#differences\}
+
+- **Apps voor omvormers en batterijen:** Die gebruiken hun eigen meters en intervallen en rekenen energie uit de batterij vaak anders mee.
+  Verschillen van enkele procenten zijn normaal.
+- **Elektriciteitsrekening:** Bij **Netkosten** telt alleen de prijs per kWh van uw tarief mee, zonder vaste kosten.
+- **Laadsessies:** Een sessie gebruikt de actuele waarden tijdens het laden, terwijl de pagina **Energie** kwartiertotalen gebruikt.
+  Het aandeel zonne-energie en de prijs van een sessie kunnen afwijken van de waarden die hier bij het laadpunt staan.
+- **Oplaadenergie-overzicht:** Dit oudere venster is alleen gebaseerd op laadsessies en niet op de gegevens van de pagina **Energie**.
+  Het hanteert een eigen referentieprijs, zie [Berekening van de besparing](/nl/faq#savings-calculation).
+- **Meters die hun waarden zelden of in grote stappen bijwerken:** Sommige meters geven hun energiewaarde maar af en toe door, bijv. eens per uur.
+  De energie van het hele uur komt dan in één kwartier terecht.
+  Andere meters tellen in grote stappen, bijv. van 0,1 kWh, en dat is als treden in de grafieken te zien.
+  Deze waarden worden opgeslagen zoals ze binnenkomen en niet afgevlakt.
+  De dagtotalen kloppen, maar de verdeling over de bronnen en de kosten zijn voor deze apparaten benaderingen.

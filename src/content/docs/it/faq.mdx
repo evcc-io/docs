@@ -4,7 +4,7 @@ description: "Risponde alle domande più frequenti su configurazione di evcc, ri
 toc_max_heading_level: 2
 sidebar:
   order: 8
-translatedFrom: "0b24fc73ac90"
+translatedFrom: "badeaa9f282b"
 ---
 
 ## Configurazione \{#configuration\}
@@ -330,7 +330,7 @@ evcc cache clear
 ### Come elimino valori errati dallo storico? \{#delete-history\}
 
 Un errore di configurazione, ad es. un registro o un fattore di scala sbagliato sul contatore di rete, può registrare valori non plausibili come una potenza di diversi megawatt.
-Questi valori falsano i grafici dell’energia e i totali storici, anche dopo che hai corretto la configurazione.
+Questi valori falsano i grafici e i totali della [pagina Energia](/it/features/energy), anche dopo che hai corretto la configurazione.
 Non si possono eliminare nell’interfaccia, ma puoi rimuoverli per un intervallo di tempo tramite l’API REST.
 Per eliminare serve una chiave API, che crei in **Configurazione → Generali → Sicurezza**.
 Fai prima un backup: i valori eliminati non si possono ripristinare e in seguito l’intervallo di tempo resta vuoto.
@@ -393,48 +393,47 @@ Trovi maggiori informazioni su come usiamo i dati nella nostra [informativa sull
 
 ### Calcolo del risparmio \{#savings-calculation\}
 
-In basso a destra nell’interfaccia di evcc trovi la percentuale di energia solare usata per ricaricare i tuoi veicoli (ad es. _85% energia solare_).
+:::note
+La finestra di dialogo **Riepilogo energia caricata** descritta qui usa il precedente calcolo del risparmio e riguarda solo le tue sessioni di ricarica.
+La [pagina Energia](/it/features/energy#savings) la sostituisce e calcola il risparmio per tutta la casa.
+:::
 
-Se ci clicchi sopra, si apre una finestra di dialogo con maggiori dettagli, tra cui il risparmio totale calcolato rispetto alla rete.
-
-Per ottenere cifre attendibili, aggiungi la tariffa di prelievo e quella di immissione in **Configurazione → Tariffe e previsioni**.
+Per aprire la finestra di dialogo, fai clic sul valore in alto a destra nell’intestazione della pagina, ad es. sulla quota solare delle tue sessioni di ricarica.
+La finestra usa la tariffa di prelievo e quella di immissione che aggiungi in **Configurazione → Tariffe e previsioni**.
 In [Tariffe e previsioni](/it/tariffs) trovi una spiegazione dei tipi di tariffa, comprese le tariffe dinamiche come quelle di Octopus Energy.
 
-_Tieni presente che queste statistiche sono approssimative e non vanno considerate perfettamente precise._
+_Tieni presente che queste cifre sono stime e non vanno considerate perfettamente precise._
 
-Per calcolare il risparmio, evcc usa la quantità totale di energia caricata e le fonti di energia usate durante la ricarica (rete, batteria domestica, solare).
+**Quota solare di una sessione di ricarica**
 
-**Cos’è l’energia solare?**
+Se prelevi energia da più fonti contemporaneamente, la tua energia viene assegnata prima alla casa.
+Per casa si intendono tutti i consumatori non controllati da evcc.
+La quota restante viene poi suddivisa tra le sessioni di ricarica.
+Esempio: il tuo impianto fotovoltaico produce 3 kW.
+La casa assorbe tutti e 3 i kW, ad es. per alimentare la lavatrice.
+Contemporaneamente ricarichi l’auto a 3 kW in modalità **Veloce**.
+In questo caso alla casa viene attribuita una quota solare del 100%, all’auto dello 0%.
 
-Per energia solare si intende l’energia che arriva direttamente dall’impianto fotovoltaico e quella fornita da un’eventuale batteria domestica.
-evcc presuppone che la batteria domestica serva principalmente ad accumulare il surplus solare autoprodotto.
-Se la batteria domestica fornisce anche servizi di rete (ad es. Sonnen) o si calibra con energia di rete, questa ipotesi non è sempre corretta.
-Inoltre non vengono considerate le perdite della batteria dovute a conversione e raddrizzamento.
+L’energia fornita dalla batteria domestica conta come energia solare in proporzione alla quota di energia solare usata per caricarla.
+L’energia prelevata dalla rete e accumulata nella batteria conta come energia di rete (vedi [Batteria domestica](/it/features/energy#battery)).
 
-**Calcolo del risparmio / prezzo effettivo**
+**Prezzo di una sessione di ricarica**
 
-L’algoritmo distingue tra prelievo dalla rete ed energia solare autoprodotta (solare e batteria domestica).
+Per l’energia di rete si applica il prezzo di prelievo dalla rete in vigore in quel momento.
+All’energia solare si applica la tariffa di immissione, perché avresti potuto immetterla in rete.
+L’energia fornita dalla batteria domestica costa quanto è costato caricare la batteria.
 
-Il vantaggio economico della tua energia solare si calcola dalla differenza tra il prezzo di prelievo dalla rete (ad es. 30 ct/kWh) e la tariffa di immissione (ad es. 8 ct/kWh).
-In questo esempio ogni kWh di energia autoprodotta costa 22 ct (30 ct meno 8 ct) in meno rispetto al prezzo di prelievo dalla rete.
-Se hai ricaricato un veicolo con 2 kWh di energia tua, questo corrisponde a un risparmio effettivo di 44 ct.
+Esempio: con un prezzo di prelievo dalla rete di 30 ct/kWh e una tariffa di immissione di 8 ct/kWh, una sessione di ricarica con il 100% di energia solare ha un _prezzo effettivo dell’energia_ di 8 ct/kWh.
+Con il 50% di energia solare e il 50% di energia di rete, il prezzo effettivo è di 19 ct/kWh.
+Se non ricevi alcun compenso per l’energia immessa in rete, l’energia solare viene considerata gratuita.
 
-Se hai ricaricato al 100% con la tua energia solare, il _prezzo effettivo dell’energia_ mostrato corrisponde al costo della mancata immissione in rete, cioè alla tariffa di immissione (ad es. 8 ct/kWh).
-Se ricarichi con il 50% di energia solare e il 50% di energia di rete, il _prezzo effettivo dell’energia_ si adatta di conseguenza (ad es. 19 ct/kWh).
+**Risparmio nella finestra di dialogo**
 
-Se non ricevi alcun compenso per l’energia immessa in rete, puoi impostare la tariffa di immissione a 0; l’energia solare viene quindi considerata gratuita.
+La finestra di dialogo somma i valori delle sessioni di ricarica completate nel periodo selezionato.
+Il risparmio è la differenza tra il prezzo medio di queste sessioni e il tuo prezzo attuale di prelievo dalla rete, moltiplicata per l’energia caricata.
+Con una tariffa dinamica si usa la media dei prezzi noti al momento.
+Per la CO₂, il confronto si fa con l’intensità media di CO₂ della regione selezionata.
 
 Sappiamo bene che questo risparmio non dipende solo da evcc.
 Se in una giornata di sole colleghi l’auto a un caricabatterie _non intelligente_, anche una parte dell’energia caricata sarà solare.
 evcc ti aiuta a massimizzare la quota di energia solare che ricarichi.
-
-**Calcolo della quota solare**
-
-Se prelevi energia da più fonti contemporaneamente (ad es. 50% solare, 50% rete), la tua energia autoprodotta viene assegnata prima alla casa.
-Per casa si intendono tutti i consumatori non controllati da evcc.
-La quota restante viene poi suddivisa tra le sessioni di ricarica.
-Esempio: il tuo impianto fotovoltaico produce 3 kW. Questi 3 kW vengono consumati interamente dalla casa (ad es. dalla lavatrice).
-Contemporaneamente ricarichi l’auto con 3 kW (ad es. in modalità **Veloce**).
-In questo caso alla casa viene attribuita una quota solare del 100%, all’auto dello 0%.
-
-Le tariffe dinamiche (Octopus Energy, Awattar, Tibber ecc.) vengono considerate per determinare il prezzo effettivo dell’energia.

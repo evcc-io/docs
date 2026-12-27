@@ -17,13 +17,14 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
-import { checkPage } from "./check-page.mjs";
+import { checkPage, localiseAssets } from "./check-page.mjs";
 import {
   DOCS,
   I18N,
   REPO,
   SCRIPTS,
   langName,
+  listPages,
   pageStatus,
   readJson,
   splitFrontmatter,
@@ -174,7 +175,29 @@ ${read(join(SCRIPTS, "RULES.md"))}
 ${read(join(SCRIPTS, "style", `${lang}.md`))}
 
 # Terms
-${read(join(SCRIPTS, "terms", `${lang}.md`))}`;
+${read(join(SCRIPTS, "terms", `${lang}.md`))}
+
+# Page titles
+A link text or mention that names a page uses its title from this table.
+
+| link | title |
+| --- | --- |
+${pageTitles(lang)}`;
+
+// link and title of every page of a locale as it is before this run, device lists included
+export function pageTitles(lang) {
+  const dict = readJson(join(I18N, `${lang}.json`)) ?? {};
+  const rows = Object.keys(dict)
+    .map((k) => k.match(/^list\.(.+)\.title$/))
+    .filter(Boolean)
+    .map((m) => [m[1], dict[m[0]]]);
+  for (const rel of listPages(lang)) {
+    if (/(^|\/)_|^blog\//.test(rel)) continue;
+    const { title } = splitFrontmatter(read(join(DOCS, lang, rel))).data;
+    if (title) rows.push([rel.replace(/(\/?index)?\.mdx?$/, ""), title]);
+  }
+  return rows.map(([slug, t]) => `| /${lang}/${slug} | ${t} |`).join("\n");
+}
 
 // ---------- pages ----------
 
@@ -267,14 +290,52 @@ function hunkJob(lang, rel, en, old, { enOld, hunks }) {
   };
 }
 
+// [English name, name in the UI of the locale] of the "Device templates" table in the terms file
+const templateNames = (lang) => {
+  const file = join(SCRIPTS, "terms", `${lang}.md`);
+  const table = existsSync(file)
+    ? (read(file).split("## Device templates")[1] ?? "")
+    : "";
+  return [...table.matchAll(/^\| (.+?) \| (.+?) \|$/gm)]
+    .map((m) => [m[1], m[2]])
+    .filter(([en]) => en !== "en" && en !== "---");
+};
+
+// A template name in bold, in a label or as link text has to be the name from the table.
+// Only lines that are new compared to the previous translation count, so an old line never blocks an update.
+export function nameErrors(names, en, tr, old = []) {
+  const off = tr.length - en.length; // a partial has frontmatter only in the translation
+  if (off < 0 || shape(tr.slice(off)) !== shape(en)) return [];
+  const known = new Set(old);
+  const errors = [];
+  en.forEach((line, i) => {
+    const t = tr[i + off];
+    if (known.has(t)) return;
+    for (const [name, want] of names)
+      if (
+        [`**${name}**`, `"${name}"`, `[${name}](`].some((w) =>
+          line.includes(w),
+        ) &&
+        !t.includes(want)
+      )
+        errors.push(
+          `the template "${name}" is called "${want}" in the UI, use exactly that name in: ${t}`,
+        );
+  });
+  return errors;
+}
+
 // write, check, stamp; the line structure is required on all but the last attempt
-async function gate(lang, rel, text, strict) {
+async function gate(lang, rel, text, strict, old) {
   const file = join(DOCS, lang, rel);
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, text);
+  writeFileSync(file, localiseAssets(lang, rel, text));
   const { errors } = await checkPage(lang, rel, { stamp: true });
   const en = read(join(DOCS, "en", rel)).split("\n");
   const tr = dropStamp(text);
+  errors.push(
+    ...nameErrors(templateNames(lang), en, tr, old ? dropStamp(old) : []),
+  );
   if (strict && !errors.length && shape(en) !== shape(tr))
     errors.push(
       `line structure differs from the English (${en.length} lines in en, ${tr.length} in the translation): keep every English line on its own line and blank lines at the same positions`,
@@ -298,7 +359,13 @@ async function produce(lang, rel, job, extra = "") {
       );
     try {
       const text = job.build(answer);
-      errors = await gate(lang, rel, text, job.align && i < ATTEMPTS - 1);
+      errors = await gate(
+        lang,
+        rel,
+        text,
+        job.align && i < ATTEMPTS - 1,
+        job.old,
+      );
       if (!errors.length) return { text, answer };
     } catch (e) {
       errors = [e.message];
@@ -316,6 +383,7 @@ async function translatePage(lang, rel) {
   const job =
     (change && hunkJob(lang, rel, en, old, change)) ||
     fullJob(lang, rel, en, old, change);
+  job.old = old;
   const out = { lang, rel, file, old, mode: job.mode, findings: 0 };
   try {
     const first = await produce(lang, rel, job);
@@ -333,7 +401,7 @@ async function translatePage(lang, rel) {
       `\n\n---\nYour translation:\n${first.answer}\n---\nAn independent reviewer reported the findings below. Apply those that are valid under the rules, leave everything else as it is, and return the complete answer in the same format:\n${findings}`,
     );
     // a fix that breaks the page loses against the version that passed
-    if (fixed.errors) await gate(lang, rel, first.text, false);
+    if (fixed.errors) await gate(lang, rel, first.text, false, old);
     return out;
   } catch (e) {
     return restore({ ...out, errors: [e.message] });
@@ -364,11 +432,19 @@ async function translateChrome(lang) {
   } catch {
     /* not committed yet: only missing keys count */
   }
-  const todo = Object.keys(en).filter(
-    (k) => !(k in cur) || (k in base && base[k] !== en[k]),
+  const stale = (k) => !(k in cur) || (k in base && base[k] !== en[k]);
+  // same English, same translation: a string that is already translated under another key is reused
+  // ponytail: assumes one English string never needs two translations; give it its own English wording if it does
+  const known = new Map(
+    Object.keys(en)
+      .filter((k) => !stale(k))
+      .map((k) => [en[k], cur[k]]),
   );
+  const reused = Object.keys(en).filter((k) => stale(k) && known.has(en[k]));
+  for (const k of reused) cur[k] = known.get(en[k]);
+  const todo = Object.keys(en).filter((k) => stale(k) && !known.has(en[k]));
   const extra = Object.keys(cur).filter((k) => !(k in en));
-  if (!todo.length && !extra.length) return null;
+  if (!todo.length && !extra.length && !reused.length) return null;
   const out = {
     lang,
     rel: relative(REPO, file),
@@ -377,48 +453,88 @@ async function translateChrome(lang) {
     findings: 0,
   };
   const name = langName(lang);
-  const task = `You translate UI strings of the evcc documentation site from English into ${name}. You receive a JSON object and return a JSON object with the same keys and translated values, nothing else. Keep placeholders such as {{count}} or {{href}}, i18next plural suffixes in keys, inline HTML tags and markdown syntax exactly. Rewrite internal links /en/… to /${lang}/… (/integrations/rest-api stays). Sidebar and other short labels are navigation text: short, cased per the style sheet, consistent with the UI strings in the terms below.
+  const task = `You translate UI strings of the evcc documentation site from English into ${name}. You receive a JSON object and return a JSON object with the same keys and translated values, nothing else. Keep placeholders such as {{count}} or {{href}}, i18next plural suffixes in keys, inline HTML tags and markdown syntax exactly. Rewrite internal links /en/… to /${lang}/… (/integrations/rest-api stays). Sidebar and other short labels are navigation text: short, cased per the style sheet, consistent with the UI strings in the terms below and with the existing dictionary: a term that is already translated there keeps that translation. Values of keys ending in ".description" are one sentence of at most 170 characters.
 
 # Style sheet
 ${read(join(SCRIPTS, "style", `${lang}.md`))}
 
 # Terms
-${read(join(SCRIPTS, "terms", `${lang}.md`))}`;
+${read(join(SCRIPTS, "terms", `${lang}.md`))}
+
+# Existing dictionary (English => ${name})
+${Object.keys(en)
+  .filter((k) => !todo.includes(k) && k in cur)
+  .map((k) => `${k}: ${en[k]} => ${cur[k]}`)
+  .join("\n")}`;
   const input = JSON.stringify(
     Object.fromEntries(todo.map((k) => [k, en[k]])),
     null,
     2,
   );
-  let errors = [];
   let answer = "";
-  try {
-    for (let i = 0; i < ATTEMPTS && todo.length; i++) {
+  // valid values go to cur, the rest comes back as errors
+  const check = () => {
+    const errors = [];
+    let tr = {};
+    try {
+      tr = JSON.parse(unfence(answer));
+    } catch (e) {
+      errors.push(`not valid JSON: ${e.message}`);
+    }
+    for (const k of todo) {
+      if (typeof tr[k] !== "string" || !tr[k].trim())
+        errors.push(`${k}: missing`);
+      else if (placeholders(tr[k]) !== placeholders(en[k]))
+        errors.push(`${k}: placeholders or HTML tags differ from the English`);
+      else if (/(^|["'(\s])\/en\//.test(tr[k]))
+        errors.push(`${k}: /en/ link left, use /${lang}/`);
+      else if (k.endsWith(".description") && tr[k].length > 170)
+        errors.push(
+          `${k}: ${tr[k].length} characters, at most 170 are allowed`,
+        );
+      else cur[k] = tr[k];
+    }
+    return errors;
+  };
+  // model -> check, with the errors fed back
+  const produce = async (note) => {
+    let errors = [];
+    for (let i = 0; i < ATTEMPTS; i++) {
+      const feedback = errors.length
+        ? `Fix these errors and return the complete JSON object:\n${errors.map((e) => `- ${e}`).join("\n")}`
+        : note;
       answer = await llm(
         MODEL,
         task,
-        errors.length
-          ? `${input}\n\n---\nYour previous answer:\n${answer}\n---\nFix these errors and return the complete JSON object:\n${errors.map((e) => `- ${e}`).join("\n")}`
+        feedback
+          ? `${input}\n\n---\nYour previous answer:\n${answer}\n---\n${feedback}`
           : input,
       );
-      errors = [];
-      let tr = {};
-      try {
-        tr = JSON.parse(unfence(answer));
-      } catch (e) {
-        errors.push(`not valid JSON: ${e.message}`);
-      }
-      for (const k of todo) {
-        if (typeof tr[k] !== "string" || !tr[k].trim())
-          errors.push(`${k}: missing`);
-        else if (placeholders(tr[k]) !== placeholders(en[k]))
-          errors.push(
-            `${k}: placeholders or HTML tags differ from the English`,
-          );
-        else if (/(^|["'(\s])\/en\//.test(tr[k]))
-          errors.push(`${k}: /en/ link left, use /${lang}/`);
-        else cur[k] = tr[k];
-      }
+      errors = check();
       if (!errors.length) break;
+    }
+    return errors;
+  };
+  let errors = [];
+  try {
+    if (todo.length) errors = await produce("");
+    if (todo.length && !errors.length) {
+      const findings = (
+        await llm(
+          REVIEW_MODEL,
+          `You are an independent reviewer of ${name} UI strings of the evcc documentation site. Report only real errors: changed meaning, a term that differs from the terms or from the existing dictionary below, wrong form of address, English left untranslated, wording a native reader would stumble over. Answer with exactly OK when there is nothing to report. Otherwise write one line per finding: the key, what is wrong, and the corrected value.\n\n${task.slice(task.indexOf("# Style sheet"))}`,
+          `## English\n${input}\n\n## ${name}\n${answer}`,
+        )
+      ).trim();
+      if (!/^OK\b/.test(findings)) {
+        out.findings = findings.split("\n").filter((l) => l.trim()).length;
+        const passed = { ...cur };
+        const fixed = await produce(
+          `An independent reviewer reported the findings below. Apply those that are valid, leave everything else as it is, and return the complete JSON object:\n${findings}`,
+        );
+        // a fix that breaks a value loses against the version that passed
+        if (fixed.length) Object.assign(cur, passed);
+      }
     }
   } catch (e) {
     errors = [e.message];
@@ -464,12 +580,22 @@ async function main() {
   const jobs = [];
   const results = [];
   let removed = 0;
+  let assets = 0;
   for (const lang of langs) {
     const st = pageStatus(lang);
     for (const rel of [...st.missing, ...st.outdated])
       if (!only || only.includes(rel))
         jobs.push(() => translatePage(lang, rel));
     if (only) continue;
+    // pages that are up to date still get the locale's own assets, without a model
+    for (const rel of st.current) {
+      const file = join(DOCS, lang, rel);
+      const text = read(file);
+      const fixed = localiseAssets(lang, rel, text);
+      if (fixed === text) continue;
+      writeFileSync(file, fixed);
+      assets++;
+    }
     jobs.push(() => translateChrome(lang));
     for (const rel of st.orphaned) {
       rmSync(join(DOCS, lang, rel)); // English page is gone
@@ -506,7 +632,7 @@ async function main() {
   const count = (mode) =>
     results.filter((r) => !r.errors && r.mode === mode).length;
   const summary = [
-    `Translations (${MODEL}): ${count("hunks")} pages updated, ${count("update")} updated as a whole page, ${count("full")} newly translated, ${count("chrome")} UI dictionaries, ${removed} orphaned pages removed, ${failed.length} failed.`,
+    `Translations (${MODEL}): ${count("hunks")} pages updated, ${count("update")} updated as a whole page, ${count("full")} newly translated, ${count("chrome")} UI dictionaries, ${removed} orphaned pages removed, ${assets} pages switched to localised assets, ${failed.length} failed.`,
     ...failed.map(
       (r) => `- FAILED ${r.lang} ${r.rel}: ${r.errors.slice(0, 3).join("; ")}`,
     ),

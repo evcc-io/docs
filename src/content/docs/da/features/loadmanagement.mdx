@@ -1,192 +1,239 @@
 ---
 title: "Belastningsstyring"
-description: "Belastningsstyring samler ladepunkter i kredsløb med en maksimal strøm eller effekt, så flere opladere aldrig overbelaster din elinstallation."
+description: "Opsæt kredsløb med en strøm- eller effektgrænse, så dine ladepunkter og varmeenheder ikke tilsammen overbelaster nettilslutningen eller en undertavle."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Eksperimentel]
-Funktionen belastningsstyring er stadig eksperimentel. Den fungerer muligvis ikke som forventet sammen med visse andre funktioner.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licens]
+Der indføres på sigt en separat licens til større installationer.
+Belastningsstyring forbliver gratis for små installationer.
 :::
 
-Funktionen belastningsstyring/lastbalancering kan bruges til at begrænse opladernes effekt, så kredsløbene ikke overbelastes og sikringerne ikke slår fra.
-Fordi effekten begrænses, kan funktionen også være nyttig, hvis du vil undgå utilsigtede høje forbrugsspidser.
-Til det formål kan et ladepunkt tildeles et kredsløb (`circuit`).
-Et kredsløb (`circuit`) kan have en maksimal strøm (`maxCurrent`) og/eller en maksimal effekt (`maxPower`).
-Systemet er hierarkisk opbygget, dvs. et kredsløb kan være en del af et overordnet kredsløb.
+Belastningsstyring holder dine ladepunkter og varmeenheder inden for elinstallationens grænser.
+Du samler dem i _kredsløb_.
+Hvert kredsløb har en maksimal strøm, en maksimal effekt eller begge dele.
+Når et kredsløb når sin grænse, får dets ladepunkter og varmeenheder kun den effekt, der stadig er til rådighed.
+Kredsløb kan ligge under hinanden, f.eks. en undertavle i garagen under nettilslutningen.
+En effektgrænse hjælper også med at undgå høje forbrugsspidser.
 
-:::note[Opsætning via brugerfladen]
-Denne side beskriver opsætningen via filen `evcc.yaml`.
-Opsætningen er også mulig via brugerfladen.
+## Opsætning \{#setup\}
 
-Kredsløb kan defineres under **Opsætning → Belastningsstyring**.
-Indtastningen sker i YAML-format og svarer til indholdet under `circuits:` i de følgende eksempler.
-Vi arbejder på at erstatte dette med en formularbaseret løsning.
+Du opsætter kredsløb under **Opsætning → Belastningsstyring**.
 
-Derefter kan hvert ladepunkt tildeles et kredsløb under **Opsætning → Ladere og varmelegemer → [navn]** (genstart påkrævet).
-:::
+<Steps>
 
-## Opsætning
+1. **Opret hovedkredsløbet**
 
-Afsnittet `circuits` definerer kredsløbene.
-Hvert ladepunkt kan derefter tildeles et kredsløb.
+   Vælg **Tilføj hovedkredsløb**.
+   _Hovedkredsløbet_ er det øverste niveau i din installation, normalt nettilslutningen.
+   Giv det en **Titel**, og indtast dets grænser.
+   **Maksimal strømstyrke** er strømmen pr. fase, f.eks. hovedsikringens mærkestrøm.
+   **Maksimal effekt** er kredsløbets samlede effekt i W.
+   Begge felter er valgfrie, og grænserne overvåges uafhængigt af hinanden.
+   Et tomt felt betyder, at der ikke er nogen grænse.
 
-### Eksempel: hovedkredsløb
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Hovedkredsløb med strømgrænse, effektgrænse og elnetsmåler"
+   />
 
-```yaml
-circuits:
-  - name: main # entydigt navn, andre kredsløb henviser til det via parent
-    title: "hovedkredsløb" # navn til brugerfladen (endnu ikke implementeret i brugerfladen)
-    maxCurrent: 63 # 63A (valgfri)
-    maxPower: 30000 # 30kW (valgfri)
-    meter: grid # valgfri
+2. **Vælg måleren**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   **Vælg måler** bestemmer, hvordan hovedkredsløbets belastning måles.
 
-Denne opsætning definerer hovedkredsløbet `main` med en maksimal effekt på 30 kW og en maksimal strøm på 63 A pr. fase.
-Ladepunkterne _Garage_ og _Carport_ er tildelt dette kredsløb.
-Hvis andre forbrugsenheder som en ovn eller en varmepumpe tilsammen bruger 50 A (det kræver en måler), må ladepunkterne kun bruge de resterende 13 A.
-Da elnetsmåleren er tildelt dette kredsløb, bliver ladepunkternes effekt neddroslet, så grænserne ikke overskrides ved tilslutningen til elnettet.
-Uden tildelt elnetsmåler gælder grænserne direkte for summen af alle ladepunkter.
+   **Elnetsmåler** bruger installationens elnetsmåler.
+   Indstillingen er valgt på forhånd og er kun tilgængelig, hvis der er konfigureret en elnetsmåler.
+   Grænserne gælder så for hele nettilslutningen, inklusive husets forbrug.
 
-### Eksempel: indlejrede kredsløb
+   Vælg **Dedikeret måler**, hvis dine ladepunkter har deres egen forsyningsledning med en separat måler.
+   Vælg **Tilføj dedikeret energimåler** for at opsætte måleren.
+   Grænserne gælder så kun for denne forsyningsledning.
 
-```yaml
-circuits:
-  - name: main
-    title: "hovedkredsløb"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Med **Ingen måler** beregnes belastningen som summen af alle tildelte ladepunkter, varmeenheder og underkredsløb.
+   Husets forbrug tæller ikke med, så nettilslutningen kan stadig blive overbelastet.
+   Det anbefales kraftigt at bruge en måler på hovedkredsløbet.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Varmepumpe
-    circuit: main
-```
+3. **Tilføj underkredsløb**
 
-Her har vi to kredsløb, `garage` og `carport`, som begge ligger under hovedkredsløbet (`parent: main`).
-Kredsløbet `main` har en maksimal strøm på 48 A.
-Kredsløbene `garage` og `carport` har hver en maksimal strøm på 32 A.
-Ladepunkterne Garage A, Garage B og Garage C er tildelt kredsløbet `garage` (`circuit: garage`).
-Ladepunkterne Carport A og Carport B er tildelt kredsløbet `carport` (`circuit: carport`).
-Kredsløbene `garage` og `carport` samt varmepumpen er tilsluttet direkte til hovedkredsløbet (`main`).
-Reguleringen sikrer, at grænserne for de enkelte kredsløb ikke overskrides på noget tidspunkt.
+   Vælg **Tilføj underkredsløb** under et kredsløb for hver undertavle med egen sikring, f.eks. i en garage eller carport.
+   Hvert underkredsløb får sin egen titel og sine egne grænser.
+   **Energimåler** er valgfri her.
+   En måler er nyttig, hvis andre forbrugsenheder er tilsluttet samme sikring.
 
-**Vigtigt:** Der skal altid være præcis ét hovedkredsløb (et kredsløb uden egenskaben `parent`).
+4. **Tildel ladepunkter og varmeenheder**
 
-:::note[Ekstern grænse (§ 14a, § 9)]
-Når en [ekstern grænse](/da/external-limit) er aktiv, begrænser den hovedkredsløbets effekt.
-Det vises med meddelelsen ”Forbrug begrænset” på kortet Belastningsstyring.
-:::
+   Ladepunkter og varmeenheder uden kredsløb står under **Ikke tildelt**.
+   Træk en enhed over på et kredsløb, eller vælg først enheden og derefter kredsløbet.
+   Du flytter en enhed til et andet kredsløb på samme måde.
+   Flyt enheden tilbage til **Ikke tildelt** for at fjerne tildelingen.
+   Belastningsstyringen begrænser ikke enheder uden kredsløb.
+   Deaktiverede ladepunkter kan ikke flyttes.
 
-## Måling
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Tildeling af et ladepunkt til et kredsløb"
+   />
 
-Som standard beregner styringen den aktuelle effekt og strøm ud fra summen af de pågældende ladepunkter.
-Hvis kredsløbet (`circuit`) får tildelt en måler (`meter`), tages den reelle belastning også i betragtning.
-Det er især nyttigt, hvis andre forbrugsenheder også sidder på samme sikring.
+5. **Genstart**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Kredsløb og tildelinger gemmes med det samme og træder i kraft efter en genstart.
+   Vælg **Genstart** i meddelelsen nederst på siden.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Eksempel \{#example\}
 
-Bemærk: Hvis måleren ikke allerede har en anden funktion (f.eks. `grid`), skal den tilføjes som ekstra måler under `site.meters.ext`.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Nettilslutning med to underkredsløb"
+/>
 
-## Grænser
+Hovedkredsløbet _Nettilslutning_ er begrænset til 63 A pr. fase og 30 kW og bruger elnetsmåleren.
+Underkredsløbene _Garage_ og _Carport_ ligger under det og er begrænset til henholdsvis 25 A og 16 A.
+De to opladere i garagen kan hver lade med 16 A, men tilsammen trækker de aldrig mere end 25 A.
+Varmepumpen er tildelt direkte til hovedkredsløbet.
 
-På hvert kredsløb kan der konfigureres både en maksimal strøm pr. fase (`maxCurrent`) og en maksimal effekt (`maxPower`).
-Hvis værdierne er konfigureret, overvåges de uafhængigt af hinanden.
-En værdi på `0` betyder ingen grænse, ligesom hvis indstillingen udelades.
+Grænserne for en enheds kredsløb og alle overordnede kredsløb gælder samtidig.
+Hvis ovnen og andre forbrugsenheder i huset allerede trækker 50 A på én fase, er der kun 13 A tilbage til alle ladepunkter og varmepumpen tilsammen, uanset hvor meget underkredsløbene tillader.
 
-### Eksterne grænser
+## Overvågning \{#monitoring\}
 
-Ved behov kan der også defineres eksterne grænser med `GetMaxCurrent` og `GetMaxPower`. Hvis der opstår en fejl, gælder de foruddefinerede grænser.
-Også her betyder `0` ingen grænse og blokerer ikke kredsløbet.
-For at stoppe al opladning på et kredsløb skal der i stedet returneres en meget lille værdi som f.eks. `1`.
+Efter genstarten viser kortet **Belastningsstyring** på opsætningssiden de aktuelle værdier for hvert kredsløb.
+Ved siden af grænsen kan du se kredsløbets samlede effekt og strømmen på den mest belastede fase.
+Strømmen vises kun for kredsløb med en strømgrænse.
+Ladepunkter og varmeenheder vises med deres effekt under det kredsløb, de er tildelt.
 
-Eksempel:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Kortet Belastningsstyring med aktuelle værdier"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "hovedkredsløb"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+En bjælke bliver orange, kort før grænsen nås, og rød, når den overskrides.
+Uden en effektgrænse er effektbjælken stribet.
+En stribet gul bjælke betyder, at der i øjeblikket løber effekt ud af kredsløbet, f.eks. når elnetsmåleren registrerer eksport fra solcelleanlægget.
+**Ingen måler** ved hovedkredsløbet minder dig om, at husets forbrug ikke tæller med.
 
-:::note[Bemærk]
-En ekstern grænse kan bruges til at efterkomme styringskrav fra netselskabet.
-Du kan læse mere under [Ekstern grænse](/da/external-limit).
-:::
+## Krav til målere \{#meter\}
 
-## Faseskift
+En måler på et kredsløb med en strømgrænse skal levere strømværdier for hver fase.
+Hvis en dedikeret måler ikke leverer værdier i mere end et minut, behandles kredsløbet som overbelastet.
+Opladningen i kredsløbet stopper så, indtil måleren svarer igen.
 
-For opladere med automatisk faseskift (1P/3P) kan belastningsstyringen skifte faser, så opladningen holder sig inden for de konfigurerede grænser.
-Når den tilgængelige effekt ikke rækker til 3-faset opladning, skifter evcc automatisk til 1-faset opladning.
+## Ekstern grænse \{#external-limit\}
 
-Det gælder også i tilstanden **Hurtig** og ved opladning efter ladeplan.
-Hvis belastningsstyringen f.eks. begrænser den tilgængelige effekt til 3,5 kW, skifter evcc til 1-faset opladning (fra 1,4 kW) i stedet for at sætte opladningen på pause.
+En aktiv [ekstern grænse (§14a, §9)](/da/external-limit), f.eks. en effektreduktion fra netselskabet efter § 14a i den tyske EnWG, begrænser hovedkredsløbet ud over dets egne grænser.
+Det gælder også, hvis hovedkredsløbet ikke har sin egen effektgrænse.
+Effekten reduceres tilsvarende for alle ladepunkter og varmeenheder, der er tildelt et kredsløb.
 
-**Forudsætning:** Opladeren skal understøtte faseskift.
+Mens grænsen er aktiv, viser kortet **Belastningsstyring** meddelelsen **Forbrug begrænset**.
+Bjælkerne viser fortsat værdierne i forhold til de grænser, du har angivet.
+Den aktuelt tilladte effekt vises på kortet **Ekstern grænse**.
 
-## Opsætning af opladeren
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Aktiv ekstern grænse på opsætningssiden"
+/>
+
+### Spidsværdi for import fra elnettet 🧪 \{#peak\}
+
+Med en effekttarif afhænger en del af netbetalingen af månedens højeste gennemsnitlige importeffekt over 15 minutter.
+Belastningsstyringen kan holde importen fra elnettet under en værdi, du vælger.
+Funktionen er eksperimentel og tilbydes i øjeblikket for Østrig og Belgien, afhængigt af det **Land**, du har valgt under **Opsætning → Anlæg**.
+
+Aktivér eksperimentelle funktioner under **Opsætning → Eksperimentel**.
+Indstillingen findes derefter under **Opsætning → Ekstern grænse → Statisk grænse**.
+Aktivér **Grid import peak**, og indtast den effekt i kW, som du vil holde dig under.
+Indstillingen træder i kraft uden genstart.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Spidsværdi for import fra elnettet med daglige spidsværdier for indeværende måned"
+/>
+
+Effekten reduceres for ladepunkter og varmeenheder, der er tildelt et kredsløb, så den gennemsnitlige importeffekt fra elnettet i hvert 15-minutters interval holder sig under grænsen.
+Hvis grænsen alligevel overskrides, f.eks. på grund af andre forbrugsenheder i huset, gælder den nye spidsværdi som grænse indtil månedens udgang, da den alligevel afregnes.
+Oversigten viser den højeste værdi for hver dag og hvornår grænsen blev overskredet første gang.
+
+Så snart et ladepunkt er i tilstanden **Hurtig**, eller en varmeenhed er i tilstanden **Boost** eller **Aktiveret**, sættes grænsen ud af kraft for hele installationen, og en højere spidsværdi accepteres.
+Det gælder også, når der ikke er tilsluttet et køretøj.
+
+Grænsen kræver et hovedkredsløb med **Elnetsmåler**.
+På kortet **Belastningsstyring** er grænsen markeret som **Grid peak limit** på hovedkredsløbets bjælke.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Grænse for spidsværdien for import fra elnettet på kortet Belastningsstyring"
+/>
+
+## Hjemmebatteri \{#battery\}
+
+[Netladning](/da/features/battery#gridcharge) af hjemmebatteriet indgår i belastningsstyringen, når hovedkredsløbet har en måler.
+Netladningen starter kun, når der er tilstrækkelig ledig kapacitet i hovedkredsløbet til batteriets ladeeffekt.
+Den sættes på pause, så snart kredsløbet overskrider en af sine grænser.
+En aktiv ekstern grænse og spidsværdien for import fra elnettet tæller også med.
+Igangværende opladning neddrosles ikke for at frigøre kapacitet til batteriet.
+Mens batteriet oplades fra elnettet, får ladepunkter og varmeenheder kun den resterende kapacitet.
+
+Uden en måler på hovedkredsløbet tages netladning ikke i betragtning og kan overbelaste nettilslutningen.
+
+For at det kan fungere, skal batteriets ladeeffekt være kendt.
+Mange batterier har indstillingen **Maksimal ladeeffekt** under **Vis avancerede indstillinger**.
+Hvis værdien ikke er kendt, starter netladningen ikke.
+
+Yderligere to indstillinger findes indtil videre kun for enkelte integrationer, f.eks. Home Assistant.
+**Ladeeffekt fra elnettet** er den effekt, netladningen kræver ved nettilslutningen, hvis den afviger fra den maksimale ladeeffekt.
+**Netladning undtaget fra belastningsstyring** er beregnet til invertere, der selv holder deres import fra elnettet inden for nettilslutningens grænser.
+Batteriet oplades så fra elnettet uafhængigt af kredsløbet.
+Med flere batterier venter de alle, hvis blot ét batteri uden denne indstilling stadig mangler ledig kapacitet.
+
+## Ladeplaner og optimizer \{#planning\}
+
+[Ladeplaner](/da/features/plans) tager højde for den laveste effektgrænse for ladepunktets kredsløb og alle overordnede kredsløb, inklusive en aktiv ekstern grænse og spidsværdien for import fra elnettet.
+En ladeplan starter derfor tidligere, hvis et kredsløb ikke tillader fuld ladeeffekt.
+Strømgrænser tages ikke i betragtning, når en ladeplan beregnes.
+
+[Optimizer 🧪](/da/features/optimizer) planlægger import fra elnettet og opladning inden for strøm- og effektgrænserne for hovedkredsløbet og dets underkredsløb.
+
+## Faseskift \{#phases\}
+
+For opladere med automatisk faseskift (1P/3P) bruger belastningsstyringen faseskift til at holde opladningen inden for grænserne.
+Når den tilgængelige effekt i et kredsløb ikke rækker til 3-faset opladning, skifter opladeren til 1-faset opladning i stedet for at sætte opladningen på pause.
+Hvis der kun er 3,5 kW tilbage i et kredsløb, fortsætter køretøjet med at lade på én fase, hvilket er muligt fra 1,4 kW.
+
+Belastningsstyringen skifter også faser i tilstanden **Hurtig** og ved opladning efter ladeplan.
+
+## Dynamiske grænser \{#dynamic-limits\}
+
+Et kredsløbs grænser kan også læses fra et [plugin](/da/reference/plugins), f.eks. når et andet system leverer dem via MQTT.
+Vælg **Bruger-defineret kredsløb** under **Kredsløb** i dialogboksen for kredsløbet.
+Editoren, der åbner, indeholder et eksempel på dynamiske grænser.
+Siden [circuits](/da/reference/configuration/circuits#getmaxcurrent) beskriver indstillingerne.
+Titel og måler angives stadig i formularen, og det overordnede kredsløb bestemmes af, hvor du tilføjer kredsløbet.
+
+En dynamisk grænse erstatter den statiske grænse.
+Hvis pluginet returnerer en fejl, gælder den statiske grænse.
+Der bør altid angives en statisk grænse, da kredsløbet ellers ikke har nogen grænse i det tilfælde.
+En tidsgrænse for pluginet sikrer, at forældede værdier tæller som en fejl.
+
+En værdi på `0` betyder, at der ikke er nogen grænse, og blokerer ikke kredsløbet.
+Hvis al opladning i et kredsløb skal stoppes, skal pluginet i stedet returnere en meget lille værdi som f.eks. `1`.
+
+## Opsætning af opladeren \{#charger\}
 
 Nogle opladere har deres egne funktioner til belastningsstyring.
 Det anbefales kraftigt at deaktivere dem eller bruge opladere uden indbygget intelligens.
-evcc forventer, at enhederne udfører kommandoerne fra evcc direkte.
+Enhederne forventes at udføre de kommandoer, de modtager, direkte.
 Andre opsætninger kan føre til uventet adfærd, og dem skal du selv teste grundigt.
 
-## Begrænsninger
+## Begrænsninger \{#restrictions\}
 
-:::note
-Kommerciel brug af belastningsstyring vil senere kræve en separat licens.
-Privat brug i mindre installationer forbliver gratis.
-:::
-
-- Aktuelle værdier og grænser for de enkelte kredsløb vises på opsætningssiden i brugerfladen. Visning ved ladepunktet er planlagt.
-- Indstillinger for `priority` på ladepunktet tages endnu ikke i betragtning.
-- Nye opladningssessioner får kun den resterende kapacitet i kredsløbet.
-  Omfordeling mellem aktive opladningssessioner understøttes endnu ikke.
-- [Netladning](/da/features/battery#gridcharge) af hjemmebatteriet tages ikke i betragtning. Når hjemmebatteriet aktivt oplades fra elnettet, indgår dette forbrug ikke i belastningsstyringens beregninger. Mens et signal om [effektreduktion efter § 14a](/da/external-limit) er aktivt, sættes netladningen dog automatisk på pause.
+- Grænserne vises kun på opsætningssiden.
+  Opladning-siden viser ikke, når et ladepunkt neddrosles af belastningsstyringen.
+- Der tages ikke højde for ladepunktets **Prioritet**.
+- Et ladepunkt, der starter senere, får kun den kapacitet, der er tilbage i dets kredsløb.
+  Den tilgængelige effekt omfordeles ikke mellem ladepunkter, der allerede er aktive.

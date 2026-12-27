@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Stel in evcc.yaml tarieven voor netafname, teruglevering, COâ en voorspelling van zonne-energie in, voor besparingen, slimme laadplannen en netbeheerkosten per tijdvak."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 U kunt uw energietarief en, indien van toepassing, uw terugleververgoeding opgeven.
-evcc gebruikt deze waarden voor een globale [berekening van de besparing](/nl/faq#statistical-data) die in de webinterface wordt weergegeven.
+evcc gebruikt deze waarden voor de [kosten en besparing](/nl/features/energy#savings) die op de Energie-pagina worden weergegeven en voor de prijs van laadsessies.
 Deze gegevens worden ook door de [planner](/nl/features/plans) gebruikt voor prijs- en CO₂-geoptimaliseerd laden.
 
 **Structuur**

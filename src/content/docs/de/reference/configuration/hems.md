@@ -3,7 +3,7 @@ title: "hems"
 description: "So richtest du in der evcc.yaml die externe Begrenzung von Verbrauch und Einspeisung ein, z. B. für § 14a EnWG oder § 9 EEG, per Relais, FNN-Steuerbox oder EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 Unter `hems` wird die externe Begrenzung von Verbrauchsleistung und Einspeisung konfiguriert.

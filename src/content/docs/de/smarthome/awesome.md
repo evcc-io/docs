@@ -1,7 +1,7 @@
 ---
 title: "Weitere tolle Projekte"
 description: "Community-Projekte rund um evcc, von Grafana-Dashboards und E-Ink-Displays bis zu Automatisierungen für Preislimits und Netzspitzen."
-translatedFrom: "f8840e51594c"
+translatedFrom: "44911bd98870"
 ---
 
 Die evcc-Community ist kreativ.
@@ -17,6 +17,7 @@ Alle werden von ihren Autoren unabhängig entwickelt und sind nicht Teil von evc
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): macOS-Menüleisten-App mit Live-Energieübersicht und Ladestatus
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): Touch-Display neben der Wallbox (ESP32-4848S040C), das Ladeleistung und PV-Anteil zeigt und die Lademodi umschaltet, und es lässt sich direkt aus dem Browser installieren
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): Rundes Display mit Drehknopf neben der Wallbox (ESP32-C3), das PV- und Ladeleistung, Ladestände und aktive Phasen zeigt und die Lademodi umschaltet. Es läuft als ESPHome-Paket für Home Assistant oder als eigenständige Firmware, die direkt mit evcc kommuniziert.
+- [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): Ein kleines Desktop-Programm, das einen Export der Ladevorgänge aus evcc (.xlsx, .csv oder .json) einliest, dich Abrechnungsmonat, Fahrer, Ladepunkt, Kennung, Fahrzeug und Strompreis auswählen lässt und einen ein- oder mehrseitigen PDF-Bericht im A4-Format mit den Ladevorgängen erstellt.
 
 ## Automatisierungen und Steuerung {#automations}
 

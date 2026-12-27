@@ -3,7 +3,7 @@ title: "MQTT-API"
 description: "Toont alle MQTT-topics die evcc over uw locatie, laadpunten, voertuigen en thuisbatterij publiceert, en de topics waarmee u modi, limieten of laadplannen wijzigt."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 De [API-status](/nl/reference/state) wordt ook via MQTT gepubliceerd.
@@ -20,11 +20,18 @@ Elk veld wordt een eigen topic, en geneste objecten en lijsten worden omgezet in
 - `evcc/site/grid/power`: huidig netvermogen (W, positief = netafname)
 - `evcc/site/battery/power`: batterijvermogen (W, positief = ontlading)
 - `evcc/site/battery/soc`: laadniveau van de batterij (%)
-- `evcc/site/greenShareHome`: aandeel zelf opgewekte energie in het verbruik in huis (0–1)
-- `evcc/site/greenShareLoadpoints`: aandeel zelf opgewekte energie in het verbruik van de laadpunten (0–1)
+- `evcc/site/battery/price`: prijs van de in de batterij opgeslagen energie (per kWh)
+- `evcc/site/battery/co2`: CO₂-uitstoot van de in de batterij opgeslagen energie (g/kWh)
+- `evcc/site/battery/pvShare`: aandeel zonne-energie in de energie die in de batterij is opgeslagen (0–1)
+- `evcc/site/autarkyHome`: aandeel van het huidige verbruik in huis dat rechtstreeks of via de batterij door zonne-energie wordt gedekt (0–1)
+- `evcc/site/autarkyLoadpoints`: aandeel van het huidige verbruik van de laadpunten dat rechtstreeks of via de batterij door zonne-energie wordt gedekt (0–1)
 - `evcc/site/tariffGrid`: huidig netafnametarief
 - `evcc/site/tariffFeedIn`: huidige terugleververgoeding
 - `evcc/site/tariffCo2`: huidige CO₂-intensiteit
+- `evcc/site/tariffPriceHome`: huidige prijs van het verbruik in huis (per kWh), waarbij voor zonne-energie de terugleververgoeding geldt en voor energie uit de batterij de prijs van de opgeslagen energie
+- `evcc/site/tariffCo2Home`: huidige CO₂-uitstoot van het verbruik in huis (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: huidige prijs voor laden (per kWh), op dezelfde manier berekend
+- `evcc/site/tariffCo2Loadpoints`: huidige CO₂-uitstoot van het laden (g/kWh)
 - `evcc/site/batteryGridChargeActive`: batterij wordt met netstroom geladen (true/false)
 
 ### Laadpunten

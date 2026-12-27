@@ -3,7 +3,7 @@ title: "MQTT-API"
 description: "Her ser du alle MQTT-topics, evcc udgiver om anlæg, ladepunkter, køretøjer og hjemmebatteri, og dem, du kan skrive til til at ændre tilstande, grænser eller ladeplaner."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 [API-statussen](/da/reference/state) udgives også via MQTT.
@@ -20,11 +20,18 @@ Hvert felt bliver sit eget topic, og indlejrede objekter og lister omdannes til 
 - `evcc/site/grid/power`: aktuel effekt ved elnettet (W, positiv = import)
 - `evcc/site/battery/power`: batterieffekt (W, positiv = afladning)
 - `evcc/site/battery/soc`: batteriets opladningsniveau (%)
-- `evcc/site/greenShareHome`: andel af egenproduceret energi i husforbruget (0–1)
-- `evcc/site/greenShareLoadpoints`: andel af egenproduceret energi i ladepunkternes forbrug (0–1)
+- `evcc/site/battery/price`: pris på energien lagret i batteriet (pr. kWh)
+- `evcc/site/battery/co2`: CO₂-intensitet for energien lagret i batteriet (g/kWh)
+- `evcc/site/battery/pvShare`: solandel af energien lagret i batteriet (0–1)
+- `evcc/site/autarkyHome`: selvforsyningsgrad for det aktuelle husforbrug, dvs. den andel, der dækkes af solenergi direkte eller via batteriet (0–1)
+- `evcc/site/autarkyLoadpoints`: selvforsyningsgrad for ladepunkternes aktuelle forbrug, dvs. den andel, der dækkes af solenergi direkte eller via batteriet (0–1)
 - `evcc/site/tariffGrid`: aktuel importtarif
 - `evcc/site/tariffFeedIn`: aktuel eksporttarif
 - `evcc/site/tariffCo2`: aktuel CO₂-intensitet
+- `evcc/site/tariffPriceHome`: aktuel pris for husforbruget (pr. kWh), hvor solenergi værdisættes til eksporttariffen og batterienergi til prisen på den lagrede energi
+- `evcc/site/tariffCo2Home`: aktuel CO₂-intensitet for husforbruget (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: aktuel pris for opladning (pr. kWh), beregnet på samme måde
+- `evcc/site/tariffCo2Loadpoints`: aktuel CO₂-intensitet for opladning (g/kWh)
 - `evcc/site/batteryGridChargeActive`: batteriopladning fra elnettet aktiv (true/false)
 
 ### Ladepunkter

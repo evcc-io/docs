@@ -52,11 +52,14 @@ const tr = (key) =>
       .map(([lang, d]) => [lang, d[key]]),
   );
 // Sidebar entry label: English text plus all translations of `sidebar.<id>`.
-/** @param {string} id */
-const label = (id) => {
-  const { en, ...translations } = tr(`sidebar.${id}`);
+/** @param {string} id @param {string} [key] */
+const label = (id, key = `sidebar.${id}`) => {
+  const { en, ...translations } = tr(key);
   return { label: en, translations };
 };
+// Device list pages have one string for menu entry, page title and breadcrumb: `list.<id>.title`.
+/** @param {string} id */
+const listLabel = (id) => label(id, `list.${id}.title`);
 
 export default defineConfig({
   site: "https://docs.evcc.io",
@@ -102,9 +105,16 @@ export default defineConfig({
     "/en/integrations/home-assistant": "/en/smarthome/home-assistant",
     "/de/integrations/home-assistant": "/de/smarthome/home-assistant",
     ...Object.fromEntries(
-      LANGS.map((l) => [
-        `/${l}/installation/considerations`,
-        `/${l}/buyers-guide`,
+      LANGS.flatMap((l) => [
+        [`/${l}/installation/considerations`, `/${l}/buyers-guide`],
+        [
+          `/${l}/features/co2`,
+          `/${l}/features/dynamic-prices#clean-grid-charging`,
+        ],
+        [
+          `/${l}/features/dynamic-feedin`,
+          `/${l}/features/dynamic-prices#feed-in-priority`,
+        ],
       ]),
     ),
   },
@@ -255,6 +265,8 @@ export default defineConfig({
               // starlight-openapi and starlight-blog routes are not visible to the validator
               "/integrations/rest-api{,/**}",
               `/${LANG_GLOB}/blog`,
+              // redirects to the merged page, translated pages link here until they are retranslated
+              `/${LANG_GLOB}/features/{co2,dynamic-feedin}{,#*}`,
             ].some((glob) => matchesGlob(link.split("?")[0], glob)),
         }),
       ],
@@ -302,23 +314,23 @@ export default defineConfig({
           items: [
             { ...label("buyersGuide"), slug: "buyers-guide" },
             {
-              ...label("chargers"),
+              ...listLabel("chargers"),
               link: "/chargers",
             },
             {
-              ...label("meters"),
+              ...listLabel("meters"),
               link: "/meters",
             },
             {
-              ...label("vehicles"),
+              ...listLabel("vehicles"),
               link: "/vehicles",
             },
             {
-              ...label("smartswitches"),
+              ...listLabel("smartswitches"),
               link: "/smartswitches",
             },
             {
-              ...label("heating"),
+              ...listLabel("heating"),
               link: "/heating",
             },
             {
@@ -328,15 +340,35 @@ export default defineConfig({
           ],
         },
         {
-          ...label("tariffs"),
+          ...listLabel("tariffs"),
           link: "/tariffs",
         },
         {
           ...label("features"),
           items: [
-            { autogenerate: { directory: "features", collapsed: true } },
+            // grouped and ordered like the tab bar of the UI: Charge, Battery, Energy, Sessions
             {
-              ...label("externalLimit"),
+              ...label("chargingHeating"),
+              items: [
+                { slug: "features/modes" },
+                { slug: "features/solar-charging" },
+                { slug: "features/dynamic-prices" },
+                { slug: "features/plans" },
+                { slug: "features/vehicle" },
+                { slug: "features/limits" },
+              ],
+            },
+            ...[
+              "battery",
+              "energy",
+              "sessions",
+              "app",
+              "remote-access",
+              "loadmanagement",
+              "optimizer",
+            ].map((page) => ({ slug: `features/${page}` })),
+            {
+              ...listLabel("external-limit"),
               link: "/external-limit",
             },
           ],
@@ -356,7 +388,7 @@ export default defineConfig({
               slug: "integrations/ocpp-forwarding",
             },
             {
-              ...label("notifications"),
+              ...listLabel("notifications"),
               link: "/notifications",
             },
           ],

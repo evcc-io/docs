@@ -3,7 +3,7 @@ title: "Webové rozhraní"
 description: "Každá stránka webového rozhraní má vlastní URL pro záložky a odkazy a nastavení zobrazení, např. design, jazyk nebo jednotky, lze předat pomocí parametrů v URL."
 sidebar:
   order: 3
-translatedFrom: "e90418bf26a9"
+translatedFrom: "2d89af7154e7"
 ---
 
 Webové rozhraní běží na portu `7070` a používá směrování přes hash (#).
@@ -20,25 +20,26 @@ Můžete na ni odkázat přímo nebo si ji uložit do záložek.
 | Domácí baterie           | `#/battery`  | ne         | —                                                 |
 | Předpověď                | `#/forecast` | ne         | —                                                 |
 | Nabíjecí relace          | `#/sessions` | ne         | `month`, `year`, `loadpoint`, `vehicle`, `period` |
+| Energie                  | `#/energy`   | ne         | `day`, `month`, `year`, `period`, `consumer`      |
 | Konfigurace              | `#/config`   | ano        | —                                                 |
 | Protokoly                | `#/log`      | ano        | `areas`, `level`                                  |
-| Historie 🧪              | `#/history`  | ne         | `day`, `month`, `year`, `period`                  |
 | Optimalizace 🧪          | `#/optimize` | ne         | —                                                 |
 | Nahlásit problém         | `#/issue`    | ano        | —                                                 |
 
 🧪 označuje experimentální stránky.
 
-| Parametr    | Popis                                              |
-| ----------- | -------------------------------------------------- |
-| `lp`        | Číslo nabíjecího bodu, počínaje `1`                |
-| `year`      | Zobrazený rok, např. `2026`                        |
-| `month`     | Měsíc, `1`–`12`                                    |
-| `day`       | Den v měsíci, `1`–`31`                             |
-| `period`    | Časový rozsah: `day`, `month`, `year` nebo `total` |
-| `loadpoint` | Název nabíjecího bodu                              |
-| `vehicle`   | Název vozidla                                      |
-| `areas`     | Zobrazené oblasti protokolu, oddělené čárkou       |
-| `level`     | Minimální úroveň protokolu                         |
+| Parametr    | Popis                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| `lp`        | Číslo nabíjecího bodu, počínaje `1`                                                                          |
+| `year`      | Zobrazený rok, např. `2026`                                                                                  |
+| `month`     | Měsíc, `1`–`12`                                                                                              |
+| `day`       | Den v měsíci, `1`–`31`                                                                                       |
+| `period`    | Časový rozsah: `day` (jen na stránce Energie), `month`, `year` nebo `total` (jen na stránce Nabíjecí relace) |
+| `consumer`  | Název spotřebiče                                                                                             |
+| `loadpoint` | Název nabíjecího bodu                                                                                        |
+| `vehicle`   | Název vozidla                                                                                                |
+| `areas`     | Zobrazené oblasti protokolu, oddělené čárkou                                                                 |
+| `level`     | Minimální úroveň protokolu                                                                                   |
 
 ### Příklady {#examples}
 
@@ -50,10 +51,14 @@ http://evcc.local:7070/#/?lp=1
 
 Nejjednodušší způsob, jak získat správný odkaz, je vybrat nabíjecí bod v rozhraní a zkopírovat adresu z prohlížeče.
 
-Filtrujte stránku **Nabíjecí relace** nebo **Historie** podle časového rozsahu nebo zařízení:
+Filtrujte stránku **Nabíjecí relace** nebo **Energie** podle časového rozsahu nebo zařízení:
 
 ```
 http://evcc.local:7070/#/sessions?year=2026&month=3
+```
+
+```
+http://evcc.local:7070/#/energy?period=day&year=2026&month=3&day=14
 ```
 
 ## Nastavení přes URL {#settings}

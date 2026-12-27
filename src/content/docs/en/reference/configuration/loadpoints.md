@@ -365,6 +365,19 @@ If the charging point is not assigned a charger but one of the supported control
 
 ---
 
+### `circuit`
+
+Reference to a [circuit](/en/reference/configuration/circuits#name) for [load management](/en/features/loadmanagement).
+The limits of this circuit and of all circuits above it apply to the charging point.
+
+**For example**:
+
+```yaml
+circuit: garage
+```
+
+---
+
 ### `priority`
 
 During charging, this parameter prioritises charging points with each other.

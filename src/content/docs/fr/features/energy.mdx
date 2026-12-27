@@ -1,0 +1,288 @@
+---
+title: "Statistiques énergétiques"
+description: "Comprenez les chiffres de la page Énergie et le calcul de l’autarcie, des économies, du CO₂, du coût de l’énergie de la batterie et de la précision des prévisions."
+translatedFrom: "4d93c92cef29"
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+La page **Énergie** indique d’où vient votre énergie et où elle va, sur une journée, un mois ou une année.
+Vous y voyez combien d’énergie votre installation photovoltaïque a produite, combien votre maison, vos véhicules et votre chauffage en ont consommé, et combien vous en avez importé du réseau ou exporté vers le réseau.
+Elle indique aussi combien vous a coûté l’énergie et combien vous avez économisé grâce à votre installation photovoltaïque et à votre batterie domestique.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="La page Énergie sur une année"
+/>
+
+## Production \{#production\}
+
+La production correspond à l’énergie générée par vos installations photovoltaïques.
+Elle se répartit en trois catégories :
+
+- **Direct use** désigne l’énergie solaire utilisée au moment où elle est produite, par votre maison, un véhicule ou un point de chauffage.
+- La **Charge de la batterie** correspond à l’énergie solaire stockée dans la batterie domestique pour une utilisation ultérieure.
+  L’énergie du réseau qui sert à charger la batterie n’en fait pas partie et compte comme import du réseau.
+- L’**Exportation vers le réseau** correspond à ce qui reste.
+
+L’**Autoconsommation** est la part de la production que vous n’avez pas exportée, c’est-à-dire la somme de l’utilisation directe et de la charge de la batterie.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Bilan d’une année : 47 % de la production ont été utilisés directement, 7 % ont servi à charger la batterie et 45 % ont été exportés"
+/>
+
+Si vous disposez d’une prévision solaire, la production est aussi comparée à la prévision, comme expliqué dans la section [Précision des prévisions](#forecast).
+
+## Consommation \{#consumption\}
+
+**Total consumption** désigne toute l’énergie que vous avez utilisée : celle de votre maison, de vos points de charge et de vos points de chauffage.
+La **Consommation**, sans la mention _Total_, ne concerne que votre maison.
+
+Votre maison n’a pas de compteur qui lui soit propre.
+Sa consommation correspond à ce qui reste une fois tous les autres flux pris en compte et ne descend jamais en dessous de zéro :
+
+```text
+consommation = production ± réseau ± batterie − points de charge − points de chauffage
+```
+
+Les flux du réseau et de la batterie sont ajoutés lorsqu’ils fournissent de l’énergie et soustraits lorsqu’ils en absorbent.
+
+Les erreurs de mesure des autres appareils se répercutent sur la consommation.
+
+Les consommateurs qui ont leur propre compteur sont affichés séparément.
+**Autre** correspond à la part de la consommation de la maison qu’aucun compteur ne couvre.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Consommation annuelle par consommateur"
+/>
+
+Dans cet exemple, le lave-vaisselle, le réfrigérateur, le lave-linge, le sèche-linge et le vélo électrique ont chacun leur propre compteur et représentent un bon tiers des 4 908 kWh.
+Les 3 111 kWh restants figurent sous **Autre**.
+
+Les compteurs configurés sous **Compteurs supplémentaires** sont affichés séparément et n’entrent dans le calcul d’aucun total, d’aucune part ni d’aucun coût.
+
+## Charge et chauffage \{#charging\}
+
+Les points de charge et les points de chauffage sont comptabilisés séparément de la consommation de votre maison, avec leur propre consommation d’énergie et leur propre coût.
+Comme leur fonctionnement peut être décalé dans le temps, l’intérêt est de savoir quand ils ont fonctionné et avec quelle énergie.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Utilisation sur une journée de printemps"
+/>
+
+Ce jour de printemps, le point de charge Carport a tiré du réseau, pendant la nuit, la majeure partie des 13,0 kWh qu’il a utilisés.
+La pompe à chaleur a consommé 13,1 kWh vers midi, au moment où l’installation photovoltaïque couvrait ses besoins.
+
+Pour un point de charge ou un point de chauffage donné, **Modèle** montre quand il fonctionne habituellement, par jour de l’année ou par heure de la journée.
+La pompe à chaleur ci-dessous a consommé 4 522 kWh en un an, presque exclusivement entre octobre et mars.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Profil de fonctionnement d’une pompe à chaleur sur une année"
+/>
+
+Sur une seule journée, le niveau de charge du véhicule ou la température du point de chauffage s’affiche aussi, si l’appareil transmet cette donnée.
+
+## Sources d’énergie \{#sources\}
+
+Chaque appareil a sa propre répartition entre l’énergie solaire, l’énergie de la batterie et celle du réseau.
+Cette répartition dépend des moments où l’appareil a fonctionné.
+Pour un sèche-linge qui a fonctionné en soirée, la répartition indique de l’énergie de la batterie et du réseau, même si le solaire a couvert les besoins pendant la majeure partie de la journée.
+
+Il n’est pas possible de suivre le trajet de l’énergie dans les câbles de votre maison.
+Les compteurs mesurent la quantité d’énergie fournie par chaque source et celle consommée par chaque appareil, mais n’indiquent pas quelle source a alimenté quel appareil.
+Cette répartition est calculée par tranches de 15 minutes selon une règle fixe :
+
+1. L’énergie des sources est utilisée dans cet ordre : solaire, batterie domestique, réseau.
+2. Elle est affectée dans cet ordre : export vers le réseau, maison, charge de la batterie, points de charge et points de chauffage.
+3. La batterie ne contribue jamais à sa propre charge et le réseau ne contribue jamais à l’export vers le réseau.
+
+L’export vers le réseau passe en premier, car l’énergie exportée ne peut provenir que de l’installation photovoltaïque ou de la batterie.
+La maison passe avant les points de charge et les points de chauffage, car sa consommation ne peut pas être décalée dans le temps.
+
+Par exemple, sur 15 minutes, la maison utilise 0,6 kWh et un point de charge 1,9 kWh.
+L’installation photovoltaïque fournit 1,0 kWh, la batterie 0,5 kWh et le réseau le 1,0 kWh restant.
+
+| Source    | Énergie fournie |  Maison | Point de charge |
+| --------- | --------------: | ------: | --------------: |
+| Solaire   |         1,0 kWh | 0,6 kWh |         0,4 kWh |
+| Batterie  |         0,5 kWh |       — |         0,5 kWh |
+| Réseau    |         1,0 kWh |       — |         1,0 kWh |
+| **Total** |         2,5 kWh | 0,6 kWh |         1,9 kWh |
+
+L’énergie solaire est affectée en priorité à la maison, qui est donc alimentée uniquement par le solaire.
+Les 0,4 kWh restants vont au point de charge, qui reçoit ainsi 21 % d’énergie solaire, 26 % de la batterie et 53 % du réseau.
+Les points de charge et les points de chauffage qui fonctionnent en même temps se partagent l’énergie restante au prorata de leur consommation.
+
+Sur une journée, un mois ou une année, les résultats de ces tranches de 15 minutes sont additionnés.
+Le **Flux d'énergie** montre le résultat :
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Flux d’énergie sur une année"
+/>
+
+Cette année-là, environ 90 % des 4 908 kWh consommés par la maison provenaient de l’installation photovoltaïque et de la batterie, car la maison est alimentée en priorité.
+Les points de charge ont tiré une grande partie de leur énergie du réseau, par exemple lorsqu’un véhicule s’est rechargé la nuit.
+Une grande partie de l’import du réseau a aussi servi à charger la batterie, qui se charge depuis le réseau aux heures où l’énergie coûte moins cher.
+
+Cette répartition permet aussi de comprendre l’**Autarcie**, c’est-à-dire la part de votre consommation totale qui ne provient pas du réseau.
+L’énergie du réseau qui a transité par la batterie compte toujours comme énergie du réseau.
+Dans le bilan ci-dessus, seuls 27 % de la consommation totale provenaient directement du réseau, mais l’autarcie est de 52 % et non de 73 %.
+
+Si le total fourni par les sources ne correspond pas à la consommation des appareils, par exemple si deux compteurs donnent des valeurs différentes, l’écart est ignoré et n’est pas compté comme énergie du réseau.
+La somme des parts peut alors être légèrement inférieure aux totaux mesurés.
+
+## Coût, économies et CO₂ \{#savings\}
+
+Chaque kWh que vous utilisez est valorisé au prix de sa source au moment de son utilisation :
+
+| Source              | Prix                                                                       |
+| ------------------- | -------------------------------------------------------------------------- |
+| Réseau              | Prix d’import au moment de l’utilisation                                   |
+| Solaire             | Prix d’export au moment de l’utilisation, car vous auriez pu vendre ce kWh |
+| Batterie domestique | Coût de la charge de la batterie, voir [Batterie domestique](#battery)     |
+
+Sans tarif d’export vers le réseau, l’énergie solaire est considérée comme gratuite.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Sources d’énergie de la maison sur une année, avec l’énergie consommée, le coût et le prix"
+/>
+
+Dans cet exemple, la maison a consommé 4 908 kWh en un an.
+53 % provenaient du solaire au prix d’export de 8,0 ct/kWh, 37 % de la batterie à 15,5 ct/kWh et 11 % du réseau à 21,4 ct/kWh.
+Au total, cela représente 598 €, soit 12,2 ct par kWh.
+
+Les **Économies** correspondent à la différence entre ce qu’aurait coûté la même quantité d’énergie au prix moyen d’import sur la période et son coût réel :
+
+```text
+économies = énergie consommée × prix moyen d’import − coût
+```
+
+Le prix moyen d’import est calculé sur toutes les heures de la période, indépendamment des moments où vous avez utilisé l’énergie.
+C’est le prix que paierait une maison sans installation photovoltaïque ni batterie si elle consommait son énergie de façon uniforme à toute heure du jour et de la nuit.
+Les économies sont affichées avec les deux prix, par exemple _13,7 contre 26,3 ct/kWh_ pour votre prix par kWh et le prix moyen d’import.
+
+Avec un tarif dynamique, utiliser de l’énergie aux heures où elle coûte moins cher génère aussi des économies.
+Une batterie domestique qui se charge depuis le réseau la nuit affiche des économies, même sans installation photovoltaïque.
+Les économies peuvent être négatives si vous achetez la majeure partie de votre énergie aux heures où elle coûte plus cher.
+
+Les recettes de l’export vers le réseau ne sont pas incluses dans les économies.
+Le coût de votre installation photovoltaïque et de votre batterie, ainsi que les frais mensuels fixes, ne sont pas inclus non plus.
+Le **Coût du réseau** est un autre indicateur, qui ne couvre que vos imports du réseau.
+
+Le **CO₂ économisé** suit le même calcul, en remplaçant le prix par l’intensité CO₂ du réseau.
+L’énergie solaire est comptabilisée avec une intensité CO₂ nulle.
+Les émissions de CO₂ associées à l’énergie utilisée pour charger la batterie domestique sont attribuées à l’énergie qu’elle fournit.
+
+## Batterie domestique \{#battery\}
+
+L’énergie de la batterie domestique a elle aussi un prix.
+Elle a été achetée au réseau ou aurait pu être exportée.
+Pour l’énergie stockée dans la batterie, evcc suit la quantité, le coût, les émissions de CO₂ et la part solaire.
+
+- La charge ajoute de l’énergie et le coût correspondant.
+  L’énergie du réseau est comptée au prix d’import et l’énergie solaire au prix d’export.
+- Les pertes sont prises en compte au moyen d’un rendement fixe de 90 %.
+  Sur 10 kWh utilisés pour la charge, 9 kWh sont ensuite disponibles, pour le coût total des 10 kWh.
+  Un kWh fourni par la batterie coûte donc environ 11 % de plus qu’un kWh utilisé pour la charger.
+- Lors de la décharge, l’énergie est retirée au prix moyen de l’énergie stockée.
+- Si la batterie fournit plus d’énergie que la quantité enregistrée lors de la charge, par exemple si elle contenait déjà de l’énergie au début de l’enregistrement, le reste est compté comme énergie solaire au prix d’export.
+
+Par exemple, la batterie se charge la nuit avec 10 kWh du réseau à 19 ct/kWh, pour un coût de 1,90 €.
+Sur ces 10 kWh, 9 kWh sont stockés, ce qui revient à 21,1 ct par kWh dans la batterie.
+À midi, elle se charge avec 5 kWh d’énergie solaire à un prix d’export de 8 ct/kWh, ce qui ajoute 4,5 kWh et 0,40 €.
+La batterie contient alors 13,5 kWh pour 2,30 €, soit 17,0 ct par kWh, avec une part solaire de 33 %.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Batterie un jour d’hiver, chargée depuis le réseau pendant la nuit puis déchargée jusqu’au soir"
+/>
+
+La page [Batterie domestique](/fr/features/battery) affiche les valeurs actuelles sous **Prix ⌀**, **CO₂ ⌀** et **Solaire**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Prix, CO₂ et part solaire de l’énergie stockée sur la page Batterie domestique"
+/>
+
+Pour l’énergie fournie par la batterie, le calcul de la part solaire, du prix et du CO₂ d’une [session de charge](/fr/features/sessions) utilise ces mêmes valeurs.
+
+Le rendement de 90 % est le même pour chaque batterie, quel que soit son rendement réel, de sorte que les valeurs restent des estimations.
+Plusieurs batteries domestiques sont traitées comme une seule.
+
+## Précision des prévisions \{#forecast\}
+
+La précision indique dans quelle mesure la prévision solaire correspond à ce que vos installations photovoltaïques ont produit.
+La prévision et la production sont comparées intervalle par intervalle, soit toutes les 15 minutes pour une journée, par jour pour un mois et par mois pour une année :
+
+```text
+précision = somme des min(prévision, production) ÷ somme des max(prévision, production)
+```
+
+Dans chaque intervalle, la plus petite des deux valeurs représente la part commune à la prévision et à la production.
+Une précision de 100 % signifie que les deux valeurs coïncident dans chaque intervalle.
+Une prévision égale à la moitié ou au double de la production donne une précision de 50 %.
+Les surestimations et les sous-estimations ont le même poids et ne se compensent pas, par exemple si la prévision est trop élevée le matin et trop basse l’après-midi.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="Une journée avec 60,3 kWh produits, 53,0 kWh prévus et une précision de 87 %"
+/>
+
+Cliquez sur la valeur de précision pour afficher dans le graphique la **Déviation** entre la prévision et la production.
+Pour un mois ou une année, un intervalle couvre respectivement une journée ou un mois entier.
+Les écarts au sein de cet intervalle se compensent, ce qui donne une précision plus élevée que sur une seule journée.
+Les intervalles sans prévision enregistrée sont écartés.
+Pour la journée en cours, la précision n’est pas encore affichée et vous voyez la production encore attendue d’ici la fin de la journée.
+
+## Données enregistrées \{#data\}
+
+Toutes les 15 minutes, les données d’énergie de chaque compteur et appareil sont enregistrées : import du réseau et export vers le réseau, ainsi que les données de chaque installation photovoltaïque, batterie domestique, point de charge, point de chauffage, consommateur et compteur supplémentaire.
+Les niveaux de charge et les températures sont enregistrés lorsque les appareils les transmettent.
+Le prix d’import, le prix d’export, l’intensité CO₂ du réseau et la prévision solaire du moment sont enregistrés avec ces données.
+
+Si un appareil dispose d’un compteur d’énergie, les index du compteur sont utilisés.
+Sinon, l’énergie est calculée à partir de la puissance.
+
+La tranche de 15 minutes en cours s’affiche une fois terminée.
+Rien n’est supprimé automatiquement.
+
+Après un redémarrage, le retard d’enregistrement est rattrapé pour les appareils dotés d’un compteur d’énergie.
+L’énergie correspondant à la période d’arrêt est ajoutée à la première tranche de 15 minutes après le redémarrage.
+Pour cette période, il manque des données pour les appareils sans compteur d’énergie et pour la consommation de votre maison.
+Une valeur manquante isolée entre deux valeurs enregistrées est remplacée par leur moyenne.
+
+Les valeurs erronées, dues par exemple à un compteur mal configuré, peuvent être [supprimées sur une période donnée](/fr/faq#delete-history).
+
+## Prérequis \{#requirements\}
+
+Certains chiffres ne s’affichent que si les appareils, tarifs ou prévisions correspondants sont disponibles :
+
+- Le bilan s’affiche pour les maisons équipées d’une installation photovoltaïque ou d’une batterie domestique.
+- Le calcul du coût et des économies nécessite un tarif d’import du réseau, ainsi qu’un tarif d’export vers le réseau si vous êtes rémunéré pour l’énergie exportée.
+  Les périodes sans prix d’import enregistré sont exclues des deux calculs.
+- Le **CO₂ économisé** nécessite une prévision de l’intensité CO₂ du réseau.
+- Le calcul de la précision des prévisions nécessite une prévision solaire.
+- Les appareils sans données sur la période sélectionnée ne sont pas affichés.
+
+Les tarifs et les prévisions s’ajoutent dans **Configuration → Tarifs & prévisions**, voir [Tarifs & prévisions](/fr/tariffs).
+
+## Écarts avec d’autres relevés \{#differences\}
+
+- **Applications des onduleurs et des batteries :** elles utilisent leurs propres compteurs et intervalles et comptabilisent souvent l’énergie de la batterie différemment.
+  Des écarts de quelques pour cent sont normaux.
+- **Facture d’électricité :** le **Coût du réseau** tient uniquement compte du prix par kWh de votre tarif, sans les frais fixes.
+- **Sessions de charge :** une session utilise les valeurs en temps réel pendant la charge, tandis que la page **Énergie** utilise les totaux par tranches de 15 minutes.
+  La part solaire et le prix d’une session peuvent différer des valeurs affichées ici pour le point de charge correspondant.
+- **Aperçu de l'énergie de charge :** cette ancienne boîte de dialogue repose uniquement sur les sessions de charge, et non sur les données de la page **Énergie**.
+  Elle utilise son propre prix de référence, voir [Calcul des économies](/fr/faq#savings-calculation).
+- **Compteurs qui s’actualisent rarement ou par grands incréments :** certains compteurs ne transmettent leurs données d’énergie que de temps en temps, par exemple une fois par heure.
+  L’énergie de l’heure entière est alors attribuée à une seule tranche de 15 minutes.
+  D’autres compteurs mesurent par grands incréments, par exemple de 0,1 kWh, ce qui se traduit par des paliers dans les graphiques.
+  Ces valeurs sont enregistrées telles qu’elles sont reçues, sans lissage.
+  Les totaux journaliers sont corrects, mais la répartition par source et le coût restent approximatifs pour ces appareils.

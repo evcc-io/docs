@@ -3,7 +3,7 @@ title: "MQTT-API"
 description: "Listet alle MQTT-Topics auf, die evcc zu Standort, Ladepunkten, Fahrzeugen und Hausbatterie sendet, und die Topics zum Ändern von Modi, Limits oder Ladeplänen."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 Der [API State](/de/reference/state) wird auch per MQTT veröffentlicht.
@@ -20,11 +20,18 @@ Jedes Feld wird zu einem eigenen Topic, verschachtelte Objekte und Listen werden
 - `evcc/site/grid/power`: aktuelle Netzleistung (W, positiv = Bezug)
 - `evcc/site/battery/power`: Batterieleistung (W, positiv = Entladung)
 - `evcc/site/battery/soc`: Batterieladestand (%)
-- `evcc/site/greenShareHome`: PV-Anteil am Hausverbrauch (0 bis 1)
-- `evcc/site/greenShareLoadpoints`: PV-Anteil am Ladepunktverbrauch (0 bis 1)
+- `evcc/site/battery/price`: Preis der in der Hausbatterie gespeicherten Energie (pro kWh)
+- `evcc/site/battery/co2`: CO₂-Intensität der in der Hausbatterie gespeicherten Energie (g/kWh)
+- `evcc/site/battery/pvShare`: PV-Anteil der in der Hausbatterie gespeicherten Energie (0 bis 1)
+- `evcc/site/autarkyHome`: Anteil des aktuellen Hausverbrauchs, den PV-Energie direkt oder über die Hausbatterie deckt (0 bis 1)
+- `evcc/site/autarkyLoadpoints`: Anteil des aktuellen Verbrauchs der Ladepunkte, den PV-Energie direkt oder über die Hausbatterie deckt (0 bis 1)
 - `evcc/site/tariffGrid`: aktueller Netzbezugstarif
 - `evcc/site/tariffFeedIn`: aktuelle Einspeisevergütung
 - `evcc/site/tariffCo2`: aktuelle CO₂-Intensität
+- `evcc/site/tariffPriceHome`: aktueller Energiepreis für den Hausverbrauch (pro kWh), berechnet mit der Einspeisevergütung für PV-Energie und dem Preis der gespeicherten Energie für Strom aus der Hausbatterie
+- `evcc/site/tariffCo2Home`: aktuelle CO₂-Intensität des Hausverbrauchs (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: aktueller Energiepreis fürs Laden (pro kWh), nach demselben Verfahren berechnet
+- `evcc/site/tariffCo2Loadpoints`: aktuelle CO₂-Intensität beim Laden (g/kWh)
 - `evcc/site/batteryGridChargeActive`: Netzladen der Batterie aktiv (true/false)
 
 ### Ladepunkte

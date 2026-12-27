@@ -6,7 +6,7 @@ sidebar:
 ---
 
 You can specify your energy tariff and, if applicable, your grid export tariff.
-evcc uses these values for a rough [savings calculation](/en/faq#statistical-data) that is displayed in the web UI.
+evcc uses these values for the [cost and savings](/en/features/energy#savings) shown on the Energy page and for the price of charging sessions.
 This data is also used by the [planner](/en/features/plans) for price and CO₂-optimised charging.
 
 **Structure**

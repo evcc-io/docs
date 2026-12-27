@@ -329,7 +329,7 @@ evcc cache clear
 ### How do I delete wrong values from the history? \{#delete-history\}
 
 A configuration mistake, e.g. a wrong register or scale factor on your grid meter, can record implausible values such as a power of several megawatts.
-These values distort the energy charts and the historical totals, even after you have fixed the configuration.
+These values distort the charts and totals of the [Energy page](/en/features/energy), even after you have fixed the configuration.
 They can't be deleted in the UI, but you can remove them for a time range via the REST API.
 Deleting requires an API key, which you create under **Configuration → General → Security**.
 Make a backup first: deleted values can't be restored, the time range stays empty afterwards.
@@ -392,48 +392,47 @@ You can find more information on how we use data at our [Privacy Policy](https:/
 
 ### Savings Calculation \{#savings-calculation\}
 
-In the bottom right of the evcc interface, you'll find the percentage of energy used to charge your vehicle(s) that has come from Solar power (for example, _85% solar energy_).
+:::note
+The **Charge Energy Overview** dialog described here is the older savings calculation and only covers your charging sessions.
+The [Energy page](/en/features/energy#savings) is its replacement and calculates savings for the whole home.
+:::
 
-If you click on it, you'll get a dialog showing more details, including on total calculated savings versus grid.
-
-To make sure that these figures are accurate, add your grid import and grid export tariff under **Configuration → Tariffs & forecasts**.
+You open the dialog by clicking the figure in the top right of the page header, e.g. the solar share of your charging sessions.
+It uses the grid import and grid export tariff you add under **Configuration → Tariffs & forecasts**.
 [Tariffs & forecasts](/en/tariffs) explains the tariff types, including variable rate tariffs such as those from Octopus Energy.
 
-_Please note that these statistics are rough and shouldn't be treated as perfectly accurate._
+_Please note that these figures are estimates and shouldn't be treated as perfectly accurate._
 
-When calculating savings, evcc uses the total amount of charged energy, and the energy sources used during charging (grid, home battery, solar).
+**Solar share of a charging session**
 
-**What is Solar Energy?**
+If you draw energy from several sources at the same time, your own energy is first allocated to your home.
+This means all consumers that are not controlled by evcc.
+The remaining share is then divided among the charging sessions.
+Example: Your solar system generates 3 kW.
+These 3 kW are completely consumed by the home, e.g. by the washing machine.
+In parallel, you charge your car with 3 kW in **Fast** mode.
+In this case, the home is calculated with 100% solar share, the car with 0%.
 
-Solar Energy is energy used directly from the Solar installation, and energy provided by any installed home battery.
-evcc assumes that the home battery is primarily used to store excess, self-produced solar power.
-If the home battery also provides grid services (e.g. Sonnen) or calibrates itself with grid power, this assumption isn't always correct.
-Battery losses from inversion / rectification are also not taken into account.
+Energy from the home battery counts as solar energy to the extent that the battery was charged with solar energy.
+Energy that was charged into the battery from the grid counts as grid energy, see [Home Battery](/en/features/energy#battery).
 
-**Calculation of savings / effective price**
+**Price of a charging session**
 
-The algorithm distinguishes between grid supply and self-generated solar energy (solar and home battery).
+Grid energy costs your grid import price at that time.
+Solar energy costs your grid export tariff, because you could have exported it instead.
+Energy from the home battery costs what it cost to charge the battery.
 
-The cost advantage of your solar energy is calculated from the difference between your grid import price (e.g. 30 ct/kWh) and your grid export tariff (e.g. 8 ct/kWh).
-In this example, each kWh of self-produced energy is 22 ct (30 ct minus 8 ct) cheaper than the grid import price.
-If you charged a vehicle with 2 kWh of your own energy, this would then correspond to an effective saving of 44 ct.
+Example: with a grid import price of 30 ct/kWh and a grid export tariff of 8 ct/kWh, a session with 100% solar energy has an _effective energy price_ of 8 ct/kWh.
+With 50% solar energy and 50% grid energy it is 19 ct/kWh.
+If you don't receive a grid export tariff, solar energy is treated as free of charge.
 
-If you charged 100% with your own solar energy, the displayed _effective energy price_ would be the cost of not exporting to the grid, i.e. the grid export tariff (e.g. 8 ct/kWh).
-If you charge with 50% solar energy and 50% grid power, the _effective energy price_ adapts accordingly (e.g. 19 ct/kWh).
+**Savings in the dialog**
 
-If you don't receive a grid export tariff for exporting power to the grid, you can set the grid export price to 0 - the solar energy is then treated as being free of charge.
+The dialog adds up the completed charging sessions of the selected period.
+The savings are the difference between their average price and your current grid import price, multiplied by the charged energy.
+With a dynamic tariff, the average of the currently known prices is used.
+CO₂ is compared with the average CO₂ intensity of the selected region.
 
 We're aware that these savings aren't down to evcc alone.
 If you plug your car into a _dumb_ charger on a sunny day, part of the charged energy will be solar as well.
 evcc helps you maximise the share of solar energy you charge.
-
-**Calculation of the solar energy share**
-
-If you draw energy from several sources at the same time (e.g. 50% solar, 50% grid), your own energy is first allocated to your home.
-This means all consumers that are not evcc controlled.
-The remaining share is then divided among the charging sessions.
-Example: Your solar system generates 3 kW. These 3 kW are completely consumed by the house (e.g. washing machine).
-In parallel, you charge your car with 3 kW (e.g. mode = fast).
-In this case, the house is calculated with 100% solar share, the car with 0%.
-
-Flexible pricing (Octopus Energy, awattar, Tibber, etc.) is taken into account when determining the effective energy price.

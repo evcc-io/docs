@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Lege in der evcc.yaml Tarife für Netzbezug und Einspeisung sowie CO₂- und PV-Vorhersagen fest, für Ersparnisstatistik, smarte Ladepläne und zeitabhängige Netzentgelte."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 Hier kannst du deinen Energietarif und gegebenenfalls deine Einspeisevergütung angeben.
-evcc verwendet diese Werte für eine grobe [Ersparnisberechnung](/de/faq#statistical-data), die in der Oberfläche angezeigt wird.
+evcc verwendet diese Werte, um die [Kosten und die Ersparnis](/de/features/energy#savings), die auf der Energie-Seite angezeigt werden, sowie die Kosten der Ladevorgänge zu berechnen.
 Diese Daten werden auch vom [Planer](/de/features/plans) für preis- und CO₂-optimiertes Laden verwendet.
 
 **Struktur**

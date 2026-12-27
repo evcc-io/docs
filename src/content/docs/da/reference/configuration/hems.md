@@ -3,7 +3,7 @@ title: "hems"
 description: "Sådan konfigurerer du eksterne grænser for forbrug og eksport til elnettet i evcc.yaml, f.eks. for § 14a EnWG eller § 9 EEG, via relæ, FNN-styreboks eller EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 Sektionen `hems` konfigurerer ekstern styring af effekten til forbrug og eksport til elnettet.

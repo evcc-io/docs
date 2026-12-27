@@ -3,8 +3,10 @@ import { getCollection } from "astro:content";
 import StarlightPage from "@astrojs/starlight/components/StarlightPage.astro";
 import DeviceCardList from "@components/DeviceCardList.astro";
 import DeviceFilter from "@components/DeviceFilter.astro";
+import { isIsoFeature } from "@components/features";
 import UserDefinedHint from "@components/UserDefinedHint.astro";
 import ChannelListNav from "@components/ChannelListNav.astro";
+import SponsorInfoBox from "@components/SponsorInfoBox.astro";
 import {
   sortDevices,
   availableOverviewFeatures,
@@ -27,8 +29,12 @@ const basePath = `/${lang}${isNightly ? "/nightly" : ""}/vehicles`;
 
 const branded = allDevices.filter((d: any) => (d.data.product.brand || "").trim());
 const generic = allDevices.filter((d: any) => !(d.data.product.brand || "").trim());
+const hasSponsorship = allDevices.some((d: any) =>
+  (d.data.requirements ?? []).includes("sponsorship"),
+);
 
-const filterFeatures = availableOverviewFeatures(allDevices as any);
+const filterFeatures = availableOverviewFeatures(allDevices as any, { hideRemoteAccess: true })
+  .filter((feature) => !isIsoFeature(feature));
 
 const title = Astro.locals.t("list.vehicles.title");
 const description = Astro.locals.t("list.vehicles.description");
@@ -54,14 +60,15 @@ const frontmatter = {
 <StarlightPage frontmatter={frontmatter} headings={headings}>
   {channel === "nightly" && <ChannelListNav lang={lang} channel={channel} category="vehicles" />}
   <Intro.Content />
+  {hasSponsorship && <SponsorInfoBox lang={lang} />}
   <DeviceFilter lang={lang} features={filterFeatures} />
   <h2 id="supported">{supportedTitle}</h2>
-  <DeviceCardList devices={branded as any} lang={lang} basePath={basePath} showSponsorRequired filterId="branded" />
+  <DeviceCardList devices={branded as any} lang={lang} basePath={basePath} showSponsorRequired hideRemoteAccess access="local" filterId="branded" />
 
   {generic.length > 0 && (
     <>
       <h2 id="generic">{genericTitle}</h2>
-      <DeviceCardList devices={generic as any} lang={lang} basePath={basePath} showSponsorRequired flat filterId="generic" />
+      <DeviceCardList devices={generic as any} lang={lang} basePath={basePath} showSponsorRequired hideRemoteAccess access="local" flat filterId="generic" />
     </>
   )}
   {channel === "release" && (

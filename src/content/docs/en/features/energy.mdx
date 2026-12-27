@@ -1,0 +1,287 @@
+---
+title: "Energy Statistics"
+description: "Explains the figures of the Energy page and how self-sufficiency, savings, CO₂, battery cost and forecast accuracy are calculated."
+---
+
+import Screenshot from "@components/Screenshot.astro";
+
+The **Energy** page shows where your energy came from and where it went, for a day, a month or a year.
+You see how much your solar system produced, what your home, your vehicles and your heating used and what you imported from or exported to the grid.
+It also shows what the energy cost and how much you saved with your solar system and home battery.
+
+<Screenshot
+  name="features/screenshots/energy-year"
+  caption="The Energy page for a year"
+/>
+
+## Production \{#production\}
+
+Production is the energy of your solar systems.
+It can go three ways:
+
+- **Direct use** is solar energy that is used at the moment it is produced, by your home, a vehicle or a heater.
+- **Battery charge** is solar energy that is stored in the home battery for later.
+  Grid energy that goes into the battery is not part of it and counts as grid import.
+- **Grid export** is what is left over.
+
+**Self-consumed** is the share of the production you did not export, so direct use and battery charge together.
+
+<Screenshot
+  name="features/screenshots/energy-summary"
+  caption="Summary of a year: 47% of the production was used directly, 7% went into the battery and 45% was exported"
+/>
+
+With a solar forecast, the production is also compared with what was forecast, see [Forecast Accuracy](#forecast).
+
+## Consumption \{#consumption\}
+
+**Total consumption** is all the energy you used: your home, your charging points and your heaters.
+**Consumption** without _total_ is your home alone.
+
+Your home has no meter of its own.
+Its consumption is what is left when everything else is accounted for, and it never drops below zero:
+
+```text
+consumption = production ± grid ± battery − charging points − heaters
+```
+
+Grid and battery are added when they deliver energy and subtracted when they take it.
+
+Measurement errors of the other devices end up in the consumption.
+
+Consumers with their own meter are listed separately.
+**Others** is the part of the home that no meter covers.
+
+<Screenshot
+  name="features/screenshots/energy-consumption"
+  caption="Consumption of a year by consumer"
+/>
+
+In this example, dishwasher, fridge, washing machine, dryer and e-bike have their own meter and make up a good third of the 4,908 kWh.
+The remaining 3,111 kWh are **Others**.
+
+Meters configured under **Additional meters** are shown separately and are not part of any total, share or cost.
+
+## Charging & Heating \{#charging\}
+
+Charging points and heaters are counted separately from the consumption of your home, each with its own energy and cost.
+They are the devices that can be shifted in time, so the interesting question is when they ran and with which energy.
+
+<Screenshot
+  name="features/screenshots/energy-usage"
+  caption="Usage of a spring day"
+/>
+
+On this spring day, the Carport charging point got most of its 13.0 kWh from the grid at night.
+The heat pump used 13.1 kWh around noon, when the solar system covered it.
+
+For a single charging point or heater, **Pattern** shows when it typically runs, by day of the year or by hour of the day.
+The heat pump below used 4,522 kWh in a year, almost all of it between October and March.
+
+<Screenshot
+  name="features/screenshots/energy-pattern"
+  caption="Pattern of a heat pump over a year"
+/>
+
+For a single day, the charge level of the vehicle or the temperature of the heater is shown as well, if the device reports it.
+
+## Energy Sources \{#sources\}
+
+Every device has its own mix of solar, battery and grid energy.
+The mix comes from the times the device was running.
+A dryer that ran in the evening shows battery and grid energy, even if most of the day was covered by solar energy.
+
+Energy can't be followed through the wiring of your home.
+The meters know how much each source delivered and how much each device used, but not which source supplied which device.
+This is calculated for every 15 minutes with a fixed rule:
+
+1. The sources are used up in the order solar, home battery, grid.
+2. They supply the destinations in the order grid export, home, battery charge, charging points and heaters.
+3. The battery never supplies itself and the grid never supplies the grid export.
+
+Grid export comes first because exported energy can only come from the solar system or the battery.
+The home comes before the charging points and heaters because its consumption can't be shifted.
+
+An example: within 15 minutes, the home uses 0.6 kWh and a charging point 1.9 kWh.
+The solar system delivers 1.0 kWh, the battery 0.5 kWh and the grid the remaining 1.0 kWh.
+
+| Source    | Delivered |    Home | Charging point |
+| --------- | --------: | ------: | -------------: |
+| Solar     |   1.0 kWh | 0.6 kWh |        0.4 kWh |
+| Battery   |   0.5 kWh |       — |        0.5 kWh |
+| Grid      |   1.0 kWh |       — |        1.0 kWh |
+| **Total** |   2.5 kWh | 0.6 kWh |        1.9 kWh |
+
+The solar energy goes to the home first, so the home runs on solar energy only.
+The remaining 0.4 kWh go to the charging point, which ends up with 21% solar, 26% battery and 53% grid energy.
+Charging points and heaters that run at the same time share what is left for them in proportion to their energy.
+
+For a day, a month or a year, these 15-minute results are added up.
+The **Energy flow** shows the result:
+
+<Screenshot
+  name="features/screenshots/energy-flow"
+  caption="Energy flow of a year"
+/>
+
+In this year, the home got about 90% of its 4,908 kWh from the solar system and the battery, because it is supplied first.
+The charging points took a large part of their energy from the grid, e.g. when a vehicle charged at night.
+A large part of the grid import also went into the battery, which charges from the grid in cheap hours.
+
+This also explains the **Self-sufficiency**, the share of your total consumption that did not come from the grid.
+Grid energy that was stored in the battery in between still counts as grid energy.
+In the summary above, only 27% of the total consumption came straight from the grid, but self-sufficiency is 52% and not 73%.
+
+If the sources don't add up to what the devices used, e.g. because two meters disagree, the difference is left out and not counted as grid energy.
+The shares can then add up to slightly less than the measured totals.
+
+## Cost, Savings and CO₂ \{#savings\}
+
+Every kWh you use gets the price of its source at that time:
+
+| Source       | Price                                                                   |
+| ------------ | ----------------------------------------------------------------------- |
+| Grid         | Import price at that time                                               |
+| Solar        | Export price at that time, because you could have sold this kWh instead |
+| Home battery | What it cost to charge the battery, see [Home Battery](#battery)        |
+
+Without a grid export tariff, solar energy counts as free.
+
+<Screenshot
+  name="features/screenshots/energy-sources"
+  caption="Sources of the home consumption of a year with energy, cost and price"
+/>
+
+In this example, the home used 4,908 kWh in a year.
+53% of it was solar energy at the export price of 8.0 ct/kWh, 37% came from the battery at 15.5 ct/kWh and 11% from the grid at 21.4 ct/kWh.
+Together that is 598 €, or 12.2 ct per kWh.
+
+**Savings** compares this cost with what the same energy would have cost at the average import price of the period:
+
+```text
+savings = consumed energy × average import price − cost
+```
+
+The average import price is the average over all hours of the period, no matter when you used energy.
+This is what a home without a solar system and battery would pay if it used its energy evenly around the clock.
+The savings come with both prices, e.g. _13.7 vs. 26.3 ct/kWh_ for your price per kWh and the average import price.
+
+With a dynamic tariff, using energy in cheap hours counts as savings too.
+A home battery that charges from the grid at night shows savings even without a solar system.
+Savings can be negative if most of your energy is bought in expensive hours.
+
+Export revenue is not included in the savings.
+The cost of your solar system and battery and fixed monthly fees are not included either.
+**Grid cost** is a different figure and only covers what you imported.
+
+**CO₂ saved** uses the same calculation with the CO₂ intensity of the grid instead of the price.
+Solar energy counts as zero.
+Energy from the home battery carries the CO₂ of the energy it was charged with.
+
+## Home Battery \{#battery\}
+
+Energy from the home battery has a price too.
+It was either bought from the grid or could have been exported instead.
+For the energy stored in the battery, evcc keeps track of the amount, its cost, its CO₂ and its solar share.
+
+- Charging adds energy with its cost.
+  Grid energy counts at the import price and solar energy at the export price.
+- Losses are covered by a fixed efficiency of 90%.
+  Of 10 kWh charged, 9 kWh are available later, at the full cost of the 10 kWh.
+  This makes a kWh from the battery about 11% more expensive than the kWh that went in.
+- Discharging takes energy out at the average price of what is stored.
+- If the battery delivers more energy than was recorded going in, e.g. because it already held energy when the recording started, the rest counts as solar energy at the export price.
+
+An example: the battery charges 10 kWh from the grid at 19 ct/kWh at night, which costs 1.90 €.
+9 kWh of it are stored, so a kWh in the battery costs 21.1 ct.
+At noon it charges 5 kWh of solar energy at an export price of 8 ct/kWh, which adds 4.5 kWh and 0.40 €.
+The battery now holds 13.5 kWh for 2.30 €, which is 17.0 ct per kWh with a solar share of 33%.
+
+<Screenshot
+  name="features/screenshots/energy-battery"
+  caption="Battery on a winter day, charged from the grid at night and discharged until the evening"
+/>
+
+The [Battery page](/en/features/battery) shows the current values as **⌀ Price**, **⌀ CO₂** and **Solar**.
+
+<Screenshot
+  name="features/screenshots/battery-status"
+  caption="Price, CO₂ and solar share of the stored energy on the Battery page"
+/>
+
+Solar share, price and CO₂ of a [charging session](/en/features/sessions) use the same values for battery energy.
+
+The efficiency of 90% is the same for every battery, whatever its real efficiency is, so the values are estimates.
+Several home batteries are treated as one.
+
+## Forecast Accuracy \{#forecast\}
+
+The accuracy tells you how well the solar forecast matched what your solar systems produced.
+They are compared interval by interval, i.e. per 15 minutes for a day, per day for a month and per month for a year:
+
+```text
+accuracy = sum of min(forecast, production) ÷ sum of max(forecast, production)
+```
+
+In each interval, the smaller of the two values is the part where forecast and production agree.
+100% means that both match in every interval.
+A forecast at half or at double the production gives 50%.
+Too much and too little weigh the same and don't cancel each other out, e.g. a morning forecast too high and an afternoon forecast too low.
+
+<Screenshot
+  name="features/screenshots/energy-production"
+  caption="A day with 60.3 kWh produced, 53.0 kWh forecast and an accuracy of 87%"
+/>
+
+Clicking the accuracy shows the **Deviation** between forecast and production in the chart.
+For a month or a year, an interval covers a whole day or month.
+Deviations within it even out, so the accuracy is higher than for a single day.
+Intervals without a recorded forecast are left out.
+The current day has no accuracy yet and shows the production that is still expected today.
+
+## Recorded Data \{#data\}
+
+Every 15 minutes, the energy of every meter and device is stored: grid import and export, each solar system, home battery, charging point, heater, consumer and additional meter.
+Charge levels and temperatures are stored where a device reports them.
+The import price, export price, CO₂ intensity of the grid and solar forecast of that time are stored with them.
+
+If a device has an energy meter, its meter readings are used.
+Otherwise the energy is calculated from the power.
+
+The current 15 minutes appear once they are over.
+Nothing is deleted automatically.
+
+After a restart, devices with an energy meter catch up.
+The energy of the downtime is added to the first 15 minutes after the restart.
+Devices without an energy meter and the consumption of your home have a gap for that time.
+A single missing value between two recorded ones is filled with their average.
+
+Wrong values, e.g. from a misconfigured meter, can be [deleted for a time range](/en/faq#delete-history).
+
+## Requirements \{#requirements\}
+
+Some figures only appear with the matching devices, tariffs or forecasts:
+
+- The summary is shown for homes with a solar system or a home battery.
+- Cost and savings need a grid import tariff, plus a grid export tariff if you are paid for exported energy.
+  Times without a recorded import price are left out of both.
+- **CO₂ saved** needs a CO₂ forecast.
+- The forecast accuracy needs a solar forecast.
+- Devices without data in the selected period are not shown.
+
+Tariffs and forecasts are added under **Configuration → Tariffs & forecasts**, see [Tariffs & forecasts](/en/tariffs).
+
+## Differences \{#differences\}
+
+- **Inverter and battery apps:** They use their own meters and intervals and often count battery energy differently.
+  Differences of a few percent are normal.
+- **Electricity bill:** **Grid cost** only includes the price per kWh of your tariff, without fixed fees.
+- **Charging Sessions:** A session uses the live values while charging, and the **Energy** page uses the totals of 15 minutes.
+  Solar share and price of a session can differ from the values of its charging point here.
+- **Charge Energy Overview:** This older dialog is based on charging sessions only and not on the data of the **Energy** page.
+  It has its own reference price, see [Savings Calculation](/en/faq#savings-calculation).
+- **Meters that update rarely or in coarse steps:** Some meters report their energy only every now and then, e.g. once per hour.
+  The energy of the whole hour then ends up in a single 15 minutes.
+  Other meters count in coarse steps, e.g. 0.1 kWh, which shows as steps in the charts.
+  These values are recorded as they come in and are not smoothed.
+  The daily totals are correct, but the sources and cost of these devices are approximate.

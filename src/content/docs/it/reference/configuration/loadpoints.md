@@ -3,7 +3,7 @@ title: "loadpoints"
 description: "Configura i punti di ricarica in evcc.yaml: collega caricabatterie, contatore e veicolo e regola modalità predefinita, interrogazione del veicolo, soglie e fasi."
 sidebar:
   order: 3
-translatedFrom: "6cb59312ae3a"
+translatedFrom: "d78ca5e6c6fa"
 ---
 
 `loadpoints` è l’elenco dei punti di ricarica: ognuno combina un caricabatterie, i veicoli e, se serve, un contatore, più altri parametri facoltativi. Una configurazione minima richiede un caricabatterie.
@@ -363,6 +363,19 @@ phases: 0
 :::note
 Se al punto di ricarica non è assegnato un caricabatterie ma una delle prese commutabili supportate (AVM FritzDECT, Shelly, Tasmota, TP-Link ecc.), `phases` va impostato a **1** per garantire un corretto controllo della ricarica.
 :::
+
+---
+
+### `circuit`
+
+Riferimento a un [circuito](/it/reference/configuration/circuits#name) per la [gestione del carico](/it/features/loadmanagement).
+Al punto di ricarica si applicano i limiti di questo circuito e di tutti i circuiti a monte.
+
+**Esempio**:
+
+```yaml
+circuit: garage
+```
 
 ---
 

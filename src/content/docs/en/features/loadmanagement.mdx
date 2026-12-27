@@ -1,191 +1,238 @@
 ---
 title: "Load Management"
-description: "Load management groups charging points into circuits with a maximum current or power so that several chargers never overload your electrical installation."
+description: "Set up circuits with a current or power limit so that your charging points and heaters never overload the grid connection or a sub-distribution together."
 sidebar:
   order: 12
 ---
 
-:::caution[Experimental]
-The Load Management feature is still experimental. It may not perform as expected in combination with some other features.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licence]
+A separate licence for larger installations will be introduced in the future.
+Load management stays free for small installations.
 :::
 
-The load management/load balancing feature can be used to limit the power used by chargers to prevent overloading the circuits and tripping breakers.
-By limiting the power, it could also be useful if you want to avoid accidental high peak usage.
-To accomplish this, a charging point can be assigned to a `circuit`.
-A `circuit` can have a maximum current value (`maxCurrent`) and/or a maximum power value (`maxPower`).
-The system works hierarchically, i.e., an electrical circuit can be part of a higher-level electrical circuit.
+Load management keeps your charging points and heaters within the limits of your electrical installation.
+You group them into _circuits_.
+Each circuit has a maximum current, a maximum power or both.
+When a circuit reaches its limit, its charging points and heaters only get the power that is still available.
+Circuits can be nested, e.g. a garage sub-distribution below the grid connection.
+A power limit also helps to avoid high consumption peaks.
 
-:::note[Configuration via UI]
-This page describes the configuration via the `evcc.yaml` file.
-Configuration is also possible via the UI.
+## Setup \{#setup\}
 
-Circuits can be defined under **Configuration → Load Management**.
-The input uses YAML format and corresponds to the content below `circuits:` in the examples that follow.
-We are working on replacing this with a form-based approach.
+Circuits are set up under **Configuration → Load Management**.
 
-Each charging point can then (restart required) be assigned to a circuit under **Configuration → Charging points & heaters → [name]**.
-:::
+<Steps>
 
-## Configuration
+1. **Create the root circuit**
 
-The section `circuits` defines the circuits.
-Each charging point can then be assigned to an electrical circuit.
+   Select **Add root circuit**.
+   The _root circuit_ is the top level of your installation, usually the grid connection.
+   Give it a **Title** and enter its limits.
+   **Maximum current** is the current per phase, e.g. the rating of your main fuse.
+   **Maximum power** is the total power of the circuit in W.
+   Both fields are optional and are monitored independently of each other.
+   An empty field means no limit.
 
-### Example: Main Circuit
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Root circuit with current limit, power limit and grid meter"
+   />
 
-```yaml
-circuits:
-  - name: main # unique name, other circuits reference it via parent
-    title: "main circuit" # name for the UI (not implemented in UI yet)
-    maxCurrent: 63 # 63A (optional)
-    maxPower: 30000 # 30kW (optional)
-    meter: grid # optional
+2. **Choose the meter**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   **Meter Selection** defines how the load of the root circuit is measured.
 
-This configuration defines the main circuit `main` with a maximum power of 30 kW and a maximum current of 63 A per phase.
-The charging points _Garage_ and _Carport_ are assigned to this circuit.
-If other consumers such as an oven or heat pump (this requires a meter) draw a total of 50 A, the charging points are only allowed to use the remaining 13 A.
-Since the grid meter is assigned to this circuit, the power of the charging points will be throttled so that the limits are not exceeded at the grid connection.
-Without the grid meter assigned, the limits apply directly to the sum of all charging points.
+   **Grid meter** uses the grid meter of your installation.
+   The option is preselected and only available if a grid meter is configured.
+   The limits then apply to the whole grid connection, including the consumption of your house.
 
-### Example: Nested Circuits
+   Choose **Dedicated meter** if your charging points have their own supply line with a separate meter.
+   Select **Add dedicated energy meter** to set up this meter.
+   The limits then apply to this supply line only.
 
-```yaml
-circuits:
-  - name: main
-    title: "main circuit"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   With **No meter**, the load is calculated as the sum of all assigned charging points, heaters and sub-circuits.
+   The consumption of your house is not included, so the grid connection can still be overloaded.
+   A meter is highly recommended for the root circuit.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Heat Pump
-    circuit: main
-```
+3. **Add sub-circuits**
 
-Here we have two circuits, `garage` and `carport`, both of which are children/downstream of the main circuit (`parent: main`).
-The `main` circuit has a maximum current of 48 A.
-The circuits `garage` and `carport` each have a maximum current of 32 A.
-The charging points Garage A, Garage B, and Garage C are assigned to the `garage` circuit (`circuit: garage`).
-The charging points Carport A and Carport B are assigned to the `carport` circuit (`circuit: carport`).
-The circuits `garage`, `carport`, and the heat pump are connected directly to the root circuit (`main`).
-The regulation ensures that the limits of the respective circuits are not exceeded at any time.
+   Select **Add sub-circuit** below a circuit for each sub-distribution with its own fuse, e.g. a garage or a carport.
+   A sub-circuit gets its own title and limits.
+   The **Energy meter** is optional here.
+   It is useful when other consumers are connected to the same fuse.
 
-**Important:** There must always be exactly one root circuit (a circuit without `parent` property).
+4. **Assign charging points and heaters**
 
-:::note[External Limit (§ 14a, § 9)]
-When an [external limit](/en/external-limit) is active, it caps the power of the root circuit.
-This is indicated by a "Consumption limited" hint on the Load Management card.
-:::
+   Charging points and heaters without a circuit are listed under **Not assigned**.
+   Drag a device onto a circuit, or select the device first and then the circuit.
+   You move a device to another circuit the same way.
+   To remove the assignment, move the device back to **Not assigned**.
+   Devices without a circuit are not limited by load management.
+   Disabled charging points cannot be moved.
 
-## Measuring
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Assigning a charging point to a circuit"
+   />
 
-By default, the control system calculates the current power and current from the sum of the respective charging points.
-By configuring a `meter` on a `circuit`, the real load can also be taken into account.
-This is particularly useful if other consumers are also connected to the fuse.
+5. **Restart**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Circuits and assignments are saved immediately and take effect after a restart.
+   Select **Restart** in the notice at the bottom of the page.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Example \{#example\}
 
-Note: If a meter is used that is not yet used for another purpose (e.g. `grid`), it must be linked as an external meter under `site.meters.ext`.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Grid connection with two sub-circuits"
+/>
 
-## Limits
+The root circuit _Grid connection_ is limited to 63 A per phase and 30 kW and uses the grid meter.
+The sub-circuits _Garage_ and _Carport_ sit below it and are limited to 25 A and 16 A.
+The two chargers in the garage can charge with 16 A each, but together they never draw more than 25 A.
+The heat pump is assigned to the root circuit directly.
 
-Both a maximum current per phase (`maxCurrent`) and a maximum power (`maxPower`) can be configured on each circuit.
-These values, if configured, are monitored independently of each other.
-A value of `0` means no limit, the same as leaving the setting out.
+The limits of a device's circuit and of all circuits above it apply at the same time.
+If the oven and other consumers in the house already draw 50 A on one phase, only 13 A remain for all charging points and the heat pump together, no matter how much the sub-circuits would allow.
 
-### External limits
+## Monitoring \{#monitoring\}
 
-If necessary, external limits can also be defined using `GetMaxCurrent` and `GetMaxPower`. In the event of an error, the predefined limits apply.
-Here too, `0` means no limit and does not block the circuit.
-To stop all charging on a circuit, return a very small value such as `1` instead.
+After the restart, the **Load Management** card on the configuration page shows the live values of each circuit.
+You see the power and the current of the most loaded phase next to the limit.
+The current is only shown for circuits with a current limit.
+Charging points and heaters are listed with their power below their circuit.
 
-Example:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Load Management card with live values"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "main circuit"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+A bar turns orange shortly before the limit is reached and red when it is exceeded.
+Without a power limit, the power bar is striped.
+A striped yellow bar means that the circuit currently exports power, e.g. solar production at the grid meter.
+**No meter** next to the root circuit is a reminder that the consumption of your house is not included.
 
-:::note[Note]
-An external limit can be used to implement control requests from the grid operator.
-For more information, see [External Limit](/en/external-limit).
-:::
+## Meter Requirements \{#meter\}
 
-## Phase Switching
+A meter on a circuit with a current limit must provide the currents per phase.
+If a dedicated meter delivers no values for more than a minute, the circuit is treated as overloaded.
+Charging in this circuit then stops until the meter responds again.
 
-For chargers with automatic phase switching (1P/3P), load management can use the switching capability to charge within the configured limits.
-When available power is insufficient for 3-phase charging, evcc automatically switches to 1-phase charging.
+## External Limit \{#external-limit\}
 
-This applies to fast charging and plan-based charging as well.
-For example, if load management limits available power to 3.5 kW, evcc switches to 1-phase charging (from 1.4 kW) instead of pausing the charge.
+An active [external limit](/en/external-limit), e.g. a § 14a EnWG power reduction by the grid operator, caps the root circuit in addition to its own limits.
+This also works when the root circuit has no power limit of its own.
+All charging points and heaters assigned to a circuit are reduced accordingly.
 
-**Requirement:** The charger must support phase switching.
+While the limit is active, the **Load Management** card shows the hint **Consumption limited**.
+The bars keep referring to the limits you configured.
+The currently allowed power is shown on the **External Limit** card.
 
-## Charger Configuration
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Active external limit on the configuration page"
+/>
+
+### Grid Import Peak 🧪 \{#peak\}
+
+With a capacity tariff, part of the grid fee is based on the highest 15-minute grid import of the month.
+Load management can keep your grid import below a value you choose.
+This feature is experimental and currently offered for Austria and Belgium, based on the **Country** set under **Configuration → Site**.
+
+Enable experimental features under **Configuration → Experimental**.
+The setting is then located under **Configuration → External Limit → Static limits**.
+Enable **Grid import peak** and enter the power in kW you want to stay below.
+The setting takes effect without a restart.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Grid import peak with the daily peaks of the current month"
+/>
+
+Charging points and heaters assigned to a circuit are reduced so that the average grid import of each 15-minute interval stays below the limit.
+If the limit is exceeded anyway, e.g. by other consumers in the house, the new peak applies as the limit until the end of the month, since it is billed anyway.
+The overview shows the highest value of each day and when the limit was first exceeded.
+
+As soon as one charging point is in **Fast** mode, or a heater in **Boost** or **On** mode, the limit is suspended for the whole installation and a higher peak is accepted.
+This also applies when no vehicle is connected.
+
+The limit requires a root circuit with **Grid meter**.
+The **Load Management** card marks the limit as **Grid peak limit** on the bar of the root circuit.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Grid peak limit on the Load Management card"
+/>
+
+## Home Battery \{#battery\}
+
+[Grid charging](/en/features/battery#gridcharge) of the home battery is part of load management when the root circuit has a meter.
+Grid charging only starts when the root circuit has enough headroom for the charge power of the battery.
+It pauses as soon as the circuit exceeds one of its limits.
+An active external limit and the grid import peak count as well.
+Active charging is not reduced to make room for the battery.
+While the battery charges from the grid, charging points and heaters only get the headroom that remains.
+
+Without a meter on the root circuit, grid charging is not taken into account and can overload the grid connection.
+
+For this to work, the charge power of the battery must be known.
+Many batteries offer **Maximum charge power** under **Show advanced settings**.
+If the value is not known, grid charging does not start.
+
+Two more settings are so far only offered for a few integrations, e.g. Home Assistant.
+**Grid charge power** is the power that grid charging needs at the grid connection, if it differs from the maximum charge power.
+**Grid charging exempt from load management** is meant for inverters that limit their own grid import to the grid connection.
+The battery then charges from the grid regardless of the circuit.
+With several batteries, all of them wait as long as one battery without this option needs headroom.
+
+## Charging Plans and Optimizer \{#planning\}
+
+[Charging plans](/en/features/plans) take the lowest power limit of a charging point's circuit and all circuits above it into account, including an active external limit and the grid import peak.
+A plan therefore starts earlier when a circuit does not allow the full charge power.
+Current limits are not considered when a plan is calculated.
+
+The [optimizer](/en/features/optimizer) plans grid import and charging within the current and power limits of the root circuit and its sub-circuits.
+
+## Phase Switching \{#phases\}
+
+For chargers with automatic phase switching (1P/3P), load management uses the switching capability to charge within the limits.
+When the available power of a circuit is not enough for 3-phase charging, the charger is switched to 1-phase charging instead of pausing the charge.
+If a circuit only has 3.5 kW left, the vehicle keeps charging on one phase, which is possible from 1.4 kW.
+
+Load management also switches phases in **Fast** mode and for charging plans.
+
+## Dynamic Limits \{#dynamic-limits\}
+
+The limits of a circuit can also be read from a [plugin](/en/reference/plugins), e.g. when another system provides them via MQTT.
+Select **User-defined circuit** under **Circuit** in the circuit dialog.
+The editor that opens contains an example for dynamic limits.
+The [circuits reference](/en/reference/configuration/circuits#getmaxcurrent) describes the settings.
+Title and meter are still set in the form, and the parent circuit results from where you add the circuit.
+
+A dynamic limit replaces the static limit.
+If the plugin returns an error, the static limit applies.
+A static limit should always be set, otherwise the circuit is unlimited in this case.
+A timeout on the plugin makes sure that outdated values count as an error.
+
+A value of `0` means no limit and does not block the circuit.
+To stop all charging in a circuit, the plugin must return a very small value such as `1` instead.
+
+## Charger Configuration \{#charger\}
 
 Some chargers come with their own load management features.
-It is strongly recommended to disable these or use chargers without built-in intelligence.
-evcc expects devices to follow its commands directly.
+It is strongly recommended to disable these or to use chargers without built-in intelligence.
+Devices are expected to follow the commands they receive directly.
 Other configurations may cause unexpected behaviour and must be tested thoroughly on your own.
 
-## Restrictions
+## Restrictions \{#restrictions\}
 
-:::note
-A separate licence will be required later for commercial use of load management.
-Private use with smaller installations will remain free of charge.
-:::
-
-- Current values and limits of individual circuits are displayed on the configuration page in the UI. Visualization at the charging point is planned.
-- `priority` settings at the charging point are not yet taken into account.
-- New sessions receive only the remaining circuit headroom.
-  Rebalancing across active sessions is not yet supported.
-- Home battery [grid charging](/en/features/battery#gridcharge) is not considered. When the home battery actively charges from the grid, this consumption is not included in load management calculations. However, during active [§ 14a power reduction](/en/external-limit) signals, grid charging is automatically paused.
+- The limits are only visible on the configuration page.
+  The Charge page does not show when a charging point is throttled by load management.
+- The **Priority** of a charging point is not taken into account.
+- A charging point that starts later only receives the headroom that is left in its circuits.
+  The available power is not rebalanced between charging points that are already active.

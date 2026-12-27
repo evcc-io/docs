@@ -3,7 +3,7 @@ title: "hems"
 description: "Popisuje, jak v evcc.yaml nastavit externí limity pro spotřebu a export do sítě, např. pro § 14a EnWG nebo § 9 EEG, přes relé, řídicí jednotku FNN nebo EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 Sekce `hems` konfiguruje externí řízení výkonu spotřeby a exportu do sítě.

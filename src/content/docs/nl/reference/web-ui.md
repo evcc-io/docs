@@ -3,7 +3,7 @@ title: "Webinterface"
 description: "Elke pagina van de webinterface heeft een eigen URL waarnaar u kunt linken of die u als bladwijzer opslaat, en via URL-parameters stelt u thema, taal of eenheden in."
 sidebar:
   order: 3
-translatedFrom: "e90418bf26a9"
+translatedFrom: "2d89af7154e7"
 ---
 
 De webinterface draait op poort `7070` en gebruikt hash-routing.
@@ -20,25 +20,26 @@ Link er rechtstreeks naartoe of sla de pagina op als bladwijzer.
 | Thuisbatterij       | `#/battery`  | nee      | —                                                 |
 | Voorspelling        | `#/forecast` | nee      | —                                                 |
 | Laadsessies         | `#/sessions` | nee      | `month`, `year`, `loadpoint`, `vehicle`, `period` |
+| Energie             | `#/energy`   | nee      | `day`, `month`, `year`, `period`, `consumer`      |
 | Configuratie        | `#/config`   | ja       | —                                                 |
 | Logboeken           | `#/log`      | ja       | `areas`, `level`                                  |
-| Geschiedenis 🧪     | `#/history`  | nee      | `day`, `month`, `year`, `period`                  |
 | Optimaliseren 🧪    | `#/optimize` | nee      | —                                                 |
 | Een probleem melden | `#/issue`    | ja       | —                                                 |
 
 🧪 markeert experimentele pagina’s.
 
-| Parameter   | Beschrijving                                   |
-| ----------- | ---------------------------------------------- |
-| `lp`        | Nummer van het laadpunt, beginnend bij `1`     |
-| `year`      | Weer te geven jaar, bijv. `2026`               |
-| `month`     | Maand, `1`–`12`                                |
-| `day`       | Dag van de maand, `1`–`31`                     |
-| `period`    | Periode: `day`, `month`, `year` of `total`     |
-| `loadpoint` | Titel van het laadpunt                         |
-| `vehicle`   | Titel van het voertuig                         |
-| `areas`     | Weer te geven logboekgebieden, kommagescheiden |
-| `level`     | Minimaal logniveau                             |
+| Parameter   | Beschrijving                                                                             |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| `lp`        | Nummer van het laadpunt, beginnend bij `1`                                               |
+| `year`      | Weer te geven jaar, bijv. `2026`                                                         |
+| `month`     | Maand, `1`–`12`                                                                          |
+| `day`       | Dag van de maand, `1`–`31`                                                               |
+| `period`    | Periode: `day` (alleen bij Energie), `month`, `year` of `total` (alleen bij Laadsessies) |
+| `consumer`  | Titel van de verbruiker                                                                  |
+| `loadpoint` | Titel van het laadpunt                                                                   |
+| `vehicle`   | Titel van het voertuig                                                                   |
+| `areas`     | Weer te geven logboekgebieden, kommagescheiden                                           |
+| `level`     | Minimaal logniveau                                                                       |
 
 ### Voorbeelden {#examples}
 
@@ -50,10 +51,14 @@ http://evcc.local:7070/#/?lp=1
 
 De eenvoudigste manier om de juiste link te krijgen, is het laadpunt in de interface te selecteren en het adres uit uw browser te kopiëren.
 
-**Laadsessies** of **Geschiedenis** filteren op periode of apparaat:
+**Laadsessies** of **Energie** filteren op periode of apparaat:
 
 ```
 http://evcc.local:7070/#/sessions?year=2026&month=3
+```
+
+```
+http://evcc.local:7070/#/energy?period=day&year=2026&month=3&day=14
 ```
 
 ## Instellingen toepassen {#settings}

@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Configura in evcc.yaml tariffe di prelievo e immissione, previsioni CO₂ e solari per statistiche di risparmio, piani di ricarica intelligenti e tariffe di rete orarie."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 Puoi indicare la tua tariffa di prelievo e, se presente, la tua tariffa di immissione.
-evcc usa questi valori per un [calcolo approssimativo del risparmio](/it/faq#statistical-data) mostrato nell’interfaccia web.
+evcc usa questi valori per calcolare i [costi e il risparmio](/it/features/energy#savings) che mostra nella pagina Energia, e per calcolare il prezzo delle sessioni di ricarica.
 Questi dati vengono usati anche dal [pianificatore](/it/features/plans) per la ricarica ottimizzata in base al prezzo e alla CO₂.
 
 **Struttura**

@@ -3,7 +3,7 @@ title: "API MQTT"
 description: "Elenca i topic MQTT che evcc pubblica per sito, punti di ricarica, veicoli e batteria domestica, e quelli scrivibili per cambiare modalità, limiti o piani di ricarica."
 sidebar:
   order: 2
-translatedFrom: "b9e76bd617b8"
+translatedFrom: "1a6f893cb3de"
 ---
 
 Lo [stato dell’API](/it/reference/state) viene pubblicato anche via MQTT.
@@ -20,11 +20,18 @@ Ogni campo diventa un topic a sé; gli oggetti annidati e le liste vengono conve
 - `evcc/site/grid/power`: potenza di rete attuale (W, positivo = prelievo)
 - `evcc/site/battery/power`: potenza della batteria (W, positivo = scarica)
 - `evcc/site/battery/soc`: livello di carica della batteria (%)
-- `evcc/site/greenShareHome`: quota di energia autoprodotta nel consumo domestico (0–1)
-- `evcc/site/greenShareLoadpoints`: quota di energia autoprodotta nel consumo dei punti di ricarica (0–1)
+- `evcc/site/battery/price`: prezzo dell’energia accumulata nella batteria (per kWh)
+- `evcc/site/battery/co2`: emissioni di CO₂ associate all’energia accumulata nella batteria (g/kWh)
+- `evcc/site/battery/pvShare`: quota solare dell’energia accumulata nella batteria (0–1)
+- `evcc/site/autarkyHome`: quota del consumo domestico attuale coperta dall’energia solare, direttamente o tramite la batteria (0–1)
+- `evcc/site/autarkyLoadpoints`: quota del consumo attuale dei punti di ricarica coperta dall’energia solare, direttamente o tramite la batteria (0–1)
 - `evcc/site/tariffGrid`: tariffa di prelievo attuale
 - `evcc/site/tariffFeedIn`: tariffa di immissione attuale
 - `evcc/site/tariffCo2`: intensità di CO₂ attuale
+- `evcc/site/tariffPriceHome`: prezzo attuale dell’energia per il consumo domestico (per kWh), calcolato valutando l’energia solare alla tariffa di immissione e quella della batteria al prezzo dell’energia accumulata
+- `evcc/site/tariffCo2Home`: emissioni di CO₂ attualmente associate al consumo domestico (g/kWh)
+- `evcc/site/tariffPriceLoadpoints`: prezzo attuale dell’energia per la ricarica (per kWh), calcolato allo stesso modo
+- `evcc/site/tariffCo2Loadpoints`: emissioni di CO₂ attualmente associate alla ricarica (g/kWh)
 - `evcc/site/batteryGridChargeActive`: carica della batteria dalla rete in corso (true/false)
 
 ### Punti di ricarica

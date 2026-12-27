@@ -1,7 +1,7 @@
 ---
 title: "Flere seje projekter"
 description: "Fællesskabsprojekter, der bygger på evcc, fra Grafana-dashboards og E-Ink-skærme til automatiseringer, der justerer prisgrænser og effekttoppe fra elnettet."
-translatedFrom: "f8840e51594c"
+translatedFrom: "44911bd98870"
 ---
 
 evcc-fællesskabet er en kreativ flok.
@@ -17,6 +17,7 @@ De udvikles alle selvstændigt af deres forfattere og er ikke en del af evcc.
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): app til macOS-menulinjen med live-energioversigt og opladningsstatus
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): touchskærm ved siden af opladeren (ESP32-4848S040C), der viser ladeeffekt og solandel, skifter ladetilstand og kan installeres direkte fra browseren
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): rund drejeknapskærm ved siden af opladeren (ESP32-C3), der viser soleffekt og ladeeffekt, opladningsniveauer og aktive faser og skifter ladetilstand. Den kører som ESPHome-pakke til Home Assistant eller som selvstændig firmware, der kommunikerer direkte med evcc.
+- [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): Et lille skrivebordsprogram, der læser en eksport af opladningssessioner fra evcc (.xlsx, .csv eller .json), lader dig vælge afregningsmåned, fører, ladepunkt, identifikator, køretøj og elpris og genererer en PDF-rapport med opladningssessionerne på én eller flere A4-sider.
 
 ## Automatisering og styring {#automations}
 

@@ -1,5 +1,6 @@
 const { test, expect } = require("@playwright/test");
 import { loop } from "./utils/loop";
+import { CURSOR, placeOverlay, removeOverlays } from "./utils/overlay";
 const { start, stop } = require("./utils/evcc");
 
 const BASE_PATH = "features/screenshots";
@@ -37,6 +38,27 @@ loop((screenshot) => {
         right: 70,
       },
     );
+
+    // the charging point with the limit and the way into the dialog
+    await page.locator("#loadpointSettingsModal_1 .btn-close").click();
+    await expect(page.locator("#loadpointSettingsModal_1")).not.toBeVisible();
+    await expect(
+      page.getByTestId("vehicle-status-smartcost").first(),
+    ).toBeVisible();
+    await placeOverlay(
+      page,
+      "[data-testid=loadpoint-settings-button].d-sm-block",
+      CURSOR,
+      20,
+      10,
+    );
+    await screenshot(
+      page,
+      `${BASE_PATH}/dynamicprice-loadpoint-settings`,
+      "[data-testid=loadpoint]:first-child",
+      { all: 20 },
+    );
+    await removeOverlays(page);
   });
 
   test("charging plan", async ({ page }) => {

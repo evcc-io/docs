@@ -4,7 +4,7 @@ description: "Her finder du svar på ofte stillede spørgsmål om opsætning af 
 toc_max_heading_level: 2
 sidebar:
   order: 8
-translatedFrom: "0b24fc73ac90"
+translatedFrom: "badeaa9f282b"
 ---
 
 ## Opsætning \{#configuration\}
@@ -330,7 +330,7 @@ evcc cache clear
 ### Hvordan sletter jeg forkerte værdier fra historikken? \{#delete-history\}
 
 En fejl i opsætningen, f.eks. et forkert register eller en forkert skaleringsfaktor på din elnetsmåler, kan registrere usandsynlige værdier som en effekt på flere megawatt.
-Disse værdier forvrænger energidiagrammerne og de historiske summer, også efter at du har rettet opsætningen.
+Disse værdier forvrænger diagrammerne og de samlede tal på [Energisiden](/da/features/energy), også efter at du har rettet opsætningen.
 De kan ikke slettes i brugerfladen, men du kan fjerne dem for et tidsrum via REST API'et.
 Sletning kræver en API-nøgle, som du opretter under **Opsætning → Generelle → Sikkerhed**.
 Lav en sikkerhedskopi først: slettede værdier kan ikke gendannes, og tidsrummet forbliver tomt bagefter.
@@ -393,48 +393,47 @@ Du kan finde flere oplysninger om, hvordan vi bruger data, i vores [privatlivspo
 
 ### Beregning af besparelse \{#savings-calculation\}
 
-Nederst til højre i evcc-brugerfladen finder du den procentdel af energien til opladning af dine køretøjer, der kommer fra solenergi (f.eks. _85 % solenergi_).
+:::note
+Dialogboksen **Oversigt over ladeenergi**, der beskrives her, viser den ældre beregning af besparelser og omfatter kun dine opladningssessioner.
+[Energisiden](/da/features/energy#savings) erstatter den og beregner besparelserne for hele hjemmet.
+:::
 
-Hvis du klikker på den, får du en dialogboks med flere detaljer, herunder den samlede beregnede besparelse i forhold til elnettet.
-
-Tilføj din importtarif og din eksporttarif under **Opsætning → Tariffer og prognoser** for at sikre, at tallene er nøjagtige.
+Du åbner dialogboksen ved at klikke på tallet øverst til højre i sidehovedet, f.eks. solandelen for dine opladningssessioner.
+Dialogboksen bruger den importtarif og eksporttarif, du angiver under **Opsætning → Tariffer og prognoser**.
 Under [Tariffer og prognoser](/da/tariffs) kan du læse om de forskellige tariftyper, herunder dynamiske tariffer som dem fra Octopus Energy.
 
-_Bemærk, at disse statistikker er grove skøn og ikke skal betragtes som helt nøjagtige._
+_Bemærk, at tallene er skøn og ikke skal betragtes som helt nøjagtige._
 
-Ved beregningen af besparelsen bruger evcc den samlede mængde opladet energi og de energikilder, der blev brugt under opladningen (elnet, hjemmebatteri, sol).
+**Solandel for en opladningssession**
 
-**Hvad er solenergi?**
+Hvis du bruger energi fra flere kilder samtidig, tildeles din egen energi først hjemmet.
+Det omfatter alle forbrugsenheder, der ikke styres af evcc.
+Den resterende andel fordeles derefter mellem opladningssessionerne.
+Eksempel: Dit solcelleanlæg producerer 3 kW.
+Hele effekten på 3 kW bruges i hjemmet, f.eks. af vaskemaskinen.
+Samtidig oplader du din bil med 3 kW i tilstanden **Hurtig**.
+I dette tilfælde beregnes solandelen til 100 % for hjemmet og 0 % for bilen.
 
-Solenergi er energi, der bruges direkte fra solcelleanlægget, og energi, der leveres af et eventuelt installeret hjemmebatteri.
-evcc antager, at hjemmebatteriet primært bruges til at lagre overskydende, egenproduceret solenergi.
-Hvis hjemmebatteriet også leverer tjenester til elnettet (f.eks. Sonnen) eller kalibrerer sig selv med strøm fra elnettet, er denne antagelse ikke altid korrekt.
-Batteritab ved vekselretning/ensretning tages heller ikke i betragtning.
+Energi fra hjemmebatteriet tæller som solenergi, i det omfang batteriet blev opladet med solenergi.
+Energi fra elnettet, der er brugt til at oplade batteriet, tæller som energi fra elnettet; se [Hjemmebatteri](/da/features/energy#battery).
 
-**Beregning af besparelse / effektiv pris**
+**Prisen for en opladningssession**
 
-Algoritmen skelner mellem forsyning fra elnettet og egenproduceret solenergi (sol og hjemmebatteri).
+Energi fra elnettet værdisættes til din importpris på det pågældende tidspunkt.
+Solenergi værdisættes til din eksporttarif, fordi du kunne have eksporteret den til elnettet i stedet.
+Prisen på energi fra hjemmebatteriet svarer til, hvad det kostede at oplade batteriet.
 
-Omkostningsfordelen ved din solenergi beregnes ud fra forskellen mellem din importpris fra elnettet (f.eks. 30 ct/kWh) og din eksporttarif (f.eks. 8 ct/kWh).
-I dette eksempel er hver kWh egenproduceret energi 22 ct (30 ct minus 8 ct) billigere end importprisen fra elnettet.
-Hvis du oplader et køretøj med 2 kWh af din egen energi, svarer det til en effektiv besparelse på 44 ct.
+Eksempel: Med en importpris på 30 ct/kWh og en eksporttarif på 8 ct/kWh har en opladningssession med 100 % solenergi en _effektiv energipris_ på 8 ct/kWh.
+Med 50 % solenergi og 50 % energi fra elnettet er den effektive energipris 19 ct/kWh.
+Hvis du ikke får betaling for eksport til elnettet, regnes solenergien som gratis.
 
-Hvis du oplader 100 % med din egen solenergi, er den viste _effektive energipris_ omkostningen ved ikke at eksportere til elnettet, dvs. eksporttariffen (f.eks. 8 ct/kWh).
-Hvis du oplader med 50 % solenergi og 50 % energi fra elnettet, tilpasses den _effektive energipris_ tilsvarende (f.eks. 19 ct/kWh).
+**Besparelser i dialogboksen**
 
-Hvis du ikke får betaling for strøm, du eksporterer til elnettet, kan du sætte eksporttariffen til 0. Solenergien behandles så som gratis.
+Dialogboksen lægger tallene for de afsluttede opladningssessioner i den valgte periode sammen.
+Besparelsen er forskellen mellem deres gennemsnitspris og din aktuelle importpris, ganget med den opladede energimængde.
+Med en dynamisk tarif bruges gennemsnittet af de priser, der er kendt på beregningstidspunktet.
+For CO₂ bruges den gennemsnitlige CO₂-intensitet i den valgte region som sammenligningsgrundlag.
 
 Vi er klar over, at denne besparelse ikke alene skyldes evcc.
 Hvis du slutter din bil til en _dum_ oplader på en solrig dag, vil en del af den opladede energi også være solenergi.
 evcc hjælper dig med at maksimere andelen af solenergi, du oplader med.
-
-**Beregning af solandelen**
-
-Hvis du trækker energi fra flere kilder på samme tid (f.eks. 50 % sol, 50 % elnet), fordeles din egen energi først til dit hus.
-Det omfatter alle forbrugsenheder, som ikke styres af evcc.
-Den resterende andel fordeles derefter på opladningssessionerne.
-Eksempel: Dit solcelleanlæg producerer 3 kW. Disse 3 kW forbruges fuldstændigt af huset (f.eks. vaskemaskine).
-Samtidig oplader du din bil med 3 kW (f.eks. i tilstanden **Hurtig**).
-I dette tilfælde regnes huset med 100 % solandel, bilen med 0 %.
-
-Dynamiske priser (Octopus Energy, aWATTar, Tibber osv.) tages i betragtning ved beregningen af den effektive energipris.

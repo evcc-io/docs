@@ -1,6 +1,7 @@
 ---
-import { featureLabel, featureDescription } from "./features";
+import { featureLabel, featureDescription, hasFeatureIcon } from "./features";
 import { renderMarkdownInline } from "@utils/devices";
+import FeatureIcon from "./FeatureIcon.astro";
 
 interface Props {
   features: string[];
@@ -18,54 +19,52 @@ const undescribed = features.filter((f) => featureDescription(f, lang) === null)
 const heading = Astro.locals.t("feature.heading");
 ---
 
-{described.length > 0 && (
+{features.length > 0 && (
   <section class="device-features">
     <h2>{heading}</h2>
     <ul>
       {described.map((f) => (
-        <li><strong>{f.label}:</strong>{" "}<span set:html={renderMarkdownInline(f.desc)} /></li>
+        <li>
+          {hasFeatureIcon(f.key) && <span class="feature-list-icon" aria-hidden="true"><span class="tag tag-feature detail-icon"><FeatureIcon feature={f.key} /></span></span>}
+          <span class="feature-list-text"><strong>{f.label}:</strong>{" "}<span set:html={renderMarkdownInline(f.desc)} /></span>
+        </li>
+      ))}
+      {undescribed.map((f) => (
+        <li>
+          {hasFeatureIcon(f) && <span class="feature-list-icon" aria-hidden="true"><span class="tag tag-feature detail-icon"><FeatureIcon feature={f} /></span></span>}
+          <span class="feature-list-text">{featureLabel(f, lang)}</span>
+        </li>
       ))}
     </ul>
   </section>
 )}
 
-{undescribed.length > 0 && (
-  <div class="features">
-    {undescribed.map((f) => (
-      <span class={`feature filter-${f}`}>{featureLabel(f, lang)}</span>
-    ))}
-  </div>
-)}
-
 <style>
   .device-features {
-    margin: 1.5rem 0;
-  }
-  .device-features h2 {
-    font-size: 1.25rem;
-    margin-bottom: 0.5rem;
+    margin: 2rem 0;
   }
   .device-features ul {
+    display: flow-root;
+    list-style: none;
     margin: 0;
-    padding-left: 1.25rem;
+    padding: 0;
   }
   .device-features li {
-    margin: 0.25rem 0;
+    margin: 0.4rem 0;
   }
-  .features {
+  .device-features li:first-child {
+    margin-top: 0;
+  }
+  .device-features li:last-child {
+    margin-bottom: 0;
+  }
+  .device-features li:not(:has(> .feature-list-icon)) {
+    list-style: disc;
+    margin-inline-start: 1.25rem;
+  }
+  .device-features li:has(> .feature-list-icon) {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0.75rem 0;
-  }
-  .feature {
-    display: inline-block;
-    padding: 0.25rem 0.65rem;
-    font-size: 0.8rem;
-    line-height: 1.3;
-    border-radius: 0.5rem;
-    border: 1px solid var(--sl-color-gray-4);
-    color: var(--sl-color-text);
-    background: var(--sl-color-gray-6);
+    align-items: flex-start;
+    gap: var(--detail-icon-gap);
   }
 </style>

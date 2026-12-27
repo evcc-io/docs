@@ -26,7 +26,7 @@ loop((screenshot) => {
     }
     await page
       .locator("#smartCostLimit-1")
-      .selectOption({ label: "≤ 100 g/kWh" });
+      .selectOption({ label: "≤ 350 g/kWh" });
     await expect(limitActive).toBeChecked();
     await wait(300);
 

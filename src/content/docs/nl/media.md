@@ -1,7 +1,7 @@
 ---
 title: "Lezingen, video’s & blogs"
 description: "Hier vindt u video’s, lezingen, podcasts en blogposts uit de community die laten zien hoe u evcc instelt of het verhaal achter het project vertellen."
-translatedFrom: "662cea38fa42"
+translatedFrom: "d93cdd61c77d"
 ---
 
 Naast de officiële documentatie zijn er veel goede, praktische introductie- en tutorialvideo’s.
@@ -82,6 +82,8 @@ Nieuws en aankondigingen van het kernteam staan op de [officiële evcc-blog](/nl
 
 Hier is een lijst met artikelen uit de community:
 
+- november 2026 · wattzuhause.de (de) \
+  [evcc: PV-Überschuss laden mit Easee-Wallboxen und alter SMA-Anlage](https://wattzuhause.de/evcc-pv-ueberschuss-laden)
 - augustus 2026 · mihaigafiteanu.eu (en) \
   [Charging on solar surplus — the build, and the prosumer's case behind it](https://evcc-tuned-by.mihaigafiteanu.eu/)
 - juli 2025 · markus-haack.com (en) \

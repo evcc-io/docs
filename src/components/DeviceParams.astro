@@ -1,6 +1,6 @@
 ---
 import UsageIcons from "./UsageIcons.astro";
-import { renderMarkdown } from "@utils/devices";
+import { modbusCategoriesFor, renderMarkdown } from "@utils/devices";
 import { templateLocale } from "@utils/locales";
 
 interface Param {
@@ -57,10 +57,6 @@ const visible = (params ?? []).filter((p) => p.name && !p.deprecated);
 // We collapse the underlying modbus types into two categories for the
 // params table: "serial" (USB-RS485 adapter) and "network" (RS485 via
 // Ethernet bridge or native Modbus TCP — both use host/port).
-const MODBUS_GROUP_TO_CATEGORIES: Record<string, string[]> = {
-  rs485: ["serial", "network"],
-  tcpip: ["network"],
-};
 type ConnectionField = {
   name: string;
   description: string;
@@ -117,16 +113,7 @@ const MODBUS_CONNECTION_FIELDS: ConnectionField[] = [
   },
 ];
 
-const modbusParam = visible.find((p) => p.name === "modbus");
-const modbusCategories: string[] = modbusParam?.choice
-  ? [
-      ...new Set(
-        (modbusParam.choice as (string | number)[]).flatMap(
-          (c) => MODBUS_GROUP_TO_CATEGORIES[String(c)] ?? [],
-        ),
-      ),
-    ]
-  : [];
+const modbusCategories = modbusCategoriesFor(visible);
 const hasModbus = modbusCategories.length > 0;
 const hasModbusFilter = modbusCategories.length > 1;
 const filterGroupId = `modbus-filter-${Math.random().toString(36).slice(2, 8)}`;
@@ -221,26 +208,30 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
   rows.length > 0 && (
     <section class={`device-params${hasModbusFilter ? " device-params-modbus" : ""}`}>
       {!hideTitle && <h2>{labels.title}</h2>}
-      {hasModbusFilter && (
-        <div class="modbus-filter" role="radiogroup" aria-label="Modbus">
-          <span class="modbus-filter-legend">Modbus</span>
-          <div class="modbus-filter-options">
-            {modbusCategories.map((cat, i) => (
-              <>
-                <input
-                  type="radio"
-                  class="modbus-filter-input"
-                  name={filterGroupId}
-                  id={`${filterGroupId}-${cat}`}
-                  value={cat}
-                  checked={i === 0}
-                />
-                <label class="modbus-filter-label" for={`${filterGroupId}-${cat}`}>
-                  {t(`params.${cat}`)}
-                </label>
-              </>
-            ))}
-          </div>
+      {hasModbus && (
+        <div class="modbus-filter">
+          <span class="modbus-filter-legend">Modbus:</span>
+          {hasModbusFilter && (
+            <div class="modbus-filter-options" role="radiogroup" aria-label="Modbus">
+              {modbusCategories.map((cat, i) => (
+                <>
+                  <input
+                    type="radio"
+                    class="modbus-filter-input"
+                    name={filterGroupId}
+                    id={`${filterGroupId}-${cat}`}
+                    value={cat}
+                    checked={i === 0}
+                  />
+                  <label class="modbus-filter-label" for={`${filterGroupId}-${cat}`}>
+                    {t(`params.${cat}`)}
+                  </label>
+                </>
+              ))}
+            </div>
+          )}
+          {!hasModbusFilter && <span>{t(`params.${modbusCategories[0]}`)}</span>}
+          <span>(<a href={`/${lang}/reference/modbus`} aria-label={`${t("detail.moreInfo")}: Modbus`}>{t("detail.moreInfo")}</a>)</span>
         </div>
       )}
       <div class="device-params-scroll">
@@ -292,9 +283,7 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
               {showUsagesCol && (
                 <td>
                   {r.usages.length > 0 ? (
-                    <span class="tag tag-usages">
-                      <UsageIcons usages={r.usages} lang={lang} />
-                    </span>
+                    <UsageIcons usages={r.usages} lang={lang} />
                   ) : null}
                 </td>
               )}
@@ -376,17 +365,16 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
   /* Modbus filter — CSS-only radio toggle, depends on :has() support. */
   /* Sits above the table; left edge aligns with the NAME column. */
   .modbus-filter {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
     margin: 0 0 0.75rem;
     padding-left: 0.75rem;
+    font-size: 0.85rem;
   }
   .modbus-filter-legend {
-    display: block;
-    margin-bottom: 0.4rem;
-    font-size: 0.8rem;
     font-weight: 600;
-    color: var(--sl-color-gray-3);
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
   }
   .modbus-filter-options {
     display: flex;
@@ -407,7 +395,7 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
     font-size: 0.85rem;
     padding: 0.25rem 0.65rem;
     border: 1px solid var(--sl-color-gray-5);
-    border-radius: 999rem;
+    border-radius: 0.4rem;
     cursor: pointer;
     color: var(--sl-color-gray-3);
     transition: color 0.15s, border-color 0.15s, background 0.15s;
@@ -417,9 +405,10 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
     border-color: var(--sl-color-gray-3);
   }
   .modbus-filter-input:checked + .modbus-filter-label {
-    background: var(--sl-color-accent-low);
-    color: var(--sl-color-text-accent);
-    border-color: var(--sl-color-accent-low);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    border-color: var(--sl-color-gray-3);
+    font-weight: 600;
   }
   .modbus-filter-input:focus-visible + .modbus-filter-label {
     outline: 2px solid var(--sl-color-text-accent);
@@ -472,6 +461,9 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
   .param-level {
     font-size: 0.8rem;
     white-space: nowrap;
+  }
+  .device-params :global(.usage-icons) {
+    color: var(--sl-color-gray-3);
   }
   .param-level-required {
     color: var(--sl-color-text);

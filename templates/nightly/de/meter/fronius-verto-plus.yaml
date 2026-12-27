@@ -3,7 +3,7 @@ product:
   identifier: fronius-verto-plus
   brand: Fronius
   description: Verto Plus
-capabilities: ["battery-control", "curtail"]
+capabilities: ["battery-control"]
 protocols: [modbus]
 description: |
   Zähleradresse von Primär- oder Sekundärzählern: auf der Weboberfläche des Wechselrichters kann nur die Adresse des ersten Zählers (z.B. 200) eingestellt werden. Zusätzliche Zähler erhalten eine aufsteigende Nummer (z.B: 201).
@@ -30,6 +30,7 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
+      watchdog: 60s # Watchdog, optional
   - usage: pv
     default: |
       type: template
@@ -51,6 +52,8 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
+      maxacpower: 0 # Maximale AC Leistung des Hybrid-Wechselrichters (W), optional
+      watchdog: 60s # Watchdog, optional
   - usage: battery
     default: |
       type: template
@@ -62,7 +65,7 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
-      capacity: 50 # Akkukapazität (kWh), optional
+      capacity: 50 # Akkukapazität (kWh), Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert. (optional)
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
       maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
     advanced: |
@@ -75,12 +78,13 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
-      capacity: 50 # Akkukapazität (kWh), optional
+      capacity: 50 # Akkukapazität (kWh), Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert. (optional)
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
       maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
       maxchargerate: 100 # Maximale prozentuale Ladeleistung (%), Für erzwungenes Laden des Speichers in Prozent in Relation zur maximalen Ladeleistung des Batteriewechselrichters. (optional)
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen. (optional)
-      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. (optional)
+      maxchargepower: # Maximale Ladeleistung (W), Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert. (optional)
+      maxdischargepower: # Maximale Entladeleistung (W), Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert. (optional)
+      watchdog: 60s # Watchdog, optional
 params:
   - name: modbus
     example:
@@ -97,7 +101,7 @@ params:
     choice: []
     unit: kWh
     description: Akkukapazität
-    help:
+    help: Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert.
     advanced: false
     optional: true
   - name: minsoc
@@ -118,6 +122,15 @@ params:
     help: Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen.
     advanced: false
     optional: true
+  - name: maxacpower
+    example: 5000
+    default: 0
+    choice: []
+    unit: W
+    description: Maximale AC Leistung des Hybrid-Wechselrichters
+    help:
+    advanced: true
+    optional: true
   - name: maxchargerate
     example:
     default: 100
@@ -133,7 +146,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
+    help: Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -142,14 +155,25 @@ params:
     choice: []
     unit: W
     description: Maximale Entladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+    help: Wird vom Gerät gelesen, falls verfügbar. Nur angeben, wenn das Gerät keinen Wert liefert.
+    advanced: true
+    optional: true
+  - name: watchdog
+    example:
+    default: 60s
+    choice: []
+    unit:
+    description: Watchdog
+    help:
     advanced: true
     optional: true
 modbus:
   delay:
   host:
   id: 200
+  insecure:
   modbus: tcpip
   port: 502
   tcpip: true
   timeout:
+  tls:

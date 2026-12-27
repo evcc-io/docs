@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Configurez dans evcc.yaml les tarifs du réseau et les prévisions CO₂ et solaires pour les statistiques d’économies, les plans de charge et les frais de réseau horaires."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 Vous pouvez indiquer votre tarif d’électricité et, le cas échéant, votre tarif d’export vers le réseau.
-evcc utilise ces valeurs pour un [calcul approximatif des économies](/fr/faq#statistical-data) affiché dans l’interface web.
+evcc utilise ces valeurs pour calculer les [coûts et les économies](/fr/features/energy#savings) affichés sur la page Énergie, ainsi que le coût des sessions de charge.
 Ces données sont également utilisées par la [planification](/fr/features/plans) pour une charge optimisée selon le prix et le CO₂.
 
 **Structure**

@@ -25,9 +25,9 @@ export async function stop() {
   await _clean();
 }
 
-export async function restart(config) {
+export async function restart(config, flags = []) {
   await _stop();
-  await _start(config);
+  await _start(config, flags);
 }
 
 export async function cleanRestart(config) {

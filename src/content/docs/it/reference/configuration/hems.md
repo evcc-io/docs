@@ -3,7 +3,7 @@ title: "hems"
 description: "Configura in evcc.yaml i limiti esterni per consumo e immissione in rete, ad es. per § 14a EnWG o § 9 EEG, tramite relè, centralina di controllo FNN o EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 La sezione `hems` configura il controllo esterno della potenza di consumo e di immissione in rete.

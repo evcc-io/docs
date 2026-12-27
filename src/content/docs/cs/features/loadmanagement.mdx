@@ -1,192 +1,239 @@
 ---
 title: "Řízení zátěže"
-description: "Řízení zátěže seskupuje nabíjecí body do okruhů s maximálním proudem nebo výkonem, aby několik nabíječek nikdy nepřetížilo vaši elektroinstalaci."
+description: "Nastavte okruhy s limitem proudu nebo výkonu, aby nabíjecí body a topení společně nikdy nepřetížily síťovou přípojku ani podružný rozvaděč."
 sidebar:
   order: 12
-translatedFrom: "47d88e6085e3"
+translatedFrom: "4c9d8f88c5ac"
 ---
 
-:::caution[Experimentální]
-Funkce řízení zátěže je zatím experimentální. V kombinaci s některými dalšími funkcemi se nemusí chovat podle očekávání.
+import Screenshot from "@components/Screenshot.astro";
+import { Steps } from "@astrojs/starlight/components";
+
+:::note[Licence]
+Pro větší instalace bude v budoucnu zavedena samostatná licence.
+U malých instalací zůstane řízení zátěže zdarma.
 :::
 
-Funkci řízení zátěže (vyrovnávání zátěže) lze použít k omezení výkonu nabíječek, aby se nepřetížily okruhy a nevypínaly jističe.
-Omezení výkonu se může hodit také tehdy, když se chcete vyhnout nechtěným vysokým odběrovým špičkám.
-Za tím účelem lze nabíjecí bod přiřadit k okruhu `circuit`.
-Okruh `circuit` může mít maximální proud (`maxCurrent`), maximální výkon (`maxPower`) nebo obojí.
-Systém funguje hierarchicky, tj. okruh může být součástí nadřazeného okruhu.
+Řízení zátěže udržuje odběr nabíjecích bodů a topení v mezích vaší elektroinstalace.
+Nabíjecí body a topení seskupíte do _okruhů_.
+Každý okruh má maximální proud, maximální výkon nebo obojí.
+Když okruh dosáhne svého limitu, mají jeho nabíjecí body a topení k dispozici jen zbývající výkon.
+Okruhy lze vnořovat, např. podružný rozvaděč v garáži může být podřízený síťové přípojce.
+Omezení výkonu také pomáhá předcházet vysokým odběrovým špičkám.
 
-:::note[Konfigurace přes uživatelské rozhraní]
-Tato stránka popisuje konfiguraci pomocí souboru `evcc.yaml`.
-Konfigurace je možná i přes uživatelské rozhraní.
+## Nastavení \{#setup\}
 
-Okruhy lze definovat v nabídce **Konfigurace → Řízení zátěže**.
-Zadání probíhá ve formátu YAML a odpovídá obsahu pod `circuits:` v následujících příkladech.
-Tento způsob zadávání chceme později nahradit formulářem.
+Okruhy se nastavují v nabídce **Konfigurace → Řízení zátěže**.
 
-Každý nabíjecí bod pak lze přiřadit k okruhu v nabídce **Konfigurace → Místo pro nabíjení a topení → [název]** (vyžaduje restart).
-:::
+<Steps>
 
-## Konfigurace
+1. **Vytvořte hlavní okruh**
 
-Okruhy se definují v sekci `circuits`.
-Každý nabíjecí bod pak lze přiřadit k okruhu.
+   Vyberte **Přidat zdrojový okruh**.
+   _Hlavní okruh_ je nejvyšší úroveň vaší elektroinstalace, obvykle síťová přípojka.
+   Zadejte jeho **Název** a limity.
+   **Maximální proud** je proud na fázi, např. jmenovitý proud hlavní pojistky.
+   **Maximální výkon** je celkový výkon okruhu ve W.
+   Obě pole jsou volitelná a jejich limity se sledují nezávisle na sobě.
+   Prázdné pole znamená, že příslušný limit není nastaven.
 
-### Příklad: hlavní okruh
+   <Screenshot
+     name="features/screenshots/loadmanagement-circuit"
+     caption="Hlavní okruh s limitem proudu, limitem výkonu a měřičem sítě"
+   />
 
-```yaml
-circuits:
-  - name: main # jedinečný název, ostatní okruhy na něj odkazují přes parent
-    title: "hlavní okruh" # název pro uživatelské rozhraní (zatím v něm není implementováno)
-    maxCurrent: 63 # 63 A (volitelné)
-    maxPower: 30000 # 30 kW (volitelné)
-    meter: grid # volitelné
+2. **Vyberte měřič**
 
-loadpoints:
-  - title: Garage
-    circuit: main
-    # ...
-  - title: Carport
-    circuit: main
-    # ...
-```
+   Nastavení **Výběr elektroměru** určuje, jak se měří zatížení hlavního okruhu.
 
-Tato konfigurace definuje hlavní okruh `main` s maximálním výkonem 30 kW a maximálním proudem 63 A na fázi.
-K tomuto okruhu jsou přiřazeny nabíjecí body _Garage_ a _Carport_.
-Pokud další spotřebiče, např. trouba nebo tepelné čerpadlo (k tomu je potřeba měřič), odebírají celkem 50 A, smí nabíjecí body využít jen zbývajících 13 A.
-Protože je k tomuto okruhu přiřazen měřič sítě, výkon nabíjecích bodů se omezí tak, aby se na síťové přípojce nepřekročily limity.
-Bez přiřazeného měřiče sítě platí limity přímo pro součet všech nabíjecích bodů.
+   Volba **Elektroměr** používá měřič sítě vaší instalace.
+   Tato volba je předem vybraná a je k dispozici, jen pokud je měřič sítě nastavený.
+   Limity se pak vztahují na celou síťovou přípojku včetně spotřeby domu.
 
-### Příklad: vnořené okruhy
+   Pokud mají nabíjecí body vlastní přívod se samostatným měřičem, zvolte **Samostatný elektroměr**.
+   Měřič nastavíte volbou **Přidat samostatný měřič energie**.
+   Limity se pak vztahují jen na tento přívod.
 
-```yaml
-circuits:
-  - name: main
-    title: "hlavní okruh"
-    maxCurrent: 48
-  - name: garage
-    title: Garage
-    maxCurrent: 32
-    parent: main
-  - name: carport
-    title: Carport
-    maxCurrent: 32
-    parent: main
+   Při volbě **Bez elektroměru** se zatížení počítá jako součet zatížení všech přiřazených nabíjecích bodů, topení a podokruhů.
+   Spotřeba domu se nezapočítává, takže síťová přípojka se přesto může přetížit.
+   Pro hlavní okruh důrazně doporučujeme použít měřič.
 
-loadpoints:
-  - title: Garage A
-    circuit: garage
-  - title: Garage B
-    circuit: garage
-  - title: Garage C
-    circuit: garage
-  - title: Carport A
-    circuit: carport
-  - title: Carport B
-    circuit: carport
-  - title: Tepelné čerpadlo
-    circuit: main
-```
+3. **Přidejte podokruhy**
 
-V tomto příkladu jsou dva okruhy, `garage` a `carport`, oba podřízené hlavnímu okruhu (`parent: main`).
-Okruh `main` má maximální proud 48 A.
-Každý z okruhů `garage` a `carport` má maximální proud 32 A.
-Nabíjecí body Garage A, Garage B a Garage C jsou přiřazeny k okruhu `garage` (`circuit: garage`).
-Nabíjecí body Carport A a Carport B jsou přiřazeny k okruhu `carport` (`circuit: carport`).
-Okruhy `garage`, `carport` a tepelné čerpadlo jsou připojeny přímo k hlavnímu okruhu (`main`).
-Regulace zajistí, že se limity jednotlivých okruhů nikdy nepřekročí.
+   Pro každý podružný rozvaděč s vlastní pojistkou, např. v garáži nebo v přístřešku pro auto, vyberte pod příslušným okruhem volbu **Přidat podřízený okruh**.
+   Každý podokruh má vlastní název a limity.
+   Nastavení **Elektroměr** je zde volitelné.
+   Měřič se hodí, když jsou stejnou pojistkou jištěné i další spotřebiče.
 
-**Důležité:** Vždy musí existovat právě jeden hlavní okruh (okruh bez vlastnosti `parent`).
+4. **Přiřaďte nabíjecí body a topení**
 
-:::note[Externí limit (§ 14a, § 9)]
-Když je aktivní [externí limit](/cs/external-limit), omezuje výkon hlavního okruhu.
-Na kartě Řízení zátěže se pak zobrazí upozornění „Spotřeba snížena“.
-:::
+   Nabíjecí body a topení bez okruhu najdete v části **Nepřiřazeno**.
+   Přetáhněte zařízení na okruh nebo nejprve vyberte zařízení a pak okruh.
+   Stejným způsobem přesunete zařízení do jiného okruhu.
+   Chcete-li přiřazení zrušit, přesuňte zařízení zpět do části **Nepřiřazeno**.
+   Řízení zátěže neomezuje zařízení bez okruhu.
+   Deaktivované nabíjecí body nelze přesouvat.
 
-## Měření
+   <Screenshot
+     name="features/screenshots/loadmanagement-assign"
+     caption="Přiřazení nabíjecího bodu k okruhu"
+   />
 
-Ve výchozím nastavení počítá regulace aktuální výkon a proud ze součtu příslušných nabíjecích bodů.
-Přiřazením měřiče `meter` k okruhu `circuit` lze zohlednit i skutečné zatížení.
-To se hodí zejména tehdy, když jsou k jističi připojeny i další spotřebiče.
+5. **Restartujte**
 
-```yaml
-site:
-  meters:
-    ext:
-      - carport_meter
+   Okruhy a přiřazení se ukládají okamžitě a projeví se po restartu.
+   V upozornění ve spodní části stránky vyberte **Restartovat**.
 
-meters:
-  - name: carport_meter
-    type: template
-    template: shelly-3em
+</Steps>
 
-circuits:
-  - name: carport
-    meter: carport_meter
-    maxCurrent: 32
-```
+## Příklad \{#example\}
 
-Poznámka: Pokud se použije měřič, který zatím neslouží k jinému účelu (např. `grid`), musí být uveden jako externí měřič v `site.meters.ext`.
+<Screenshot
+  name="features/screenshots/loadmanagement-tree"
+  caption="Síťová přípojka se dvěma podokruhy"
+/>
 
-## Limity
+Hlavní okruh _Síťová přípojka_ má limit 63 A na fázi a 30 kW a používá měřič sítě.
+Pod ním jsou podokruhy _Garáž_ s limitem 25 A a _Přístřešek_ s limitem 16 A.
+Každá ze dvou nabíječek v garáži může nabíjet proudem 16 A, dohromady ale nikdy neodebírají víc než 25 A.
+Tepelné čerpadlo je přiřazené přímo k hlavnímu okruhu.
 
-U každého okruhu lze nastavit maximální proud na fázi (`maxCurrent`) i maximální výkon (`maxPower`).
-Pokud jsou tyto hodnoty nastaveny, sledují se nezávisle na sobě.
-Hodnota `0` znamená bez limitu, stejně jako když nastavení vynecháte.
+Pro zařízení platí současně limity jeho okruhu i všech nadřazených okruhů.
+Pokud trouba a další spotřebiče v domě už na jedné fázi odebírají 50 A, pro všechny nabíjecí body a tepelné čerpadlo dohromady zbývá jen 13 A bez ohledu na to, kolik by dovolovaly podokruhy.
 
-### Externí limity
+## Sledování zatížení \{#monitoring\}
 
-Podle potřeby lze externí limity definovat také pomocí `GetMaxCurrent` a `GetMaxPower`. Pokud se hodnoty nepodaří načíst, platí pevně nastavené limity.
-I zde `0` znamená bez limitu a nabíjení v okruhu neblokuje.
-Pokud chcete zastavit veškeré nabíjení v okruhu, vraťte místo toho velmi malou hodnotu, např. `1`.
+Po restartu se na kartě **Řízení zátěže** na konfigurační stránce zobrazují aktuální hodnoty jednotlivých okruhů.
+Vedle limitu uvidíte výkon okruhu a proud v nejvíce zatížené fázi.
+Proud se zobrazuje jen u okruhů s proudovým limitem.
+Pod každým okruhem jsou uvedeny jeho nabíjecí body a topení spolu s jejich výkonem.
 
-Příklad:
+<Screenshot
+  name="features/screenshots/loadmanagement-card"
+  caption="Karta Řízení zátěže s aktuálními hodnotami"
+/>
 
-```yaml
-circuits:
-  - name: main
-    title: "hlavní okruh"
-    maxCurrent: 48
-    GetMaxCurrent:
-      source: mqtt
-      topic: ext/maxcurrent
-    maxPower: 33000
-    GetMaxPower:
-      source: mqtt
-      topic: ext/maxpower
-```
+Ukazatel se krátce před dosažením limitu zbarví oranžově a po jeho překročení červeně.
+Pokud není nastaven limit výkonu, je ukazatel výkonu pruhovaný.
+Žlutý pruhovaný ukazatel znamená, že okruh právě dodává energii ven, například když měřič sítě zaznamená export do sítě ze solární výroby.
+Označení **Bez elektroměru** vedle hlavního okruhu připomíná, že se nezapočítává spotřeba domu.
 
-:::note[Poznámka]
-Externí limit lze použít k realizaci řídicích požadavků provozovatele distribuční soustavy.
-Další informace najdete v části [Externí limit](/cs/external-limit).
-:::
+## Požadavky na měřič \{#meter\}
 
-## Přepínání fází
+Měřič v okruhu s proudovým limitem musí poskytovat hodnoty proudu pro jednotlivé fáze.
+Pokud samostatný měřič neposkytuje žádné hodnoty déle než minutu, okruh se považuje za přetížený.
+Nabíjení v tomto okruhu se zastaví, dokud měřič nezačne znovu odpovídat.
 
-U nabíječek s automatickým přepínáním fází (1P/3P) může řízení zátěže využít přepínání k nabíjení v rámci nastavených limitů.
-Pokud dostupný výkon pro třífázové nabíjení nestačí, evcc automaticky přepne na jednofázové nabíjení.
+## Externí limit \{#external-limit\}
 
-To platí i v režimu **Rychlé** a při nabíjení podle plánu.
-Pokud například řízení zátěže omezí dostupný výkon na 3,5 kW, evcc přepne na jednofázové nabíjení (od 1,4 kW), místo aby nabíjení pozastavilo.
+Aktivní [externí limit](/cs/external-limit), např. snížení výkonu provozovatelem distribuční soustavy podle § 14a EnWG, omezuje hlavní okruh nad rámec jeho vlastních limitů.
+Funguje to i tehdy, když hlavní okruh nemá vlastní limit výkonu.
+Výkon všech nabíjecích bodů a topení přiřazených k některému okruhu se podle toho omezí.
 
-**Předpoklad:** Nabíječka musí podporovat přepínání fází.
+Dokud je limit aktivní, na kartě **Řízení zátěže** se zobrazuje upozornění **Spotřeba snížena**.
+Ukazatele se nadále vztahují k limitům, které jste nastavili.
+Aktuálně povolený výkon je uveden na kartě **Vnější limit**.
 
-## Konfigurace nabíječky
+<Screenshot
+  name="features/screenshots/loadmanagement-limited"
+  caption="Aktivní externí limit na konfigurační stránce"
+/>
+
+### Špička odběru ze sítě 🧪 \{#peak\}
+
+U kapacitního tarifu se část poplatku za síť odvíjí od nejvyššího průměrného odběru ze sítě za 15 minut v daném měsíci.
+Řízení zátěže může udržet odběr ze sítě pod vámi zvolenou hodnotou.
+Tato funkce je experimentální a zatím je k dispozici pro Rakousko a Belgii podle hodnoty **Země** v nabídce **Konfigurace → Lokalita**.
+
+Experimentální funkce povolte v nabídce **Konfigurace → Experimentální**.
+Nastavení pak najdete v nabídce **Konfigurace → Vnější limit → Statické limity**.
+Zapněte **Grid import peak** a zadejte výkon v kW, pod kterým chcete odběr udržet.
+Nastavení se projeví bez restartu.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak"
+  caption="Špička odběru ze sítě s denními špičkami aktuálního měsíce"
+/>
+
+Výkon nabíjecích bodů a topení přiřazených k okruhu se omezuje tak, aby průměrný odběr ze sítě v každém 15minutovém intervalu zůstal pod limitem.
+Pokud se limit přesto překročí, např. kvůli dalším spotřebičům v domě, platí až do konce měsíce jako limit nová špička, protože se stejně započítá do vyúčtování.
+Přehled ukazuje nejvyšší hodnotu každého dne a okamžik, kdy byl limit poprvé překročen.
+
+Jakmile je alespoň jeden nabíjecí bod v režimu **Rychlé** nebo některé topení v režimu **Boost** či **Zapnuto**, limit se pro celou instalaci dočasně přestane uplatňovat a povolí se vyšší špička.
+To platí, i když není připojené žádné vozidlo.
+
+Tento limit vyžaduje hlavní okruh s volbou **Elektroměr**.
+Na kartě **Řízení zátěže** je limit na ukazateli hlavního okruhu označen jako **Grid peak limit**.
+
+<Screenshot
+  name="features/screenshots/loadmanagement-peak-card"
+  caption="Limit špičky odběru ze sítě na kartě Řízení zátěže"
+/>
+
+## Domácí baterie \{#battery\}
+
+[Nabíjení ze sítě](/cs/features/battery#gridcharge) u domácí baterie spadá do řízení zátěže, pokud má hlavní okruh měřič.
+Nabíjení ze sítě se spustí jen tehdy, když má hlavní okruh dostatečnou rezervu pro nabíjecí výkon baterie.
+Jakmile okruh překročí některý ze svých limitů, nabíjení ze sítě se pozastaví.
+Zohledňuje se také aktivní externí limit a špička odběru ze sítě.
+Probíhající nabíjení se kvůli baterii neomezuje.
+Zatímco se baterie nabíjí ze sítě, mají nabíjecí body a topení k dispozici jen zbývající rezervu.
+
+Pokud hlavní okruh nemá měřič, nabíjení ze sítě se nezohledňuje a může přetížit síťovou přípojku.
+
+Aby to fungovalo, musí být známý nabíjecí výkon baterie.
+U mnoha baterií najdete položku **Maximální nabíjecí výkon** pod volbou **Zobrazit pokročilá nastavení**.
+Pokud hodnota není známá, nabíjení ze sítě se nespustí.
+
+Další dvě nastavení zatím nabízí jen několik integrací, např. Home Assistant.
+**Výkon nabíjení ze sítě** udává, jaký výkon nabíjení vyžaduje na síťové přípojce, pokud se liší od maximálního nabíjecího výkonu.
+Volba **Vyloučit nabíjení ze sítě z řízení zátěže** je určená pro střídače, které samy omezují svůj odběr ze sítě na úrovni síťové přípojky.
+Baterie se pak nabíjí ze sítě bez ohledu na okruh.
+Pokud máte více baterií, všechny čekají, pokud alespoň jedné baterii bez této volby chybí dostatečná rezerva.
+
+## Plány nabíjení a optimalizátor \{#planning\}
+
+[Plány nabíjení](/cs/features/plans) zohledňují nejnižší limit výkonu v okruhu nabíjecího bodu a ve všech nadřazených okruzích, včetně aktivního externího limitu a špičky odběru ze sítě.
+Pokud tedy okruh neumožňuje nabíjet plným výkonem, plán počítá s dřívějším začátkem nabíjení.
+Při výpočtu plánu se proudové limity nezohledňují.
+
+[Optimalizátor](/cs/features/optimizer) plánuje odběr ze sítě a nabíjení v mezích proudu a výkonu hlavního okruhu a jeho podokruhů.
+
+## Přepínání fází \{#phases\}
+
+U nabíječek s automatickým přepínáním fází (1P/3P) využívá řízení zátěže přepínání, aby nabíjení nepřekročilo limity.
+Pokud dostupný výkon okruhu nestačí na třífázové nabíjení, nabíječka místo pozastavení nabíjení přejde na jednofázové nabíjení.
+Pokud v okruhu zbývá jen 3,5 kW, vozidlo se dál nabíjí na jedné fázi, kde stačí už 1,4 kW.
+
+Řízení zátěže přepíná fáze i v režimu **Rychlé** a při nabíjení podle plánu.
+
+## Dynamické limity \{#dynamic-limits\}
+
+Limity okruhu lze načítat také pomocí [pluginu](/cs/reference/plugins), např. pokud je jiný systém poskytuje přes MQTT.
+V dialogovém okně okruhu vyberte v poli **Okruh** možnost **Uživatelem definovaný okruh**.
+V editoru, který se otevře, najdete příklad dynamických limitů.
+Jednotlivá nastavení popisuje [referenční dokumentace circuits](/cs/reference/configuration/circuits#getmaxcurrent).
+Název a měřič se nadále nastavují ve formuláři a nadřazený okruh je daný tím, kam okruh přidáte.
+
+Dynamický limit nahrazuje statický limit.
+Pokud plugin vrátí chybu, platí statický limit.
+Statický limit by měl být nastavený vždy, jinak v takovém případě zůstane okruh bez omezení.
+Časový limit pluginu zajistí, že se zastaralé hodnoty vyhodnotí jako chyba.
+
+Hodnota `0` znamená, že se žádný limit neuplatní a okruh se nezablokuje.
+Chcete-li zastavit veškeré nabíjení v okruhu, musí plugin místo toho vrátit velmi malou hodnotu, např. `1`.
+
+## Konfigurace nabíječky \{#charger\}
 
 Některé nabíječky mají vlastní funkce řízení zátěže.
 Důrazně doporučujeme tyto funkce vypnout nebo použít nabíječky bez vestavěné inteligence.
-evcc očekává, že zařízení budou jeho příkazy přímo plnit.
+Předpokládá se, že zařízení budou přímo plnit příkazy, které dostanou.
 Jiné konfigurace mohou vést k neočekávanému chování a je nutné je samostatně důkladně otestovat.
 
-## Omezení
+## Omezení \{#restrictions\}
 
-:::note
-Pro komerční využití řízení zátěže bude později potřeba samostatná licence.
-Soukromé použití u menších instalací zůstane zdarma.
-:::
-
-- Aktuální hodnoty a limity jednotlivých okruhů se zobrazují na konfigurační stránce v uživatelském rozhraní. Zobrazení u nabíjecího bodu je plánováno.
-- Nastavení `priority` u nabíjecího bodu se zatím nezohledňuje.
-- Nové nabíjecí relace dostanou jen zbývající volnou kapacitu okruhu.
-  Přerozdělení mezi aktivními nabíjecími relacemi zatím není podporováno.
-- [Nabíjení ze sítě](/cs/features/battery#gridcharge) u domácí baterie se nezohledňuje. Když se domácí baterie aktivně nabíjí ze sítě, tato spotřeba se do výpočtů řízení zátěže nezahrnuje. Když je však aktivní signál ke [snížení výkonu podle § 14a](/cs/external-limit), nabíjení ze sítě se automaticky pozastaví.
+- Limity jsou viditelné jen na konfigurační stránce.
+  Na stránce Nabíjení se nezobrazuje, že řízení zátěže omezuje výkon nabíjecího bodu.
+- Nastavení **Priorita** u nabíjecího bodu se nezohledňuje.
+- Nabíjecí bod, který začne nabíjet později, může využít jen zbývající rezervu ve svých okruzích.
+  Dostupný výkon se mezi již aktivními nabíjecími body nepřerozděluje.

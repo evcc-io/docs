@@ -3,11 +3,11 @@ title: "tariffs"
 description: "Sådan konfigurerer du import- og eksporttarif samt CO₂- og solprognose i evcc.yaml til besparelsesstatistik og smarte ladeplaner og angiver tidsafhængige nettariffer."
 sidebar:
   order: 12
-translatedFrom: "eb474ec4620f"
+translatedFrom: "9a3a1f6dbbde"
 ---
 
 Du kan angive din importtarif og eventuelt din eksporttarif.
-evcc bruger disse værdier til en grov [beregning af besparelsen](/da/faq#statistical-data), som vises i brugerfladen.
+evcc bruger disse værdier til at beregne de [omkostninger og besparelser](/da/features/energy#savings), der vises på Energi-siden, og til at beregne prisen for opladningssessioner.
 Dataene bruges også af [planlæggeren](/da/features/plans) til pris- og CO₂-optimeret opladning.
 
 **Struktur**

@@ -3,7 +3,7 @@ title: "hems"
 description: "Beschrijft hoe u in evcc.yaml externe limieten voor verbruik en teruglevering instelt, bijv. voor § 14a EnWG of § 9 EEG, via relais, FNN-stuurbox of EEBUS."
 sidebar:
   order: 8
-translatedFrom: "3c6cc27abcd0"
+translatedFrom: "25f8a9d9cd77"
 ---
 
 De sectie `hems` configureert de externe aansturing van het verbruiks- en terugleveringsvermogen.

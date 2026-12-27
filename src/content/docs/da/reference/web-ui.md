@@ -3,7 +3,7 @@ title: "Webbrugerflade"
 description: "Hver side i webbrugerfladen har sin egen URL, som du kan bogmærke eller linke til, og visningsindstillinger som design, sprog eller enheder kan sættes via URL-parametre."
 sidebar:
   order: 3
-translatedFrom: "e90418bf26a9"
+translatedFrom: "2d89af7154e7"
 ---
 
 Webbrugerfladen kører på port `7070` og bruger hash-routing.
@@ -20,25 +20,26 @@ Link direkte til den, eller gem den som bogmærke.
 | Hjemmebatteri       | `#/battery`  | nej   | —                                                 |
 | Prognose            | `#/forecast` | nej   | —                                                 |
 | Opladningssessioner | `#/sessions` | nej   | `month`, `year`, `loadpoint`, `vehicle`, `period` |
+| Energi              | `#/energy`   | nej   | `day`, `month`, `year`, `period`, `consumer`      |
 | Opsætning           | `#/config`   | ja    | —                                                 |
 | Log                 | `#/log`      | ja    | `areas`, `level`                                  |
-| Historik 🧪         | `#/history`  | nej   | `day`, `month`, `year`, `period`                  |
 | Optimering 🧪       | `#/optimize` | nej   | —                                                 |
 | Indberet et problem | `#/issue`    | ja    | —                                                 |
 
 🧪 markerer eksperimentelle sider.
 
-| Parameter   | Beskrivelse                                   |
-| ----------- | --------------------------------------------- |
-| `lp`        | Ladepunktets nummer, startende ved `1`        |
-| `year`      | År, der skal vises, f.eks. `2026`             |
-| `month`     | Måned, `1`–`12`                               |
-| `day`       | Dag i måneden, `1`–`31`                       |
-| `period`    | Tidsrum: `day`, `month`, `year` eller `total` |
-| `loadpoint` | Ladepunktets titel                            |
-| `vehicle`   | Køretøjets titel                              |
-| `areas`     | Logområder, der skal vises, kommasepareret    |
-| `level`     | Laveste logniveau                             |
+| Parameter   | Beskrivelse                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------ |
+| `lp`        | Ladepunktets nummer, startende ved `1`                                                                 |
+| `year`      | År, der skal vises, f.eks. `2026`                                                                      |
+| `month`     | Måned, `1`–`12`                                                                                        |
+| `day`       | Dag i måneden, `1`–`31`                                                                                |
+| `period`    | Tidsrum: `day` (kun på siden Energi), `month`, `year` eller `total` (kun på siden Opladningssessioner) |
+| `consumer`  | Forbrugsenhedens titel                                                                                 |
+| `loadpoint` | Ladepunktets titel                                                                                     |
+| `vehicle`   | Køretøjets titel                                                                                       |
+| `areas`     | Logområder, der skal vises, kommasepareret                                                             |
+| `level`     | Laveste logniveau                                                                                      |
 
 ### Eksempler {#examples}
 
@@ -50,10 +51,14 @@ http://evcc.local:7070/#/?lp=1
 
 Den enkleste måde at få det rigtige link på er at vælge ladepunktet i brugerfladen og kopiere adressen fra din browser.
 
-Filtrer **Opladningssessioner** eller **Historik** efter tidsrum eller enhed:
+Filtrer **Opladnings Sessioner** eller **Energi** efter tidsrum eller enhed:
 
 ```
 http://evcc.local:7070/#/sessions?year=2026&month=3
+```
+
+```
+http://evcc.local:7070/#/energy?period=day&year=2026&month=3&day=14
 ```
 
 ## Anvend indstillinger {#settings}
