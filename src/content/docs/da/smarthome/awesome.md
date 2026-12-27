@@ -1,7 +1,7 @@
 ---
 title: "Flere seje projekter"
 description: "Fællesskabsprojekter, der bygger på evcc, fra Grafana-dashboards og E-Ink-skærme til automatiseringer, der justerer prisgrænser og effekttoppe fra elnettet."
-translatedFrom: "44911bd98870"
+translatedFrom: "858fe41ab9e8"
 ---
 
 evcc-fællesskabet er en kreativ flok.
@@ -17,7 +17,10 @@ De udvikles alle selvstændigt af deres forfattere og er ikke en del af evcc.
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): app til macOS-menulinjen med live-energioversigt og opladningsstatus
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): touchskærm ved siden af opladeren (ESP32-4848S040C), der viser ladeeffekt og solandel, skifter ladetilstand og kan installeres direkte fra browseren
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): rund drejeknapskærm ved siden af opladeren (ESP32-C3), der viser soleffekt og ladeeffekt, opladningsniveauer og aktive faser og skifter ladetilstand. Den kører som ESPHome-pakke til Home Assistant eller som selvstændig firmware, der kommunikerer direkte med evcc.
+- [andig/evcc-knob](https://github.com/andig/evcc-knob): fjernbetjening til M5Stack Dial, der viser opladningsstatus, energiflow og ladeplan, lader dig indstille ladetilstand og ladegrænse med drejeringen og tildeler køretøjer via RFID-brikker
+- [mheckner/evcc-knob-display](https://github.com/mheckner/evcc-knob-display): rund skærm med drejering (ESP32-S3, Waveshare 1,8″ eller Elecrow 2,1″) og et design baseret på evcc-knob; skærmen viser opladningsstatus, energiflow og ladeplan og lader dig indstille ladetilstand og ladegrænse
 - [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): Et lille skrivebordsprogram, der læser en eksport af opladningssessioner fra evcc (.xlsx, .csv eller .json), lader dig vælge afregningsmåned, fører, ladepunkt, identifikator, køretøj og elpris og genererer en PDF-rapport med opladningssessionerne på én eller flere A4-sider.
+- [marcklingen/evcc-optimizer-plan-view](https://github.com/marcklingen/evcc-optimizer-plan-view): arkiverer planer fra evccs optimizer og sammenligner en gemt plan med de værdier for sol, batteri, opladning, elnet og energipriser, som evcc har registreret
 
 ## Automatisering og styring {#automations}
 
