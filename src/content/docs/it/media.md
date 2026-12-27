@@ -1,7 +1,7 @@
 ---
 title: "Interventi, video e blog"
 description: "Raccoglie video, interventi a conferenze, podcast e articoli della community che mostrano come configurare evcc e raccontano la storia del progetto."
-translatedFrom: "d93cdd61c77d"
+translatedFrom: "190d96896bf1"
 ---
 
 Oltre alla documentazione ufficiale esistono molti validi video introduttivi e tutorial pratici.
@@ -67,6 +67,8 @@ _✨ con la partecipazione del core team di evcc_
 
 ## Podcast
 
+- dicembre 2026 · Geladen (de) \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - ottobre 2026 · Moove (auto motor und sport) (de) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - gennaio 2026 · SmartHütte Podcast (de) \

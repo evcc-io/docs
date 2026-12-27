@@ -1,7 +1,7 @@
 ---
 title: "Přednášky, videa a blogy"
 description: "Najdete tu videa, přednášky z konferencí, podcasty a blogové příspěvky komunity, které ukazují nastavení evcc a přibližují příběh projektu."
-translatedFrom: "d93cdd61c77d"
+translatedFrom: "190d96896bf1"
 ---
 
 Kromě oficiální dokumentace existuje spousta dobrých videí s praktickými úvody a návody.
@@ -67,6 +67,8 @@ _✨ za účasti hlavního týmu evcc_
 
 ## Podcasty
 
+- Prosinec 2026 · Geladen (de) \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - Říjen 2026 · Moove (auto motor und sport) (de) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - Leden 2026 · SmartHütte Podcast (de) \

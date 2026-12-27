@@ -1,7 +1,7 @@
 ---
 title: "Foredrag, videoer og blogs"
 description: "Samler videoer, konferenceforedrag, podcasts og blogindlæg fra fællesskabet, som viser, hvordan du opsætter evcc, og fortæller historien bag projektet."
-translatedFrom: "d93cdd61c77d"
+translatedFrom: "190d96896bf1"
 ---
 
 Ud over den officielle dokumentation findes der mange gode, praktiske introduktions- og vejledningsvideoer.
@@ -67,6 +67,8 @@ _✨ med evcc-kerneteamet_
 
 ## Podcasts
 
+- december 2026 · Geladen (de) \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - oktober 2026 · Moove (auto motor und sport) (de) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - januar 2026 · SmartHütte Podcast (de) \

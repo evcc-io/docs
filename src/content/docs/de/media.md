@@ -1,7 +1,7 @@
 ---
 title: "Vorträge, Videos & Blogs"
 description: "Hier findest du Videos, Vorträge, Podcasts und Blogbeiträge aus der Community, die zeigen, wie du evcc einrichtest, oder die Geschichte hinter dem Projekt erzählen."
-translatedFrom: "d93cdd61c77d"
+translatedFrom: "190d96896bf1"
 ---
 
 Abseits der offiziellen Dokumentation gibt es viele gute und praxisnahe Einstiegs- und Erklärvideos.
@@ -67,6 +67,8 @@ _✨ mit dem evcc-Core-Team_
 
 ## Podcasts
 
+- Dezember 2026 · Geladen \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - Oktober 2026 · Moove (auto motor und sport) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - Januar 2026 · SmartHütte Podcast \
