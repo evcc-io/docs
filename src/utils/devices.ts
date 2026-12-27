@@ -701,6 +701,14 @@ export function plainText(md: string | undefined | null): string | undefined {
   );
 }
 
+/** Templates mark mandatory fields with `optional: false`; some callers use `required`. */
+export function paramIsRequired(p: {
+  required?: boolean;
+  optional?: boolean;
+}): boolean {
+  return Boolean(p.required) || p.optional === false;
+}
+
 /** Escape a value for a markdown table cell: backslashes, pipes, newlines. */
 function cell(v: unknown): string {
   return String(v ?? "")
@@ -790,20 +798,31 @@ export function deviceMarkdown(
   if (params.length) {
     out.push(`## ${t("detail.params")}`, "");
     out.push(
-      `| ${t("params.name")} | ${t("params.description")} | ${t("md.defaultExample")} | |`,
+      `| ${t("params.name")} | ${t("params.description")} | ${t("params.example")} | |`,
       "| --- | --- | --- | --- |",
     );
     for (const p of params) {
-      const value = p.default ?? p.example ?? "";
-      const choices = p.choice?.length ? ` (${p.choice.join(", ")})` : "";
-      const flag = p.required
+      const values: string[] = [];
+      if (p.default != null && p.default !== "") {
+        values.push(`${p.default} (${t("params.default")})`);
+      }
+      if (p.example != null && p.example !== "") {
+        values.push(`${p.example} (${t("params.example")})`);
+      } else if (
+        p.choice?.length &&
+        (p.default == null || p.default === "") &&
+        (p.example == null || p.example === "")
+      ) {
+        values.push(`${p.choice.join(", ")} (${t("params.example")})`);
+      }
+      const flag = paramIsRequired(p)
         ? t("params.required")
         : p.advanced
           ? t("params.advanced")
           : "";
-      const desc = `${localized(p.description, lang)}${localized(p.help, lang) ? ` ${localized(p.help, lang)}` : ""}${choices}`;
+      const desc = `${localized(p.description, lang)}${localized(p.help, lang) ? ` ${localized(p.help, lang)}` : ""}`;
       out.push(
-        `| ${cell(p.name)} | ${cell(desc)} | ${cell(value)}${p.unit ? ` ${cell(p.unit)}` : ""} | ${flag} |`,
+        `| ${cell(p.name)} | ${cell(desc)} | ${cell(values.join("; "))}${p.unit ? ` ${cell(p.unit)}` : ""} | ${flag} |`,
       );
     }
     out.push("");
