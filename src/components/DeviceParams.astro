@@ -115,6 +115,10 @@ const MODBUS_CONNECTION_FIELDS: ConnectionField[] = [
 
 const modbusCategories = modbusCategoriesFor(visible);
 const hasModbus = modbusCategories.length > 0;
+// Without native Modbus TCP the network option needs an RS485 to Ethernet adapter.
+const hasModbusTcp = visible.some((p) => p.name === "modbus" && p.choice?.includes("tcpip"));
+const modbusLabel = (category: string) =>
+  t(category === "network" && !hasModbusTcp ? "params.networkAdapter" : `params.${category}`);
 const hasModbusFilter = modbusCategories.length > 1;
 const filterGroupId = `modbus-filter-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -224,14 +228,14 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
                     checked={i === 0}
                   />
                   <label class="modbus-filter-label" for={`${filterGroupId}-${cat}`}>
-                    {t(`params.${cat}`)}
+                    {modbusLabel(cat)}
                   </label>
                 </>
               ))}
             </div>
           )}
-          {!hasModbusFilter && <span>{t(`params.${modbusCategories[0]}`)}</span>}
-          <span>(<a href={`/${lang}/reference/modbus`} aria-label={`${t("detail.moreInfo")}: Modbus`}>{t("detail.moreInfo")}</a>)</span>
+          {!hasModbusFilter && <span>{modbusLabel(modbusCategories[0])}</span>}
+          <a class="modbus-filter-info" href={`/${lang}/reference/modbus`}>{t("detail.modbusInfo")}</a>
         </div>
       )}
       <div class="device-params-scroll">
@@ -375,6 +379,9 @@ const showUsagesCol = rows.some((r) => r.usages.length > 0);
   }
   .modbus-filter-legend {
     font-weight: 600;
+  }
+  .modbus-filter-info {
+    margin-left: 0.4rem;
   }
   .modbus-filter-options {
     display: flex;

@@ -1,5 +1,5 @@
 ---
-import { overviewFeaturesFor, protocolsFor, protocolSummary, connectionsFor, connectionSummary } from "@utils/devices";
+import { overviewFeaturesFor, protocolsFor, protocolSummary, connectionsFor } from "@utils/devices";
 import type { Access } from "@utils/devices";
 import DeviceTags from "./DeviceTags.astro";
 
@@ -17,18 +17,6 @@ interface Device {
     render: Array<{ usage?: string }>;
     protocols?: string[];
     cloud?: boolean;
-    modbus?: {
-      rs485serial?: boolean;
-      rs485tcpip?: boolean;
-      tcpip?: boolean;
-      udp?: boolean;
-    };
-    params?: Array<{
-      name?: string;
-      deprecated?: boolean;
-      description?: string | Record<string, string>;
-      help?: string | Record<string, string> | null;
-    }> | null;
   };
 }
 
@@ -94,8 +82,7 @@ function usages(d: Device): string[] {
 }
 
 function features(d: Device): string[] {
-  const list = overviewFeaturesFor(d as any, { showSponsorFree, showSponsorRequired, hideRemoteAccess, access: showConnections ? undefined : access });
-  return showConnections ? list.filter((f) => f !== "cloud" && f !== "local") : list;
+  return overviewFeaturesFor(d as any, { showSponsorFree, showSponsorRequired, hideRemoteAccess, access });
 }
 
 /** Protocol values for the filter. */
@@ -110,10 +97,6 @@ function protocolText(d: Device): string {
 
 function connections(d: Device): string[] {
   return showConnections ? connectionsFor(d as any) : [];
-}
-
-function connectionText(d: Device): string {
-  return showConnections ? connectionSummary(d as any, lang) : "";
 }
 
 function singleRowLabel(d: Device): string {
@@ -134,14 +117,13 @@ function singleRowLabel(d: Device): string {
     const p = protocols(d);
     const pt = protocolText(d);
     const c = connections(d);
-    const ct = connectionText(d);
     const label = showBrand ? singleRowLabel(d) : descLabel(d) || singleRowLabel(d);
     const brand = brandKey(d);
     return (
       <div class="group group-leaf" data-device-row data-device-countries={d.data.countries?.join(" ").toUpperCase()} data-device-name={`${showBrand || brand === NO_BRAND ? "" : brand} ${label}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")} data-device-connections={c.join(" ")}>
         <a class="row row-brand" href={`${basePath}/${d.id}`}>
           <span class="name">{label}</span>
-          <DeviceTags usages={u} features={f} protocol={pt} connection={ct} connections={c} lang={lang} />
+          <DeviceTags usages={u} features={f} protocol={pt} connections={c} lang={lang} />
         </a>
       </div>
     );
@@ -159,12 +141,11 @@ function singleRowLabel(d: Device): string {
         const p = protocols(only);
         const pt = protocolText(only);
         const c = connections(only);
-        const ct = connectionText(only);
         return (
           <div class="group group-leaf" data-device-row data-device-name={`${brand} ${descLabel(only)}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")} data-device-connections={c.join(" ")}>
             <a class="row row-brand" href={`${basePath}/${only.id}`}>
               <span class="name">{brand}</span>
-              <DeviceTags usages={u} features={f} protocol={pt} connection={ct} connections={c} lang={lang} />
+              <DeviceTags usages={u} features={f} protocol={pt} connections={c} lang={lang} />
             </a>
           </div>
         );
@@ -183,7 +164,6 @@ function singleRowLabel(d: Device): string {
             const devProtocols = protocols(d);
             const devProtocolText = protocolText(d);
             const devConnections = connections(d);
-            const devConnectionText = connectionText(d);
             const label = descLabel(d) || singleRowLabel(d);
             return (
               <a
@@ -197,7 +177,7 @@ function singleRowLabel(d: Device): string {
                 data-device-connections={devConnections.join(" ")}
               >
                 <span class="name">{label}</span>
-                <DeviceTags usages={devUsages} features={devFeatures} protocol={devProtocolText} connection={devConnectionText} connections={devConnections} lang={lang} />
+                <DeviceTags usages={devUsages} features={devFeatures} protocol={devProtocolText} connections={devConnections} lang={lang} />
               </a>
             );
           })}
