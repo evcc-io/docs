@@ -3,7 +3,7 @@ title: "Konfigurace"
 description: "Přehled konfigurace pomocí souboru evcc.yaml vysvětluje, kde soubor najdete, jak je strukturovaný a které sekce popisují vaši lokalitu a zařízení."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc lze konfigurovat dvěma způsoby:
@@ -52,6 +52,29 @@ Stejné nastavení pomocí proměnných prostředí vypadá takto:
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Vypnutí síťových služeb {#disable-services}
+
+Služby EEBUS, OCPP a SEMP se ve výchozím nastavení spouštějí, i když je žádné z vašich zařízení nepoužívá.
+Pokud chcete omezit počet otevřených síťových portů na minimum, můžete každou službu vypnout samostatně.
+Služby lze vypnout pouze pomocí proměnné prostředí nebo volby příkazového řádku, nikoli v souboru `evcc.yaml` ani v uživatelském rozhraní.
+
+| Služba                                          | Proměnná prostředí        | Volba příkazového řádku | Výchozí port |
+| ----------------------------------------------- | ------------------------- | ----------------------- | ------------ |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus`       | 4712/tcp     |
+| Server OCPP                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`        | 8887/tcp     |
+| [SEMP](/cs/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`        | 1900/udp     |
+
+Postup nastavení závisí na způsobu instalace, viz [Linux](/cs/installation/linux#environment-variables) nebo [Docker](/cs/installation/docker#compose).
+
+Uložená nastavení zůstanou zachována, i když je služba vypnutá.
+Po opětovném zapnutí služby EEBUS zůstanou stávající spárování platná.
+
+:::caution
+Zařízení, která vypnutou službu potřebují, přestanou fungovat.
+Pokud se to týká některé nabíječky v souboru `evcc.yaml`, nespustí se žádný z vašich nabíjecích bodů.
+Vypnutím služby EEBUS také znemožníte provozovateli distribuční soustavy posílat [externí limity](/cs/external-limit) prostřednictvím EEBUS.
+:::
 
 ### Struktura
 

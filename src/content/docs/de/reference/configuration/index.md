@@ -3,7 +3,7 @@ title: "Konfiguration"
 description: "Hier erfährst du, wo die evcc.yaml liegt, wie sie aufgebaut ist und mit welchen Abschnitten du deinen Standort und deine Geräte festlegst."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc kann auf zwei Arten konfiguriert werden:
@@ -52,6 +52,29 @@ Als Umgebungsvariablen sehen sie so aus:
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Netzwerkdienste deaktivieren {#disable-services}
+
+Die Dienste EEBUS, OCPP und SEMP starten standardmäßig, auch wenn keines deiner Geräte sie nutzt.
+Wenn du möglichst wenige Netzwerkports offen halten möchtest, kannst du jeden Dienst einzeln deaktivieren.
+Dafür stehen dir nur Umgebungsvariablen und CLI-Optionen zur Verfügung, nicht die `evcc.yaml` oder die Weboberfläche.
+
+| Dienst                                          | Umgebungsvariable         | CLI-Option        | Standardport |
+| ----------------------------------------------- | ------------------------- | ----------------- | ------------ |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus` | 4712/tcp     |
+| OCPP-Server                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`  | 8887/tcp     |
+| [SEMP](/de/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`  | 1900/udp     |
+
+Wie du die Optionen setzt, hängt von deiner Installation ab (siehe [Linux](/de/installation/linux#environment-variables) oder [Docker](/de/installation/docker#compose)).
+
+Deine gespeicherten Einstellungen bleiben erhalten, solange ein Dienst deaktiviert ist.
+Bestehende EEBUS-Kopplungen bleiben gültig, wenn du den Dienst wieder aktivierst.
+
+:::caution
+Geräte, die auf einen deaktivierten Dienst angewiesen sind, funktionieren nicht mehr.
+Ist eine Wallbox in deiner `evcc.yaml` betroffen, wird keiner deiner Ladepunkte gestartet.
+Wenn du EEBUS deaktivierst, kann dein Netzbetreiber außerdem keine [externen Begrenzungen](/de/external-limit) mehr über EEBUS senden.
+:::
 
 ### Struktur
 

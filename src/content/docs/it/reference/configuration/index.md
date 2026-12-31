@@ -3,7 +3,7 @@ title: "Configurazione"
 description: "Questa panoramica mostra dove si trova il file evcc.yaml, com’è strutturato e quali sezioni descrivono il tuo sito e i tuoi dispositivi."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc si può configurare in due modi:
@@ -52,6 +52,29 @@ Come variabili d’ambiente si scrivono così:
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Disattivare i servizi di rete {#disable-services}
+
+Per impostazione predefinita, i servizi EEBUS, OCPP e SEMP si avviano anche se nessuno dei tuoi dispositivi li usa.
+Se vuoi ridurre al minimo il numero di porte di rete aperte, puoi disattivare ogni servizio singolarmente.
+Puoi disattivare questi servizi solo tramite una variabile d’ambiente o un’opzione della riga di comando, non in `evcc.yaml` né nell’interfaccia utente.
+
+| Servizio                                        | Variabile d’ambiente      | Opzione della riga di comando | Porta predefinita |
+| ----------------------------------------------- | ------------------------- | ----------------------------- | ----------------- |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus`             | 4712/tcp          |
+| Server OCPP                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`              | 8887/tcp          |
+| [SEMP](/it/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`              | 1900/udp          |
+
+La procedura dipende dal tipo di installazione: vedi [Linux](/it/installation/linux#environment-variables) o [Docker](/it/installation/docker#compose).
+
+Le impostazioni salvate si conservano anche mentre un servizio è disattivato.
+Quando riattivi EEBUS, gli abbinamenti esistenti restano validi.
+
+:::caution
+I dispositivi che dipendono da un servizio disattivato smettono di funzionare.
+Se tra questi c’è un caricabatterie configurato in `evcc.yaml`, non si avvia nessuno dei tuoi punti di ricarica.
+Disattivare EEBUS impedisce inoltre al tuo gestore di rete di inviare [limiti esterni](/it/external-limit) tramite EEBUS.
+:::
 
 ### Struttura
 
