@@ -3,7 +3,7 @@ title: "Configuration"
 description: "Configurez evcc avec le fichier evcc.yaml et découvrez où il se trouve, comment il est structuré et quelles sections décrivent votre installation et vos appareils."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc peut être configuré de deux manières :
@@ -52,6 +52,29 @@ Voici les variables d’environnement correspondantes :
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Désactiver les services réseau {#disable-services}
+
+Les services EEBUS, OCPP et SEMP démarrent par défaut, même si aucun de vos appareils ne les utilise.
+Si vous souhaitez limiter au minimum le nombre de ports réseau ouverts, vous pouvez désactiver chaque service séparément.
+Ces réglages sont uniquement disponibles sous forme de variables d’environnement ou d’options de ligne de commande, et ne figurent ni dans `evcc.yaml` ni dans l’interface utilisateur.
+
+| Service                                         | Variable d’environnement  | Option de ligne de commande | Port par défaut |
+| ----------------------------------------------- | ------------------------- | --------------------------- | --------------- |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus`           | 4712/tcp        |
+| Serveur OCPP                                    | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`            | 8887/tcp        |
+| [SEMP](/fr/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`            | 1900/udp        |
+
+La marche à suivre dépend de votre installation : consultez [Linux](/fr/installation/linux#environment-variables) ou [Docker](/fr/installation/docker#compose).
+
+Vos paramètres enregistrés sont conservés tant que le service est désactivé.
+Les appairages EEBUS existants restent valides lorsque vous réactivez le service.
+
+:::caution
+Les appareils qui dépendent d’un service désactivé ne fonctionnent plus.
+Si un chargeur configuré dans votre fichier `evcc.yaml` est concerné, aucun de vos points de charge ne démarre.
+La désactivation d’EEBUS empêche également votre gestionnaire de réseau d’envoyer des [limites externes](/fr/external-limit) via EEBUS.
+:::
 
 ### Structure
 
