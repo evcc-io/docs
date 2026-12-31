@@ -1,5 +1,5 @@
 ---
-import { overviewFeaturesFor, protocolsFor, protocolSummary } from "@utils/devices";
+import { overviewFeaturesFor, protocolsFor, protocolSummary, connectionsFor } from "@utils/devices";
 import type { Access } from "@utils/devices";
 import DeviceTags from "./DeviceTags.astro";
 
@@ -39,6 +39,8 @@ interface Props {
   hideRemoteAccess?: boolean;
   /** One label per device with all of its protocols. */
   showProtocols?: boolean;
+  /** One label per device with its connection types. */
+  showConnections?: boolean;
   /** Chip only the devices on this side of the cloud/local split. */
   access?: Access;
   /** Stable identifier so the device filter can target this list (`data-device-list="…"`). */
@@ -49,7 +51,7 @@ interface Props {
   unbrandedFirst?: boolean;
 }
 
-const { devices, lang, basePath, showUsages = false, showFeatures = true, flat = false, showBrand = false, showSponsorFree = false, showSponsorRequired = false, hideRemoteAccess = false, showProtocols = false, access, filterId, noBrandLabel, unbrandedFirst = false } = Astro.props;
+const { devices, lang, basePath, showUsages = false, showFeatures = true, flat = false, showBrand = false, showSponsorFree = false, showSponsorRequired = false, hideRemoteAccess = false, showProtocols = false, showConnections = false, access, filterId, noBrandLabel, unbrandedFirst = false } = Astro.props;
 
 const NO_BRAND = noBrandLabel ?? Astro.locals.t("list.other");
 
@@ -93,6 +95,10 @@ function protocolText(d: Device): string {
   return showProtocols ? protocolSummary(d as any, lang) : "";
 }
 
+function connections(d: Device): string[] {
+  return showConnections ? connectionsFor(d as any) : [];
+}
+
 function singleRowLabel(d: Device): string {
   const brand = brandKey(d);
   const desc = descLabel(d);
@@ -110,13 +116,14 @@ function singleRowLabel(d: Device): string {
     const f = showFeatures ? features(d) : [];
     const p = protocols(d);
     const pt = protocolText(d);
+    const c = connections(d);
     const label = showBrand ? singleRowLabel(d) : descLabel(d) || singleRowLabel(d);
     const brand = brandKey(d);
     return (
-      <div class="group group-leaf" data-device-row data-device-countries={d.data.countries?.join(" ").toUpperCase()} data-device-name={`${showBrand || brand === NO_BRAND ? "" : brand} ${label}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")}>
+      <div class="group group-leaf" data-device-row data-device-countries={d.data.countries?.join(" ").toUpperCase()} data-device-name={`${showBrand || brand === NO_BRAND ? "" : brand} ${label}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")} data-device-connections={c.join(" ")}>
         <a class="row row-brand" href={`${basePath}/${d.id}`}>
           <span class="name">{label}</span>
-          <DeviceTags usages={u} features={f} protocol={pt} lang={lang} />
+          <DeviceTags usages={u} features={f} protocol={pt} connections={c} lang={lang} />
         </a>
       </div>
     );
@@ -133,11 +140,12 @@ function singleRowLabel(d: Device): string {
         const f = showFeatures ? features(only) : [];
         const p = protocols(only);
         const pt = protocolText(only);
+        const c = connections(only);
         return (
-          <div class="group group-leaf" data-device-row data-device-name={`${brand} ${descLabel(only)}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")}>
+          <div class="group group-leaf" data-device-row data-device-name={`${brand} ${descLabel(only)}`.trim().toLowerCase()} data-device-features={f.join(" ")} data-device-usages={u.join(" ")} data-device-protocols={p.join(" ")} data-device-connections={c.join(" ")}>
             <a class="row row-brand" href={`${basePath}/${only.id}`}>
               <span class="name">{brand}</span>
-              <DeviceTags usages={u} features={f} protocol={pt} lang={lang} />
+              <DeviceTags usages={u} features={f} protocol={pt} connections={c} lang={lang} />
             </a>
           </div>
         );
@@ -155,6 +163,7 @@ function singleRowLabel(d: Device): string {
             const devFeatures = showFeatures ? features(d) : [];
             const devProtocols = protocols(d);
             const devProtocolText = protocolText(d);
+            const devConnections = connections(d);
             const label = descLabel(d) || singleRowLabel(d);
             return (
               <a
@@ -165,9 +174,10 @@ function singleRowLabel(d: Device): string {
                 data-device-features={devFeatures.join(" ")}
                 data-device-usages={devUsages.join(" ")}
                 data-device-protocols={devProtocols.join(" ")}
+                data-device-connections={devConnections.join(" ")}
               >
                 <span class="name">{label}</span>
-                <DeviceTags usages={devUsages} features={devFeatures} protocol={devProtocolText} lang={lang} />
+                <DeviceTags usages={devUsages} features={devFeatures} protocol={devProtocolText} connections={devConnections} lang={lang} />
               </a>
             );
           })}

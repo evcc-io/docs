@@ -12,9 +12,11 @@ interface Props {
   usages?: string[];
   /** Protocol values of the category (OR between selected values). */
   protocols?: string[];
+  /** Connection values of the category (all selected by default, unselect to exclude). */
+  connections?: string[];
 }
 
-const { lang, features = [], usages = [], protocols = [] } = Astro.props;
+const { lang, features = [], usages = [], protocols = [], connections = [] } = Astro.props;
 
 const labels = {
   heading: Astro.locals.t("filter.heading"),
@@ -23,6 +25,11 @@ const labels = {
   empty: Astro.locals.t("filter.empty"),
   filterByPrefix: Astro.locals.t("filter.by"),
 };
+
+const menus = [
+  { id: "connections", label: Astro.locals.t("filter.connections"), values: connections, valueLabel: featureLabel },
+  { id: "protocols", label: Astro.locals.t("filter.protocols"), values: protocols, valueLabel: protocolLabel },
+].filter((m) => m.values.length > 0);
 ---
 
 <div class="device-filter not-content" data-device-filter>
@@ -67,7 +74,7 @@ const labels = {
         </div>
       )}
 
-      {(features.length > 0 || protocols.length > 0) && (
+      {(features.length > 0 || menus.length > 0) && (
         <div class="device-filter__tag-row device-filter__tag-row--features">
           {features.map((f) => (
             <button
@@ -78,26 +85,26 @@ const labels = {
               title={hasFeatureIcon(f) ? featureLabel(f, lang) : undefined}
             >
               {hasFeatureIcon(f) && <FeatureIcon feature={f} />}
-              {f === "cloud" && <ConnectionIcon />}
               {isIsoFeature(f) ? featureLabel(f, lang) : featureShortLabel(f, lang)}
             </button>
           ))}
-          {protocols.length > 0 && (
-            <details class="device-filter__protocols">
+          {menus.map(({ id, label, values, valueLabel }) => (
+            <details class="device-filter__menu" data-device-filter-menu={id}>
               <summary class="tag tag-feature">
-                <span class="sr-only" data-device-filter-protocol-prefix></span><span class="device-filter__protocol-selection" data-device-filter-protocol-selection>{Astro.locals.t("filter.protocols")}</span>
+                <span class="sr-only" data-device-filter-menu-prefix></span><span class="device-filter__menu-selection" data-device-filter-menu-selection>{label}</span>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </summary>
-              <div class="device-filter__protocol-options" role="group" aria-label={Astro.locals.t("filter.protocols")}>
-                {protocols.map((p) => (
+              <div class="device-filter__menu-options" role="group" aria-label={label}>
+                {values.map((v) => (
                   <label>
-                    <input type="checkbox" value={p} data-device-filter-protocol />
-                    <span>{protocolLabel(p, lang)}</span>
+                    <input type="checkbox" value={v} />
+                    {v === "cloud" ? <ConnectionIcon /> : hasFeatureIcon(v) && <FeatureIcon feature={v} />}
+                    <span>{valueLabel(v, lang)}</span>
                   </label>
                 ))}
               </div>
             </details>
-          )}
+          ))}
         </div>
       )}
     </div>
@@ -122,22 +129,42 @@ const labels = {
     const resetBtn = filter.querySelector("[data-device-filter-reset]");
     const featureBtns = Array.from(filter.querySelectorAll("[data-device-filter-feature]"));
     const usageBtns = Array.from(filter.querySelectorAll("[data-device-filter-usage]"));
-    const protocolInputs = Array.from(filter.querySelectorAll("[data-device-filter-protocol]"));
-    const protocolSelection = filter.querySelector("[data-device-filter-protocol-selection]");
-    const protocolPrefix = filter.querySelector("[data-device-filter-protocol-prefix]");
-    const protocolSummary = filter.querySelector(".device-filter__protocols summary");
-    const protocolDropdown = filter.querySelector(".device-filter__protocols");
-    const protocolOptions = filter.querySelector(".device-filter__protocol-options");
-    const protocolLabel = protocolSelection?.textContent || "";
+    const menus = Array.from(filter.querySelectorAll("[data-device-filter-menu]")).map((dropdown) => {
+      const isConnections = dropdown.dataset.deviceFilterMenu === "connections";
+      const selection = dropdown.querySelector("[data-device-filter-menu-selection]");
+      return {
+        dropdown,
+        selection,
+        isConnections,
+        param: isConnections ? "c" : "p",
+        rowAttr: isConnections ? "deviceConnections" : "deviceProtocols",
+        label: selection.textContent,
+        prefix: dropdown.querySelector("[data-device-filter-menu-prefix]"),
+        summary: dropdown.querySelector("summary"),
+        options: dropdown.querySelector(".device-filter__menu-options"),
+        inputs: Array.from(dropdown.querySelectorAll("input")),
+        selected: new Set(),
+      };
+    });
 
-    const state = { q: "", features: new Set(), usages: new Set(), protocols: new Set() };
+    const state = { q: "", features: new Set(), usages: new Set() };
 
-    function positionProtocolOptions() {
-      if (!protocolDropdown?.open || !protocolOptions) return;
-      protocolOptions.style.transform = "";
-      const { left, right } = protocolOptions.getBoundingClientRect();
+    function positionMenuOptions(menu) {
+      if (!menu.dropdown.open) return;
+      menu.options.style.transform = "";
+      const { left, right } = menu.options.getBoundingClientRect();
       const shift = Math.min(0, window.innerWidth - 16 - right) + Math.max(0, 16 - left);
-      if (shift) protocolOptions.style.transform = `translateX(${shift}px)`;
+      if (shift) menu.options.style.transform = `translateX(${shift}px)`;
+    }
+
+    // Connections start with everything checked, protocols with nothing.
+    function setDefault(menu) {
+      menu.selected = new Set(menu.isConnections ? menu.inputs.map((input) => input.value) : []);
+    }
+
+    // No connection checked is the same as all checked: nothing is filtered.
+    function isMenuActive({ selected, isConnections, inputs }) {
+      return selected.size > 0 && !(isConnections && selected.size === inputs.length);
     }
 
     function readUrl() {
@@ -148,7 +175,10 @@ const labels = {
       state.q = params.get("q") || "";
       state.features = selected("f", featureBtns.map((b) => b.dataset.deviceFilterFeature));
       state.usages = selected("u", usageBtns.map((b) => b.dataset.deviceFilterUsage));
-      state.protocols = selected("p", protocolInputs.map((input) => input.value));
+      menus.forEach((menu) => {
+        menu.selected = selected(menu.param, menu.inputs.map((input) => input.value));
+        if (menu.selected.size === 0) setDefault(menu);
+      });
     }
 
     function writeUrl() {
@@ -156,14 +186,16 @@ const labels = {
       state.q ? params.set("q", state.q) : params.delete("q");
       state.features.size ? params.set("f", [...state.features].join(",")) : params.delete("f");
       state.usages.size ? params.set("u", [...state.usages].join(",")) : params.delete("u");
-      state.protocols.size ? params.set("p", [...state.protocols].join(",")) : params.delete("p");
+      menus.forEach((menu) => {
+        isMenuActive(menu) ? params.set(menu.param, [...menu.selected].join(",")) : params.delete(menu.param);
+      });
       const qs = params.toString();
       const url = window.location.pathname + (qs ? "?" + qs : "") + window.location.hash;
       window.history.replaceState(null, "", url);
     }
 
     function activeCount() {
-      return state.features.size + state.usages.size + state.protocols.size + (state.q ? 1 : 0);
+      return state.features.size + state.usages.size + menus.filter(isMenuActive).length + (state.q ? 1 : 0);
     }
 
     function syncUi() {
@@ -179,15 +211,18 @@ const labels = {
         b.classList.toggle("is-active", on);
         b.setAttribute("aria-pressed", on ? "true" : "false");
       });
-      const selectedProtocols = [];
-      protocolInputs.forEach((input) => {
-        input.checked = state.protocols.has(input.value);
-        if (input.checked) selectedProtocols.push(input.nextElementSibling.textContent);
+      menus.forEach((menu) => {
+        const active = isMenuActive(menu);
+        const selectedLabels = [];
+        menu.inputs.forEach((input) => {
+          input.checked = menu.selected.has(input.value);
+          if (input.checked) selectedLabels.push(input.parentElement.querySelector("span").textContent);
+        });
+        menu.selection.textContent = active ? selectedLabels.join(", ") : menu.label;
+        menu.prefix.textContent = active ? `${menu.label}: ` : "";
+        menu.summary.classList.toggle("is-active", active);
+        positionMenuOptions(menu);
       });
-      if (protocolSelection) protocolSelection.textContent = selectedProtocols.join(", ") || protocolLabel;
-      if (protocolPrefix) protocolPrefix.textContent = selectedProtocols.length ? `${protocolLabel}: ` : "";
-      if (protocolSummary) protocolSummary.classList.toggle("is-active", state.protocols.size > 0);
-      positionProtocolOptions();
       const any = activeCount() > 0;
       filter.classList.toggle("is-filtering", any);
       filter.classList.toggle("has-active-feature", state.features.size > 0);
@@ -202,9 +237,12 @@ const labels = {
       for (const f of state.features) if (!rowFeatures.has(f)) return false;
       const rowUsages = new Set((row.dataset.deviceUsages || "").split(/\s+/).filter(Boolean));
       for (const u of state.usages) if (!rowUsages.has(u)) return false;
-      if (state.protocols.size > 0) {
-        const rowProtocols = new Set((row.dataset.deviceProtocols || "").split(/\s+/).filter(Boolean));
-        if (![...state.protocols].some((p) => rowProtocols.has(p))) return false;
+      for (const menu of menus) {
+        if (!isMenuActive(menu)) continue;
+        const rowValues = new Set((row.dataset[menu.rowAttr] || "").split(/\s+/).filter(Boolean));
+        // Nothing to exclude, e.g. demo devices or relays.
+        if (menu.isConnections && rowValues.size === 0) continue;
+        if (![...menu.selected].some((value) => rowValues.has(value))) return false;
       }
       return true;
     }
@@ -243,7 +281,7 @@ const labels = {
       state.q = "";
       state.features.clear();
       state.usages.clear();
-      state.protocols.clear();
+      menus.forEach(setDefault);
       writeUrl();
       syncUi();
       apply();
@@ -262,28 +300,36 @@ const labels = {
       apply();
     });
     resetBtn.addEventListener("click", reset);
-    protocolDropdown?.addEventListener("toggle", positionProtocolOptions);
-    if (protocolDropdown) {
+    menus.forEach((menu) => {
+      menu.dropdown.addEventListener("toggle", () => positionMenuOptions(menu));
       document.addEventListener("click", (event) => {
-        if (protocolDropdown.open && !protocolDropdown.contains(event.target)) {
-          protocolDropdown.open = false;
+        if (menu.dropdown.open && !menu.dropdown.contains(event.target)) {
+          menu.dropdown.open = false;
         }
       });
       document.addEventListener("focusin", (event) => {
-        if (protocolDropdown.open && !protocolDropdown.contains(event.target)) {
-          protocolDropdown.open = false;
+        if (menu.dropdown.open && !menu.dropdown.contains(event.target)) {
+          menu.dropdown.open = false;
         }
       });
-      protocolDropdown.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && protocolDropdown.open) {
+      menu.dropdown.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && menu.dropdown.open) {
           event.preventDefault();
           event.stopPropagation();
-          protocolDropdown.open = false;
-          protocolSummary.focus();
+          menu.dropdown.open = false;
+          menu.summary.focus();
         }
       });
-    }
-    window.addEventListener("resize", positionProtocolOptions);
+      menu.inputs.forEach((input) =>
+        input.addEventListener("change", () => {
+          input.checked ? menu.selected.add(input.value) : menu.selected.delete(input.value);
+          writeUrl();
+          syncUi();
+          apply();
+        })
+      );
+    });
+    window.addEventListener("resize", () => menus.forEach(positionMenuOptions));
     featureBtns.forEach((b) =>
       b.addEventListener("click", () => {
         const id = b.dataset.deviceFilterFeature;
@@ -297,14 +343,6 @@ const labels = {
       b.addEventListener("click", () => {
         const id = b.dataset.deviceFilterUsage;
         state.usages.has(id) ? state.usages.delete(id) : state.usages.add(id);
-        writeUrl();
-        syncUi();
-        apply();
-      })
-    );
-    protocolInputs.forEach((input) =>
-      input.addEventListener("change", () => {
-        input.checked ? state.protocols.add(input.value) : state.protocols.delete(input.value);
         writeUrl();
         syncUi();
         apply();

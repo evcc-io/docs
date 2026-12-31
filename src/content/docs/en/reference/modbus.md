@@ -24,7 +24,7 @@ In the case of a configuration with an interface converter, the serial bus confi
 
 ## Physical Connection
 
-### Serial Connection (RS485)
+### Serial Connection (RS485) {#serial}
 
 If the device is directly connected via an RS485 adapter (Modbus RTU), `device` and the serial communication parameters `baudrate` and `comset` must be specified according to the device configuration. Please refer to the respective user manual, data sheets, or system settings.
 
@@ -46,7 +46,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Direct Network Connection
+### Direct Network Connection {#network}
 
 If the device is directly connected via a native network connection (Modbus TCP), a `uri` consisting of HOSTNAME:PORT or IP:PORT must be provided:
 
