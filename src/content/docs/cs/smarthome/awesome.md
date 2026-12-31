@@ -1,7 +1,7 @@
 ---
 title: "Další skvělé projekty"
 description: "Komunitní projekty postavené na evcc, od dashboardů pro Grafanu a E-Ink displejů až po automatizace, které ladí cenové stropy a špičky odběru ze sítě."
-translatedFrom: "44911bd98870"
+translatedFrom: "858fe41ab9e8"
 ---
 
 Komunita kolem evcc je plná kreativních lidí.
@@ -17,7 +17,10 @@ Všechny tyto projekty vyvíjejí jejich autoři nezávisle a nejsou součást�
 - [fabiofdsantos/EVCCStatusBar](https://github.com/fabiofdsantos/EVCCStatusBar): aplikace pro lištu nabídek macOS s živým přehledem energie a stavem nabíjení
 - [tobymarks/evcc-garage-display](https://github.com/tobymarks/evcc-garage-display): dotykový displej vedle nabíječky (ESP32-4848S040C), který zobrazuje nabíjecí výkon a solární podíl a umožňuje přepínat režimy nabíjení; lze ho nainstalovat přímo z prohlížeče
 - [flushbug/wallbox-knob-display](https://github.com/flushbug/wallbox-knob-display): kulatý displej s otočným ovladačem vedle nabíječky (ESP32-C3), který zobrazuje solární a nabíjecí výkon, stavy nabití baterií a aktivní fáze a přepíná režimy nabíjení. Běží jako balíček ESPHome pro Home Assistant nebo jako samostatný firmware, který komunikuje přímo s evcc.
+- [andig/evcc-knob](https://github.com/andig/evcc-knob): dálkový ovladač pro M5Stack Dial, který zobrazuje stav nabíjení, tok energie a plán nabíjení, umožňuje otočným prstencem nastavit režim a limit nabíjení a přiřazuje vozidla podle RFID štítku
+- [mheckner/evcc-knob-display](https://github.com/mheckner/evcc-knob-display): kulatý displej s otočným prstencem (ESP32-S3, Waveshare 1,8 ″ nebo Elecrow 2,1 ″), který vychází z návrhu evcc-knob, zobrazuje stav nabíjení, tok energie a plán nabíjení a umožňuje nastavit režim a limit nabíjení
 - [BraweProg2/evcc-Charge-Report-Generator](https://github.com/BraweProg2/evcc-Charge-Report-Generator): Malá aplikace pro počítač, která načte export nabíjecích relací z evcc (.xlsx, .csv nebo .json), umožní vám vybrat fakturační měsíc, řidiče, nabíjecí bod, identifikátor, vozidlo a cenu elektřiny a vytvoří jedno- nebo vícestránkový přehled nabíjecích relací v PDF ve formátu A4.
+- [marcklingen/evcc-optimizer-plan-view](https://github.com/marcklingen/evcc-optimizer-plan-view): archivuje plány optimalizátoru evcc a porovnává uložený plán s údaji o soláru, baterii, nabíjení, síti a cenách energie, které evcc zaznamenalo
 
 ## Automatizace a řízení {#automations}
 

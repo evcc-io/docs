@@ -66,6 +66,8 @@ _✨ featuring the evcc core team_
 
 ## Podcasts
 
+- December 2026 · Geladen (de) \
+  ✨ [Mythos: "Heizen, wenn Strom billig ist"?! Heizungsbauer spricht Klartext!](https://geladen.podigee.io/276-heizungsbauer-spricht-klartext)
 - October 2026 · Moove (auto motor und sport) (de) \
   ✨ [E-Auto mit Solarstrom laden: So wird jede Wallbox endlich smart](https://moove.podigee.io/260-e-auto-mit-solarstrom-laden-wird-die-wallbox-so-wirklich-smart)
 - January 2026 · SmartHütte Podcast \
