@@ -3,7 +3,7 @@ title: "Modbus"
 description: "Legt uit hoe evcc via Modbus met meters en laders communiceert, serieel over RS485, over TCP of via een RTU-naar-TCP-converter, en hoe u elke variant configureert."
 sidebar:
   order: 4
-translatedFrom: "01c339d6465c"
+translatedFrom: "e9817d4fde06"
 ---
 
 Sommige apparaten, zoals meters ([`meters`](/nl/reference/configuration/meters#modbus)) of laders ([`chargers`](/nl/reference/configuration/chargers)), worden via het Modbus-protocol aangesloten en aangestuurd.
@@ -25,7 +25,7 @@ Bij een configuratie met een interfaceconverter wordt de configuratie van de ser
 
 ## Fysieke verbinding
 
-### Seriële verbinding (RS485)
+### Seriële verbinding (RS485) {#serial}
 
 Als het apparaat rechtstreeks via een RS485-adapter (Modbus RTU) is aangesloten, moeten `device` en de seriële communicatieparameters `baudrate` en `comset` overeenkomstig de apparaatconfiguratie worden opgegeven. Raadpleeg hiervoor de betreffende handleiding, datasheets of systeeminstellingen.
 
@@ -47,7 +47,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Directe netwerkverbinding
+### Directe netwerkverbinding {#network}
 
 Als het apparaat rechtstreeks via een eigen netwerkverbinding (Modbus TCP) is aangesloten, moet een `uri` bestaande uit HOSTNAME:PORT of IP:PORT worden opgegeven:
 

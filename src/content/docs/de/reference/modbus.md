@@ -3,7 +3,7 @@ title: "Modbus"
 description: "Erklärt, wie evcc mit Zählern und Wallboxen über Modbus spricht, seriell per RS485, über TCP oder über einen RTU-zu-TCP-Konverter, und wie du jede Variante konfigurierst."
 sidebar:
   order: 4
-translatedFrom: "01c339d6465c"
+translatedFrom: "e9817d4fde06"
 ---
 
 Einige Geräte, wie Zähler ([`meters`](/de/reference/configuration/meters#modbus)) oder Wallboxen ([`chargers`](/de/reference/configuration/chargers)), werden über das Modbus-Protokoll angebunden und angesprochen.
@@ -25,7 +25,7 @@ Bei einer Konfiguration mit Schnittstellenkonverter wird die serielle Buskonfigu
 
 ## Physikalische Verbindung
 
-### Serielle Verbindung (RS485)
+### Serielle Verbindung (RS485) {#serial}
 
 Wenn das Gerät direkt über einen RS485-Adapter verbunden ist (Modbus RTU), müssen `device` und die seriellen Kommunikationsparameter `baudrate` und `comset` entsprechend der Gerätekonfiguration angegeben werden. Diese finden sich in der jeweiligen Bedienungsanleitung, in den Datenblättern oder in den Systemeinstellungen.
 
@@ -47,7 +47,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Direkte Netzwerkverbindung
+### Direkte Netzwerkverbindung {#network}
 
 Wenn das Gerät direkt über eine native Netzwerkverbindung (Modbus TCP) angebunden ist, muss eine `uri`, bestehend aus HOSTNAME:PORT oder IP:PORT, angegeben werden:
 

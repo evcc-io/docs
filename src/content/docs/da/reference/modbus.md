@@ -3,7 +3,7 @@ title: "Modbus"
 description: "Sådan kommunikerer evcc med målere og opladere via Modbus, serielt over RS485, over TCP eller gennem en RTU-til-TCP-konverter, og sådan sætter du det op."
 sidebar:
   order: 4
-translatedFrom: "01c339d6465c"
+translatedFrom: "e9817d4fde06"
 ---
 
 Nogle enheder, f.eks. målere ([`meters`](/da/reference/configuration/meters#modbus)) eller opladere ([`chargers`](/da/reference/configuration/chargers)), tilsluttes og adresseres via Modbus-protokollen.
@@ -25,7 +25,7 @@ Ved en konfiguration med interfacekonverter indstilles den serielle buskonfigura
 
 ## Fysisk forbindelse
 
-### Seriel forbindelse (RS485)
+### Seriel forbindelse (RS485) {#serial}
 
 Hvis enheden er tilsluttet direkte via en RS485-adapter (Modbus RTU), skal `device` og de serielle kommunikationsparametre `baudrate` og `comset` angives i overensstemmelse med enhedens konfiguration. Se enhedens brugsanvisning, datablad eller systemindstillinger.
 
@@ -47,7 +47,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Direkte netværksforbindelse
+### Direkte netværksforbindelse {#network}
 
 Hvis enheden er tilsluttet direkte via en indbygget netværksforbindelse (Modbus TCP), skal der angives en `uri` bestående af HOSTNAME:PORT eller IP:PORT:
 
