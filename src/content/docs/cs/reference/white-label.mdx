@@ -1,7 +1,7 @@
 ---
 title: "White label"
-description: "Vysvětluje, jak mohou instalatéři a dodavatelé nasadit evcc pod vlastní značkou s vlastními barvami, písmy, logem a kontakty a co k tomu říká licence."
-translatedFrom: "630155437fe8"
+description: "Vysvětluje, jak mohou montážní technici a dodavatelé dodávat evcc pod vlastní značkou s vlastními barvami, logem a dalším webovým rozhraním a co umožňuje licence."
+translatedFrom: "8f5be2b4a3f1"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -173,6 +173,82 @@ Veškerou další konfiguraci lze rovněž předat pomocí proměnných prostře
 Pokud chcete dodávat kompletní obraz SD karty s vaší značkou, vytvořte fork repozitáře [evcc-io/images](https://github.com/evcc-io/images).
 Skript [`userpatches/customize-image.sh`](https://github.com/evcc-io/images/blob/main/userpatches/customize-image.sh) nastavuje evcc během sestavení obrazu.
 V jeho sekci _EVCC SETUP_ se zapisuje soubor override pro systemd, takže právě sem patří vaše řádky `Environment="EVCC_CUSTOM_..."`.
+
+## Další webové rozhraní \{#ext\}
+
+Na mnoha zařízeních běží vedle evcc i vlastní malé webové rozhraní, např. pro nastavení Wi-Fi, aktualizace systému nebo obnovení továrního nastavení.
+Pomocí `EVCC_CUSTOM_EXT_PORT` toto rozhraní zpřístupníte ve své instanci evcc na cestě `/ext/`.
+Pak je dostupné i přes [vzdálený přístup](/cs/features/remote-access), takže vaši zákazníci nepotřebují druhé vzdálené připojení.
+
+| Proměnná                | Účinek                                                      |
+| ----------------------- | ----------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Port webového rozhraní na stejném zařízení, např. `8090`    |
+| `EVCC_CUSTOM_EXT_TITLE` | Položka v navigačním menu, která otevře `/ext/` (volitelné) |
+
+evcc se nespustí, pokud je port neplatný nebo pokud je nastaven název položky bez portu.
+
+### Rozsah použití \{#ext-scope\}
+
+Záměrně nejde o univerzální reverzní proxy ani o rozhraní pro pluginy:
+
+- **Jedno webové rozhraní:** K dispozici je právě jeden vstupní bod na pevně dané cestě `/ext/`.
+- **Pouze na stejném zařízení:** Cílem je vždy `http://127.0.0.1` s vámi nastaveným portem. Jiná zařízení ani online služby nelze integrovat, protože webové rozhraní získává [přístup k relaci evcc](#ext-login). V Dockeru adresa `127.0.0.1` odkazuje na samotné zařízení jen při použití [síťového režimu hostitele](/cs/installation/docker#network).
+- **Nastavuje dodavatel:** Stejně jako ostatní nastavení na této stránce ho nelze měnit v uživatelském rozhraní ani v `evcc.yaml`.
+
+Toto rozhraní je určeno pro úlohy související s vaším zařízením.
+Funkce pro řízení energie je lepší přidávat přímo do evcc, kde je mohou využít všichni uživatelé.
+Vaše [příspěvky](/cs/contribute) rádi uvítáme.
+
+### Důvěra a přihlášení \{#ext-login\}
+
+:::caution
+evcc nechrání cestu `/ext/` přihlášením.
+Každý, kdo může otevřít rozhraní evcc, může otevřít i vaše webové rozhraní, které proto musí přihlášení ověřovat samo.
+Vzdálený přístup nejprve vyžaduje vlastní přihlašovací údaje, ty ale poskytují pouze přístup k síti srovnatelný s přístupem z místní sítě.
+:::
+
+Webové rozhraní má stejný původ jako evcc a považuje se za důvěryhodný kód.
+Dostává relační cookie přihlášeného uživatele a v API evcc může provádět stejné operace jako tento uživatel.
+Integrujte pouze webové rozhraní, které sami dodáváte a udržujete.
+
+Relační cookie se předává záměrně, aby se uživatelé nemuseli přihlašovat podruhé.
+Při ověřování webové rozhraní odešle cookie `auth` v požadavku `GET /api/auth/status` na [REST API](/integrations/rest-api).
+Pouze odpověď `true` znamená, že je uživatel přihlášený.
+
+Samostatné přihlášení je také možné, musí ale používat cookie nebo formulář.
+Hlavička `Authorization` se odstraňuje z každého požadavku, protože obsahuje přihlašovací údaje pro vzdálený přístup.
+Základní autentizace ani tokeny typu bearer proto nefungují.
+
+Cookies a hlavičky odpovědí webového rozhraní se uplatňují všude v rámci téhož původu, tedy i v uživatelském rozhraní evcc:
+
+- Webové rozhraní nesmí nastavovat cookie s názvem `auth`, protože by tím přepsalo relaci evcc.
+- Nesmí nastavovat cookies s atributem `Domain=`, protože by se posílaly i jiným hostitelům.
+- Nesmí odesílat výzvu k základní autentizaci (`WWW-Authenticate`), protože by kolidovala s přihlášením ke vzdálenému přístupu.
+
+Požadavky na zápis a připojení přes WebSocket z jiných webů se odmítají stejně jako u samotného evcc.
+
+### Cesty a přesměrování \{#ext-paths\}
+
+Webové rozhraní přijímá požadavky bez předpony `/ext`.
+Relativní odkazy fungují beze změn.
+Pro absolutní odkazy je předpona k dispozici v hlavičce `X-Forwarded-Prefix: /ext`.
+Přesměrování na vlastní cesty webového rozhraní se automaticky upraví tak, aby vedla pod `/ext/`.
+Původní hlavička `Host` se zachovává, aby webové rozhraní mohlo samo ověřovat původ požadavků.
+
+evcc musí být dostupné přímo v kořeni své webové adresy.
+Provoz na vnořené cestě, například při použití funkce Ingress v Home Assistant, není podporován.
+
+Položka v menu otevírá webové rozhraní jako samostatnou stránku, nikoli jako součást uživatelského rozhraní evcc.
+Aplikace evcc ani nainstalované webové aplikace nemají ovládací prvky prohlížeče, takže webové rozhraní potřebuje vlastní odkaz zpět na `/`.
+
+### Dlouhotrvající požadavky \{#ext-timeouts\}
+
+Nahrávání velkých souborů, události odesílané serverem a připojení přes WebSocket fungují bez časového omezení.
+Webové rozhraní však musí začít odesílat každou odpověď do 30 sekund, takže dlouhé dotazování s delší dobou čekání nefunguje.
+Delší operace by měly běžet na pozadí a hlásit svůj průběh.
+
+Pokud webové rozhraní neběží, cesta `/ext/` vrátí odpověď `502 Bad Gateway`.
+Příčina se zaznamená pouze na úrovni `debug`, takže se uživatelům nezobrazí žádné oznámení.
 
 ## Licence \{#licensing\}
 

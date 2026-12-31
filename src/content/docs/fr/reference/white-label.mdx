@@ -1,7 +1,7 @@
 ---
 title: "Marque blanche"
-description: "Les installateurs et les revendeurs peuvent livrer evcc sous leur propre marque, avec leurs couleurs, polices, logo et coordonnées, et voici ce que la licence permet."
-translatedFrom: "630155437fe8"
+description: "Installateurs et fournisseurs, découvrez comment livrer evcc sous votre marque, avec vos couleurs, votre logo et une interface web en plus, et ce que permet la licence."
+translatedFrom: "8f5be2b4a3f1"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -173,6 +173,82 @@ Vous pouvez aussi définir tous les autres paramètres via les variables d’env
 Pour livrer une image de carte SD complète à votre marque, créez un fork du dépôt [evcc-io/images](https://github.com/evcc-io/images).
 Le script [`userpatches/customize-image.sh`](https://github.com/evcc-io/images/blob/main/userpatches/customize-image.sh) configure evcc pendant la construction de l’image.
 Dans sa section _EVCC SETUP_, il écrit le fichier de surcharge systemd, c’est donc là que vont vos lignes `Environment="EVCC_CUSTOM_..."`.
+
+## Interface web supplémentaire \{#ext\}
+
+De nombreux appareils disposent de leur propre petite interface web en plus d’evcc, par exemple pour configurer le Wi-Fi, mettre à jour le système ou rétablir les paramètres d’usine.
+`EVCC_CUSTOM_EXT_PORT` permet à votre instance evcc de servir cette interface sous `/ext/`.
+Elle est alors également accessible via l’[accès à distance](/fr/features/remote-access), de sorte que vos clients n’ont pas besoin d’une seconde connexion à distance.
+
+| Variable                | Effet                                                        |
+| ----------------------- | ------------------------------------------------------------ |
+| `EVCC_CUSTOM_EXT_PORT`  | Port de l’interface web sur le même appareil, p. ex. `8090`  |
+| `EVCC_CUSTOM_EXT_TITLE` | Entrée du menu de navigation qui ouvre `/ext/` (facultative) |
+
+evcc ne démarre pas si le port est invalide ou si un titre est défini sans port.
+
+### Périmètre \{#ext-scope\}
+
+Ce mécanisme n’est volontairement ni un proxy inverse générique ni une interface pour des extensions :
+
+- **Une seule interface web :** il n’y a qu’un seul point d’entrée, au chemin fixe `/ext/`.
+- **Sur le même appareil uniquement :** la cible est toujours `http://127.0.0.1` sur le port que vous avez choisi. Il est impossible d’intégrer d’autres appareils ou services en ligne, car l’interface web a [accès à la session evcc](#ext-login). Dans Docker, `127.0.0.1` ne désigne l’appareil lui-même qu’en [mode réseau hôte](/fr/installation/docker#network).
+- **Paramètre défini par le fournisseur :** comme les autres paramètres de cette page, il ne peut être modifié ni dans l’interface utilisateur ni dans `evcc.yaml`.
+
+Ce mécanisme est destiné aux tâches propres à votre appareil.
+Il vaut mieux intégrer les fonctions de gestion de l’énergie directement dans evcc pour que tous les utilisateurs en bénéficient.
+N’hésitez pas à [contribuer](/fr/contribute).
+
+### Confiance et authentification \{#ext-login\}
+
+:::caution
+evcc ne protège pas `/ext/` par une authentification.
+Toute personne qui peut ouvrir l’interface d’evcc peut aussi ouvrir votre interface web, qui doit donc vérifier elle-même que l’utilisateur est connecté.
+L’accès à distance demande d’abord ses propres identifiants, mais ceux-ci ne donnent qu’un accès réseau, comme si l’utilisateur se trouvait sur le réseau local.
+:::
+
+L’interface web partage la même origine qu’evcc et est traitée comme du code de confiance.
+Elle reçoit le cookie de session de l’utilisateur connecté et peut effectuer les mêmes opérations que lui dans l’API d’evcc.
+N’intégrez qu’une interface web que vous fournissez et maintenez vous-même.
+
+Le cookie de session est transmis volontairement pour éviter à vos utilisateurs de s’authentifier une deuxième fois.
+Pour le vérifier, l’interface web envoie le cookie `auth` à `GET /api/auth/status` de l’[API REST](/integrations/rest-api).
+Seule la réponse `true` indique que l’utilisateur est connecté.
+
+Une authentification distincte est également possible, mais elle doit passer par un cookie ou un formulaire.
+L’en-tête `Authorization` est retiré de chaque requête, car il contient les identifiants de l’accès à distance.
+L’authentification de base et les jetons de type Bearer ne fonctionnent donc pas.
+
+Les cookies et les en-têtes de réponse de l’interface web s’appliquent à toute l’origine, y compris à l’interface d’evcc :
+
+- Elle ne doit pas définir de cookie nommé `auth`, car celui-ci écraserait la session evcc.
+- Elle ne doit pas définir de cookies avec `Domain=`, car ils seraient aussi envoyés à d’autres hôtes.
+- Elle ne doit pas demander une authentification de base (`WWW-Authenticate`), car cela entrerait en conflit avec l’authentification de l’accès à distance.
+
+Les requêtes d’écriture et les connexions WebSocket provenant d’autres sites sont rejetées, comme pour evcc lui-même.
+
+### Chemins et redirections \{#ext-paths\}
+
+L’interface web reçoit les requêtes sans le préfixe `/ext`.
+Les liens relatifs fonctionnent sans modification.
+Pour les liens absolus, l’en-tête `X-Forwarded-Prefix: /ext` fournit le préfixe.
+Les redirections vers les chemins de l’interface web sont automatiquement réécrites pour pointer sous `/ext/`.
+L’en-tête `Host` d’origine est conservé pour que l’interface web puisse vérifier elle-même l’origine des requêtes.
+
+evcc doit être servi à la racine de son adresse.
+Les sous-chemins, comme ceux utilisés par l’ingress de Home Assistant, ne sont pas pris en charge.
+
+L’entrée du menu ouvre l’interface web sur une page distincte, sans l’intégrer à l’interface d’evcc.
+L’application evcc et les applications web installées n’ont pas les commandes de navigation d’un navigateur, l’interface web doit donc proposer son propre lien de retour vers `/`.
+
+### Requêtes de longue durée \{#ext-timeouts\}
+
+Les téléversements volumineux, les événements envoyés par le serveur et les connexions WebSocket fonctionnent sans limite de durée.
+L’interface web doit toutefois commencer à envoyer chaque réponse dans les 30 secondes, si bien que les requêtes d’interrogation longue qui restent sans réponse au-delà de ce délai ne fonctionnent pas.
+Les opérations plus longues devraient s’exécuter en arrière-plan et indiquer leur progression.
+
+Si l’interface web n’est pas en cours d’exécution, `/ext/` renvoie `502 Bad Gateway`.
+La cause n’est consignée qu’au niveau `debug`, de sorte que vos utilisateurs ne reçoivent aucune notification à ce sujet.
 
 ## Licence \{#licensing\}
 

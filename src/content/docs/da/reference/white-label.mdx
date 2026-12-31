@@ -1,7 +1,7 @@
 ---
 title: "White label"
-description: "Her kan du se, hvordan installatører og forhandlere kan levere evcc under eget brand med egne farver, skrifttyper, logo og kontaktoplysninger, og hvad licensen tillader."
-translatedFrom: "630155437fe8"
+description: "Se, hvordan installatører og forhandlere kan levere evcc under eget brand med egne farver, eget logo og en ekstra webbrugerflade, og hvad licensen tillader."
+translatedFrom: "8f5be2b4a3f1"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -173,6 +173,82 @@ Al anden konfiguration kan også angives via `EVCC_*`-miljøvariabler, se [evcc.
 For at levere et komplet SD-kort-image med dit branding skal du forke repositoriet [evcc-io/images](https://github.com/evcc-io/images).
 Scriptet [`userpatches/customize-image.sh`](https://github.com/evcc-io/images/blob/main/userpatches/customize-image.sh) konfigurerer evcc under opbygningen af imaget.
 I sektionen _EVCC SETUP_ skriver det systemd-override-filen, så det er her, dine `Environment="EVCC_CUSTOM_..."`-linjer skal stå.
+
+## Ekstra webbrugerflade \{#ext\}
+
+Mange enheder har deres egen lille webbrugerflade ved siden af evcc, f.eks. til opsætning af Wi-Fi, systemopdateringer eller nulstilling til fabriksindstillingerne.
+Med `EVCC_CUSTOM_EXT_PORT` gør din evcc-installation webbrugerfladen tilgængelig på `/ext/`.
+Den kan så også åbnes via [fjernadgang](/da/features/remote-access), så dine kunder ikke behøver en ekstra fjernforbindelse.
+
+| Variabel                | Virkning                                                 |
+| ----------------------- | -------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Porten til webbrugerfladen på samme enhed, f.eks. `8090` |
+| `EVCC_CUSTOM_EXT_TITLE` | Punkt i navigationsmenuen, der åbner `/ext/` (valgfrit)  |
+
+evcc starter ikke, hvis porten er ugyldig, eller hvis der er angivet en titel uden en port.
+
+### Afgrænsning \{#ext-scope\}
+
+Dette er bevidst ikke en generel omvendt proxy eller en grænseflade til plugins:
+
+- **Én webbrugerflade:** Der er præcis ét adgangspunkt på den faste sti `/ext/`.
+- **Kun på samme enhed:** Målet er altid `http://127.0.0.1` med den port, du har angivet. Andre enheder og onlinetjenester kan ikke integreres, fordi webbrugerfladen får [adgang til evcc-sessionen](#ext-login). I Docker henviser `127.0.0.1` kun til selve enheden, når [værtsnetværk](/da/installation/docker#network) bruges.
+- **Angives af leverandøren:** Ligesom de øvrige indstillinger på denne side kan indstillingerne for den ekstra webbrugerflade ikke ændres i brugerfladen eller i `evcc.yaml`.
+
+Webbrugerfladen er beregnet til opgaver, der hører til din enhed.
+Funktioner til energistyring hører bedre hjemme i selve evcc, hvor alle brugere får gavn af dem.
+[Bidrag](/da/contribute) er meget velkomne.
+
+### Tillid og login \{#ext-login\}
+
+:::caution
+evcc beskytter ikke `/ext/` med login.
+Alle, der kan åbne evcc-brugerfladen, kan også åbne din webbrugerflade, så den skal selv kontrollere, om brugeren er logget ind.
+Ved fjernadgang skal brugeren først angive særskilte loginoplysninger, men de giver kun netværksadgang, svarende til at være på det lokale netværk.
+:::
+
+Webbrugerfladen deler oprindelse med evcc og behandles som betroet kode.
+Den modtager den indloggede brugers sessionscookie og kan gøre alt det i evcc-API'et, som brugeren selv har adgang til.
+Integrer kun en webbrugerflade, som du selv leverer og vedligeholder.
+
+Sessionscookien videresendes med vilje, så dine brugere ikke skal logge ind igen.
+For at kontrollere den sender webbrugerfladen cookien `auth` til `GET /api/auth/status` i [REST-API'et](/integrations/rest-api).
+Kun svaret `true` betyder, at brugeren er logget ind.
+
+Et separat login er også muligt, men det skal bruge en cookie eller en formular.
+Headeren `Authorization` fjernes fra alle anmodninger, fordi den indeholder loginoplysningerne til fjernadgang.
+HTTP Basic-godkendelse og bearer-tokens virker derfor ikke.
+
+Webbrugerfladens cookies og svarheadere gælder for hele oprindelsen, inklusive evcc-brugerfladen:
+
+- Den må ikke sætte en cookie med navnet `auth`, da det ville overskrive evcc-sessionen.
+- Den må ikke sætte cookies med `Domain=`, da de så også ville blive sendt til andre værter.
+- Den må ikke sende en HTTP Basic-godkendelsesudfordring (`WWW-Authenticate`), da det er i konflikt med login til fjernadgang.
+
+Skriveanmodninger og WebSocket-forbindelser fra andre websteder afvises, ligesom i selve evcc.
+
+### Stier og omdirigeringer \{#ext-paths\}
+
+Webbrugerfladen modtager anmodninger uden præfikset `/ext`.
+Relative links virker uden ændringer.
+For absolutte links kan præfikset læses i headeren `X-Forwarded-Prefix: /ext`.
+Omdirigeringer til webbrugerfladens egne stier flyttes automatisk ind under `/ext/`.
+Den oprindelige `Host`-header bevares, så webbrugerfladen selv kan kontrollere anmodningernes oprindelse.
+
+evcc skal være tilgængelig på rodstien på sin adresse.
+En understi, som f.eks. ved brug af Home Assistant Ingress, understøttes ikke.
+
+Menupunktet åbner webbrugerfladen som en separat side i stedet for at vise den indlejret i evcc-brugerfladen.
+evcc-appen og installerede webapps viser ikke browserens betjeningselementer, så webbrugerfladen skal have sit eget link tilbage til `/`.
+
+### Langvarige anmodninger \{#ext-timeouts\}
+
+Store uploads, serverudsendte hændelser og WebSocket-forbindelser fungerer uden tidsbegrænsning.
+Webbrugerfladen skal dog begynde at sende hvert svar inden for 30 sekunder, så polling, hvor serveren venter mere end 30 sekunder med at svare, ikke virker.
+Længere operationer bør køre i baggrunden og rapportere, hvor langt de er nået.
+
+Hvis webbrugerfladen ikke kører, svarer `/ext/` med `502 Bad Gateway`.
+Årsagen logges kun på niveauet `debug`, så dine brugere ikke får notifikationer om det.
 
 ## Licens \{#licensing\}
 
