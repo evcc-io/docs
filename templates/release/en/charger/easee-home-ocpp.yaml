@@ -3,7 +3,7 @@ product:
   identifier: easee-home-ocpp
   brand: Easee
   description: Home (OCPP)
-capabilities: ["rfid", "dim"]
+capabilities: ["rfid", "1p3p", "meter", "dim"]
 protocols: [ocpp]
 requirements: ["sponsorship", "skiptest"]
 description: |
@@ -15,12 +15,15 @@ description: |
   * To disable: `evcc easee-ocpp ... disable`
   * Check status: `evcc easee-ocpp ... status`
   * The wallbox releases charging only after authorization, by RFID card or from the Easee app
-  * If no RFID card is used and charging should not be released manually in the app, enable the advanced option `remotestart`
+  * To release the wallbox by RFID card or manually in the app, disable the advanced option `remotestart`
   * The charger serial number is automatically used as station ID
   * Protocol: OCPP-J v1.6, Websocket, ws://
   * Local network connection
   * Minimum meter interval: 30s
 
+caveats:
+  - description: |
+      Due to a firmware issue, restarting charging at 6 A after a phase switch can be delayed by about five minutes. The charger can report `SuspendedEVSE` during the delay and then starts charging automatically. To avoid the delay, set the loadpoint’s minimum charging current to 7 A.
 render:
   - default: |
       type: template
@@ -32,11 +35,14 @@ render:
       stationid: EVB-P12354 # Station ID, Unique identifier of the charger. Automatically detected once the charger connects. (optional)
       connector: 1 # Connector number, For multi-connector stations. Numbering starts at 1. (optional)
       chargingprofile: TxDefaultProfile # Charging profile type, Use TxProfile only if the charger ignores TxDefaultProfile changes during an active transaction. Without a transaction, TxDefaultProfile is still used; an active transaction must report its ID. TxProfile expires with its transaction. The default profile is restored on the next control cycle. If evcc is offline then, the charger may charge without this limit until it reconnects. [TxDefaultProfile, TxProfile] (optional)
-      remotestart: # Start remote transaction on vehicle connection, Only enable this option if there is no way to initiate transactions from the charger side! This is only the case if e.g. no RFID reader is available and charging processes would have to be released individually via app. Normally, the charger should always be configured at the device so that either an RFID card is used for activation or the charger is set to "Autostart", "Free Charging" or similar. First check the documentation and configuration possibilities of the charger, ask the manufacturer if necessary! (Uses OCPP RemoteStartTransaction) (optional)
+      remotestart: true # Start remote transaction on vehicle connection, Only enable this option if there is no way to initiate transactions from the charger side! This is only the case if e.g. no RFID reader is available and charging processes would have to be released individually via app. Normally, the charger should always be configured at the device so that either an RFID card is used for activation or the charger is set to "Autostart", "Free Charging" or similar. First check the documentation and configuration possibilities of the charger, ask the manufacturer if necessary! (Uses OCPP RemoteStartTransaction) (optional)
       idtag: evcc # Authentication token, Only effective if remote start is enabled. This option is only required in exceptional cases if the charger requires a specific token for accepting external transactions. If empty, a default token is used. (Uses OCPP RemoteStartTransaction) (optional)
       connecttimeout: 5m # Timeout for registration, Timeout for the registration of the charging point (optional)
-      meterinterval: 10s # Transmission interval for meter values, Time interval for transmission of meter values (MeterValueSampleInterval) (optional)
+      meterinterval: 30s # Transmission interval for meter values, Time interval for transmission of meter values (MeterValueSampleInterval) (optional)
       metervalues: Energy.Active.Import.Register,Power.Active.Import,Current.Import # Meter values for transmission, Manual specification of the meter values to be configured (MeterValuesSampledData) (optional)
+      cloudphases: # Phase switching via Easee Cloud, Experimental. Requires an explicit station ID (serial number) and Easee credentials. On a single-charger TN circuit, no other service may control the dynamic circuit limits. (optional)
+      user: # Username, e.g. email address, user id, etc. (optional)
+      password: # Password, Service account password (optional)
 params:
   - name: stationid
     example: EVB-P12354
@@ -67,7 +73,7 @@ params:
     optional: true
   - name: remotestart
     example:
-    default:
+    default: true
     choice: []
     unit:
     description: Start remote transaction on vehicle connection
@@ -94,7 +100,7 @@ params:
     optional: true
   - name: meterinterval
     example:
-    default: 10s
+    default: 30s
     choice: []
     unit:
     description: Transmission interval for meter values
@@ -108,5 +114,32 @@ params:
     unit:
     description: Meter values for transmission
     help: Manual specification of the meter values to be configured (MeterValuesSampledData)
+    advanced: true
+    optional: true
+  - name: cloudphases
+    example:
+    default:
+    choice: []
+    unit:
+    description: Phase switching via Easee Cloud
+    help: Experimental. Requires an explicit station ID (serial number) and Easee credentials. On a single-charger TN circuit, no other service may control the dynamic circuit limits.
+    advanced: true
+    optional: true
+  - name: user
+    example:
+    default:
+    choice: []
+    unit:
+    description: Username
+    help: e.g. email address, user id, etc.
+    advanced: true
+    optional: true
+  - name: password
+    example:
+    default:
+    choice: []
+    unit:
+    description: Password
+    help: Service account password
     advanced: true
     optional: true
