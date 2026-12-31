@@ -1,6 +1,6 @@
 ---
 title: "White Label"
-description: "Explains how installers and vendors can ship evcc under their own brand with custom colours, fonts, logo and contact details, and what the licence allows."
+description: "Explains how installers and vendors can ship evcc under their own brand, with custom colours, logo and an additional web interface, and what the licence allows."
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -100,46 +100,79 @@ The help dialog also shows a **Contact us** email button instead of the **GitHub
 
 ## Additional Web Interface \{#ext\}
 
-Many devices run a small web interface of their own next to evcc, e.g. for setup, network settings or updates.
+Many devices run a small web interface of their own next to evcc, e.g. for Wi-Fi setup, system updates or a factory reset.
 `EVCC_CUSTOM_EXT_PORT` makes your evcc instance serve it under `/ext/`.
-It is then also reachable via [remote access](/en/features/remote-access), behind the same credentials.
-`EVCC_CUSTOM_EXT_TITLE` adds an entry to the navigation menu that opens it.
+It is then also reachable via [remote access](/en/features/remote-access), so your customers don't need a second remote connection.
 
-| Variable                | Effect                                                                  |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `EVCC_CUSTOM_EXT_PORT`  | Port of the web interface, reached via HTTP on `127.0.0.1`, e.g. `8090` |
-| `EVCC_CUSTOM_EXT_TITLE` | Entry in the navigation menu (optional)                                 |
+| Variable                | Effect                                                     |
+| ----------------------- | ---------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Port of the web interface on the same device, e.g. `8090`  |
+| `EVCC_CUSTOM_EXT_TITLE` | Entry in the navigation menu that opens `/ext/` (optional) |
 
-evcc always connects to `http://127.0.0.1` on this port.
-An invalid port stops evcc at startup.
+evcc doesn't start if the port is invalid or a title is set without a port.
 
-The web interface receives requests without the `/ext` prefix.
-The header `X-Forwarded-Prefix: /ext` tells it where it is mounted, so it can build absolute links.
-Relative links work without changes.
-The original `Host` header is passed on, so origin checks keep working.
+### Scope \{#ext-scope\}
 
-The web interface shares its origin with evcc, so cookies and headers pass unchanged in both directions, apart from the exceptions below.
-It receives the session cookie of the logged-in user and can check the login against the evcc API.
-Its own cookies and headers apply to the whole origin: it must not set a cookie named `auth` or use `Domain=`.
-The `Authorization` header is removed, since remote access uses it for its own credentials.
-A login of the web interface therefore has to be based on a cookie or a form, and it must not send a basic authentication challenge.
+This is deliberately not a general reverse proxy or plugin interface:
 
-Redirects to its own paths are moved below `/ext/`.
-Websocket connections are accepted from the evcc origin only.
-evcc has to be served at the root of its address, not below a sub-path such as a Home Assistant ingress.
+- **One web interface:** There is exactly one entry, under the fixed path `/ext/`.
+- **Same device only:** The target is always `http://127.0.0.1` with your port. Other devices and online services can't be integrated, because the web interface gets [access to the evcc session](#ext-login). In Docker, `127.0.0.1` is only the device itself with [host networking](/en/installation/docker#network).
+- **Set by the vendor:** Like the other settings on this page, it can't be changed in the UI or in `evcc.yaml`.
 
-The server timeouts of evcc do not apply to the web interface, so large uploads, server-sent events and websockets work.
-It has to send its response headers within 30 seconds, so long polling that waits longer does not work.
-Longer operations should run in the background and report their progress.
+It is meant for tasks that belong to your device.
+Energy management features are better off in evcc itself, where all users benefit from them.
+[Contributions](/en/contribute) are very welcome.
 
-The evcc app and installed web apps have no browser controls.
-Add a link back to `/` so users can return to evcc.
+### Trust and Login \{#ext-login\}
 
 :::caution
-The web interface shares its origin with evcc.
-It receives the session of the logged-in user and can use the evcc API with it.
-Only serve web interfaces you ship and maintain yourself.
+evcc doesn't protect `/ext/` with a login.
+Anyone who can open the evcc UI can also open your web interface, so it has to check the login itself.
+Remote access asks for its own credentials first, but these only grant network access, comparable to being in the local network.
 :::
+
+The web interface shares its origin with evcc and is treated as trusted code.
+It receives the session cookie of the logged-in user and can do everything in the evcc API that this user can.
+Only integrate a web interface that you ship and maintain yourself.
+
+The session cookie is passed on deliberately, so your users don't need a second login.
+To check it, the web interface sends the `auth` cookie to `GET /api/auth/status` of the [REST API](/integrations/rest-api).
+Only the response `true` means that the user is logged in.
+
+A separate login is possible as well, but it has to use a cookie or a form.
+The `Authorization` header is removed from every request because it contains the credentials of remote access.
+Basic authentication and bearer tokens therefore don't work.
+
+Cookies and response headers of the web interface apply to the whole origin, including the evcc UI:
+
+- It must not set a cookie named `auth`, as this would overwrite the evcc session.
+- It must not set cookies with `Domain=`, as these would also be sent to other hosts.
+- It must not send a basic authentication challenge (`WWW-Authenticate`), as this conflicts with the remote access login.
+
+Write requests and websocket connections from other websites are rejected, as they are for evcc itself.
+
+### Paths and Redirects \{#ext-paths\}
+
+The web interface receives requests without the `/ext` prefix.
+Relative links work without changes.
+For absolute links, the header `X-Forwarded-Prefix: /ext` contains the prefix.
+Redirects to its own paths are moved below `/ext/` automatically.
+The original `Host` header is kept, so the web interface can check the origin of requests itself.
+
+evcc has to be served at the root of its address.
+A sub-path, such as with Home Assistant ingress, is not supported.
+
+The menu entry opens the web interface as a separate page, not embedded in the evcc UI.
+The evcc app and installed web apps have no browser controls, so the web interface needs its own link back to `/`.
+
+### Long-Running Requests \{#ext-timeouts\}
+
+Large uploads, server-sent events and websockets work without a time limit.
+However, the web interface has to start each response within 30 seconds, so long polling that waits longer doesn't work.
+Longer operations should run in the background and report their progress.
+
+If the web interface is not running, `/ext/` responds with `502 Bad Gateway`.
+The cause is only logged at `debug` level, so your users don't see any notifications about it.
 
 ## Configuration \{#configuration\}
 
