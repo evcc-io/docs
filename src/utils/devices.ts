@@ -3,6 +3,7 @@ import { marked } from "marked";
 import countries from "i18n-iso-countries";
 import { useTranslations } from "@astrojs/starlight/internal";
 import { LOCALES, templateLocale } from "@utils/locales";
+import { paramLevel, paramUsages, paramValue, withUnit } from "@utils/params";
 
 // Country names for every locale (tariff country chips).
 const countryLangs = import.meta.glob<any>(
@@ -724,14 +725,6 @@ export function plainText(md: string | undefined | null): string | undefined {
   );
 }
 
-/** Templates mark mandatory fields with `optional: false`; some callers use `required`. */
-export function paramIsRequired(p: {
-  required?: boolean;
-  optional?: boolean;
-}): boolean {
-  return Boolean(p.required) || p.optional === false;
-}
-
 /** Escape a value for a markdown table cell: backslashes, pipes, newlines. */
 function cell(v: unknown): string {
   return String(v ?? "")
@@ -821,31 +814,33 @@ export function deviceMarkdown(
   if (params.length) {
     out.push(`## ${t("detail.params")}`, "");
     out.push(
-      `| ${t("params.name")} | ${t("params.description")} | ${t("params.example")} | |`,
+      `| ${t("params.name")} | ${t("params.description")} | ${t("params.value")} | |`,
       "| --- | --- | --- | --- |",
     );
     for (const p of params) {
-      const values: string[] = [];
-      if (p.default != null && p.default !== "") {
-        values.push(`${p.default} (${t("params.default")})`);
-      }
-      if (p.example != null && p.example !== "") {
-        values.push(`${p.example} (${t("params.example")})`);
-      } else if (
-        p.choice?.length &&
-        (p.default == null || p.default === "") &&
-        (p.example == null || p.example === "")
-      ) {
-        values.push(`${p.choice.join(", ")} (${t("params.example")})`);
-      }
-      const flag = paramIsRequired(p)
-        ? t("params.required")
-        : p.advanced
-          ? t("params.advanced")
-          : "";
-      const desc = `${localized(p.description, lang)}${localized(p.help, lang) ? ` ${localized(p.help, lang)}` : ""}`;
+      const { def, options, example } = paramValue(p);
+      const value = [
+        def !== undefined &&
+          `${withUnit(def, p.unit)} (${t("params.defaultValue")})`,
+        options.length > 0 && options.join(", "),
+        example !== undefined &&
+          t("params.exampleValue", {
+            example: withUnit(example, p.unit),
+            interpolation: { escapeValue: false },
+          }),
+      ].filter(Boolean);
+      if (value.length === 0 && p.unit)
+        value.push(t("params.unitValue", { unit: p.unit }));
+      const usages = paramUsages(p.name, (entry.data.render as any[]) ?? []);
+      const level = t(`params.${paramLevel(p)}`);
+      const flag = usages
+        ? `${level} (${usages.map((u) => usageLabel(u, lang)).join(", ")})`
+        : level;
+      const desc = [localized(p.description, lang), localized(p.help, lang)]
+        .filter(Boolean)
+        .join(" ");
       out.push(
-        `| ${cell(p.name)} | ${cell(desc)} | ${cell(values.join("; "))}${p.unit ? ` ${cell(p.unit)}` : ""} | ${flag} |`,
+        `| ${cell(p.name)} | ${cell(desc)} | ${cell(value.join("; "))} | ${flag} |`,
       );
     }
     out.push("");
