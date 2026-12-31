@@ -24,9 +24,12 @@ evcc [flags]
       --custom-theme string               Default UI theme (auto, light, dark). Users can override in the UI.
       --custom-website string             Custom website URL shown in the UI
       --database string                   Database location (default "~/.evcc/evcc.db")
-      --demo[=true|false]                 Enter demo mode. Disables auth, config ui and restart
+      --demo[=true|false]                 Enter demo mode. Disables auth, config ui and restart. Data is kept in memory unless --database is specified
       --disable-auth[=true|false]         Disable authentication (dangerous)
+      --disable-eebus[=true|false]        Disable EEBUS service
+      --disable-ocpp[=true|false]         Disable OCPP service
       --disable-onboarding[=true|false]   Skip the setup wizard and checklist
+      --disable-semp[=true|false]         Disable SEMP server for SMA Home Manager
   -h, --help[=true|false]                 Help
       --ignore-db[=true|false]            Run command ignoring service database
   -l, --log string                        Log level (fatal, error, warn, info, debug, trace) (default "info")
