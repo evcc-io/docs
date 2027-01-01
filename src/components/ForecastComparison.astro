@@ -1,0 +1,62 @@
+---
+// Table of the price forecast comparison for the country chosen in CountryFilter.
+// The figures are loaded from the published comparison when the page is opened,
+// so they are not part of the build.
+
+interface Props {
+  /** Where the comparison is published. */
+  src?: string;
+}
+const { src = "https://backupbattery.github.io/evcc-forecast-comparison/" } = Astro.props;
+const lang = Astro.currentLocale ?? Astro.url.pathname.split("/").filter(Boolean)[0] ?? "en";
+---
+
+<iframe
+  class="forecast-comparison not-content"
+  data-forecast-comparison
+  data-src={src}
+  data-lang={lang}
+  title={Astro.locals.t("forecastComparison.title")}
+  loading="lazy"></iframe>
+
+<style>
+  .forecast-comparison {
+    display: block;
+    width: 100%;
+    min-height: 20rem;
+    border: 0;
+  }
+</style>
+
+<script>
+  const frame = document.querySelector<HTMLIFrameElement>("[data-forecast-comparison]");
+  if (frame) {
+    const base = frame.dataset.src!;
+    const origin = new URL(base).origin;
+    const select = document.querySelector<HTMLSelectElement>("[data-country-filter]");
+    const state = () => ({
+      country: select?.value ?? "",
+      lang: frame.dataset.lang ?? "en",
+      theme: document.documentElement.dataset.theme ?? "",
+    });
+
+    const { country, lang, theme } = state();
+    frame.src = `${base}#embed=1&lang=${lang}&country=${country}&theme=${theme}`;
+
+    // the country filter and the theme switch change the table without a reload
+    const send = () => frame.contentWindow?.postMessage({ type: "fc-set", ...state() }, origin);
+    frame.addEventListener("load", send);
+    select?.addEventListener("change", send);
+    new MutationObserver(send).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+
+    // the table reports the height it needs
+    window.addEventListener("message", (e) => {
+      if (e.origin === origin && e.data?.type === "fc-height") {
+        frame.style.height = `${e.data.height}px`;
+      }
+    });
+  }
+</script>
