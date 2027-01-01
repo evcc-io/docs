@@ -51,7 +51,6 @@ const connections = modbusCategories.map((category) => ({
       ? "params.networkAdapter"
       : `params.${category}`,
   ),
-  yaml: `modbus: ${category === "serial" ? "rs485serial" : hasModbusTcp ? "tcpip" : "rs485tcpip"}`,
 }));
 
 const defaults = modbusDefaults(modbus);
@@ -122,7 +121,6 @@ const rows = rowParams.map((p) => {
       t("params.orOptions", { options: options.join(", ") }),
   ].filter(Boolean);
   return {
-    name: p.name!,
     level: paramLevel(p),
     description: localized(p.description),
     help: localized(p.help),
@@ -184,9 +182,6 @@ const counts = (own: typeof rows) =>
                   </label>
                 ))}
               </div>
-              {usages.map((usage) => (
-                <code class="key" data-usages={usage}>{`usage: ${usage}`}</code>
-              ))}
             </div>
           )}
           {connections.length > 0 && (
@@ -207,9 +202,6 @@ const counts = (own: typeof rows) =>
                   : connections[0].label}
                 <a class="info" href={`/${lang}/reference/modbus`}>{t("detail.modbusInfo")}</a>
               </div>
-              {connections.map((c) => (
-                <code class="key" data-connection={connections.length > 1 ? c.id : undefined}>{c.yaml}</code>
-              ))}
             </div>
           )}
         </div>
@@ -232,7 +224,7 @@ const counts = (own: typeof rows) =>
             <table>
               <thead class:list={{ "label-only": advanced }}>
                 <tr>
-                  {[section.level, "value", "key"].map((key) => (
+                  {[section.level === "required" ? "parameter" : section.level, "value"].map((key) => (
                     <th scope="col">
                       <span class:list={{ "sr-only": advanced }}>{t(`params.${key}`)}</span>
                     </th>
@@ -257,7 +249,6 @@ const counts = (own: typeof rows) =>
                         </details>
                       )}
                     </td>
-                    <td class="key">{r.name}</td>
                   </tr>
                 ))}
               </tbody>
@@ -294,7 +285,7 @@ const counts = (own: typeof rows) =>
   }
   .switch {
     display: grid;
-    grid-template-columns: 9.5rem 1fr auto;
+    grid-template-columns: 9.5rem 1fr;
     align-items: center;
     gap: 0.75rem;
   }
@@ -375,10 +366,7 @@ const counts = (own: typeof rows) =>
     line-height: 0;
   }
   tr > :nth-child(2) {
-    width: 25%;
-  }
-  tr > :nth-child(3) {
-    width: 28%;
+    width: 40%;
   }
   tbody tr + tr > * {
     border-top: var(--row-line);
@@ -387,18 +375,12 @@ const counts = (own: typeof rows) =>
     color: var(--sl-color-white);
   }
   .help,
-  .value,
-  .key {
+  .value {
     font-size: 0.875rem;
     color: var(--muted);
   }
-  .value,
-  td.key {
+  .value {
     line-height: 1.5rem;
-  }
-  .key {
-    font-family: var(--__sl-font-mono);
-    font-size: 0.8125rem;
   }
   .value code {
     padding: 0.125rem 0.375rem;
@@ -454,15 +436,11 @@ const counts = (own: typeof rows) =>
     display: none;
   }
 
-  /* Narrow: label on top, value and key share the line below. */
+  /* Narrow: label on top, value below. */
   @container (max-width: 34rem) {
     .switch {
-      grid-template-columns: 1fr auto;
-      gap: 0.4rem 0.75rem;
-    }
-    .switch .options {
-      grid-row: 2;
-      grid-column: 1 / -1;
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
     }
     .options label span {
       padding: 0.6rem 0.7rem;
@@ -492,11 +470,6 @@ const counts = (own: typeof rows) =>
     .value {
       flex: 1 1 0;
       min-width: 0;
-    }
-    tr > td.key {
-      width: auto;
-      max-width: 60%;
-      text-align: end;
     }
   }
 
