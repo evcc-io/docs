@@ -3,7 +3,7 @@ title: "Configuratie"
 description: "Overzicht van de configuratie via evcc.yaml: waar het bestand staat, hoe het is opgebouwd en welke secties uw locatie en apparaten beschrijven."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc kan op twee manieren worden geconfigureerd:
@@ -52,6 +52,29 @@ Als omgevingsvariabelen zien ze er als volgt uit:
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Netwerkdiensten uitschakelen {#disable-services}
+
+De EEBUS-, OCPP- en SEMP-diensten worden standaard gestart, ook als geen van uw apparaten ze gebruikt.
+Als u het aantal open netwerkpoorten tot een minimum wilt beperken, kunt u elke dienst afzonderlijk uitschakelen.
+Dat kan alleen via een omgevingsvariabele of CLI-optie, niet in `evcc.yaml` of via de gebruikersinterface.
+
+| Dienst                                          | Omgevingsvariabele        | CLI-optie         | Standaardpoort |
+| ----------------------------------------------- | ------------------------- | ----------------- | -------------- |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus` | 4712/tcp       |
+| OCPP-server                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`  | 8887/tcp       |
+| [SEMP](/nl/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`  | 1900/udp       |
+
+Hoe u deze opties instelt, hangt af van uw installatie: zie [Linux](/nl/installation/linux#environment-variables) of [Docker](/nl/installation/docker#compose).
+
+Uw opgeslagen instellingen blijven behouden zolang een dienst is uitgeschakeld.
+Bestaande EEBUS-koppelingen blijven geldig als u EEBUS weer inschakelt.
+
+:::caution
+Apparaten die afhankelijk zijn van een uitgeschakelde dienst werken niet meer.
+Als dit geldt voor een lader in uw `evcc.yaml`, wordt geen enkel laadpunt gestart.
+Als u EEBUS uitschakelt, kan uw netbeheerder ook geen [externe limieten](/nl/external-limit) meer doorgeven via EEBUS.
+:::
 
 ### Opbouw
 

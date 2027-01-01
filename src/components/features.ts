@@ -31,6 +31,10 @@ export const FEATURE_ICONS: Record<string, string> = {
   dim: '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M11 2.5 4 12h5l-1 9.5 7-10h-5zM19 5v13m-3.5-3.5L19 18l3.5-3.5"/>',
   curtail:
     '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5v11a5.5 5.5 0 0 1 0-11zM12 2.2v1.3m0 17v1.3M5.1 5.1l.9.9M2.2 12h1.3m1.6 6.9.9-.9M19 5v13m-3.5-3.5L19 18l3.5-3.5"/></g>',
+  network:
+    '<path fill="currentColor" d="M13 22h8v-7h-3v-4h-5V9h3V2H8v7h3v2H6v4H3v7h8v-7H8v-2h8v2h-3v7zM10 4h4v3h-4V4zM9 20H5v-3h4v3zm10 0h-4v-3h4v3z"/>',
+  serial:
+    '<path fill="currentColor" d="M15 7v4h1v2h-3V5h2l-3-4-3 4h2v8H8v-2.07c.7-.37 1.2-1.08 1.2-1.93 0-1.21-.99-2.2-2.2-2.2S4.8 7.79 4.8 9c0 .85.5 1.56 1.2 1.93V13c0 1.11.89 2 2 2h3v3.05c-.71.37-1.2 1.1-1.2 1.95 0 1.22.99 2.2 2.2 2.2s2.2-.98 2.2-2.2c0-.85-.49-1.58-1.2-1.95V15h3c1.11 0 2-.89 2-2v-2h1V7h-4z"/>',
 };
 
 export function hasFeatureIcon(feature: string): boolean {

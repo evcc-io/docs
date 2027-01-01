@@ -129,8 +129,8 @@ render:
       host:  # Hostname
       port: 502 # Port
       capacity: 50 # Battery capacity (kWh), optional
-      minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. (optional)
     advanced: |
       type: template
       template: alpha-ess-smile
@@ -155,10 +155,11 @@ render:
       host:  # Hostname
       port: 502 # Port
       capacity: 50 # Battery capacity (kWh), optional
-      minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
-      maxchargepower: 5000 # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power. (optional)
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. (optional)
+      minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. (optional)
+      maxchargepower: 5000 # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured. (optional)
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid. (optional)
+      gridchargepower: # Grid charge power (W), Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power. (optional)
       watchdog: 60s # Watchdog, optional
 params:
   - name: modbus
@@ -185,7 +186,7 @@ params:
     choice: []
     unit: '%'
     description: Minimum charge
-    help: Lower limit as configured on the battery system. Used by optimizer.
+    help: Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device.
     advanced: false
     optional: true
   - name: maxsoc
@@ -194,7 +195,7 @@ params:
     choice: []
     unit: '%'
     description: Maximum charge
-    help: Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging.
+    help: Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device.
     advanced: false
     optional: true
   - name: maxacpower
@@ -212,7 +213,7 @@ params:
     choice: []
     unit: W
     description: Maximum charge power
-    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
+    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -221,7 +222,16 @@ params:
     choice: []
     unit: W
     description: Maximum discharge power
-    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
+    advanced: true
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Grid charge power
+    help: Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power.
     advanced: true
     optional: true
   - name: watchdog
@@ -235,6 +245,8 @@ params:
     optional: true
 modbus:
   baudrate: 9600
+  clientcert:
+  clientkey:
   comset: 8N1
   delay:
   device: /dev/ttyUSB0

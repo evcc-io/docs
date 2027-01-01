@@ -3,7 +3,7 @@ title: "Modbus"
 description: "Měřiče a nabíječky s rozhraním Modbus lze k evcc připojit sériově (RS485), po síti (TCP) nebo převodníkem RTU na TCP a tady zjistíte, jak je nastavit."
 sidebar:
   order: 4
-translatedFrom: "01c339d6465c"
+translatedFrom: "e9817d4fde06"
 ---
 
 Některá zařízení, např. měřiče ([`meters`](/cs/reference/configuration/meters#modbus)) nebo nabíječky ([`chargers`](/cs/reference/configuration/chargers)), se připojují a adresují pomocí protokolu Modbus.
@@ -25,7 +25,7 @@ Pokud používáte převodník rozhraní, nastavuje se sériová sběrnice pouze
 
 ## Fyzické připojení
 
-### Sériové připojení (RS485)
+### Sériové připojení (RS485) {#serial}
 
 Pokud je zařízení připojeno přímo přes adaptér RS485 (Modbus RTU), musí být `device` a sériové komunikační parametry `baudrate` a `comset` zadány podle konfigurace zařízení. Najdete je v návodu k obsluze, v datovém listu nebo v nastavení zařízení.
 
@@ -47,7 +47,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Přímé síťové připojení
+### Přímé síťové připojení {#network}
 
 Pokud je zařízení připojeno přímo přes nativní síťové připojení (Modbus TCP), musí být zadáno `uri` ve tvaru HOSTNAME:PORT nebo IP:PORT:
 

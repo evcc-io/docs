@@ -52,6 +52,29 @@ EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
 
+### Disable Network Services {#disable-services}
+
+The EEBUS, OCPP and SEMP services are started by default, even if none of your devices use them.
+If you want to keep the number of open network ports to a minimum, you can switch off each service individually.
+These switches are only available as an environment variable or CLI option, not in `evcc.yaml` or in the UI.
+
+| Service                                         | Environment variable      | CLI option        | Default port |
+| ----------------------------------------------- | ------------------------- | ----------------- | ------------ |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus` | 4712/tcp     |
+| OCPP server                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`  | 8887/tcp     |
+| [SEMP](/en/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`  | 1900/udp     |
+
+How to set them depends on your installation, see [Linux](/en/installation/linux#environment-variables) or [Docker](/en/installation/docker#compose).
+
+Your stored settings are kept while a service is disabled.
+Existing EEBUS pairings remain valid when you enable it again.
+
+:::caution
+Devices that rely on a disabled service no longer work.
+If a charger in your `evcc.yaml` is affected, none of your charging points are started.
+Disabling EEBUS also prevents your grid operator from sending [external limits](/en/external-limit) via EEBUS.
+:::
+
 ### Structure
 
 The configuration file contains multiple sections.

@@ -51,6 +51,7 @@ const paramSchema = z
     unit: z.string().optional().nullable(),
     choice: z.array(z.union([z.string(), z.number()])).optional(),
     required: z.boolean().optional(),
+    optional: z.boolean().optional(),
     advanced: z.boolean().optional(),
     deprecated: z.boolean().optional(),
     type: z.string().optional(),

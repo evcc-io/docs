@@ -3,7 +3,7 @@ title: "Konfiguration"
 description: "Få overblik over den filbaserede konfiguration med evcc.yaml, hvor filen ligger, hvordan den er opbygget, og hvilke sektioner der beskriver dit anlæg og dine enheder."
 sidebar:
   order: 1
-translatedFrom: "9af47b9ff1e5"
+translatedFrom: "e4ff54abf27a"
 ---
 
 evcc kan konfigureres på to måder:
@@ -52,6 +52,29 @@ Som miljøvariabler ser de sådan ud:
 EVCC_LOG=debug
 EVCC_NETWORK_PORT=80
 ```
+
+### Deaktiver netværkstjenester {#disable-services}
+
+Netværkstjenesterne for EEBUS, OCPP og SEMP startes som standard, selv om ingen af dine enheder bruger dem.
+Hvis du vil holde antallet af åbne netværksporte på et minimum, kan du deaktivere hver tjeneste for sig.
+Du kan kun deaktivere tjenesterne via miljøvariabler eller kommandolinjeparametre, ikke i `evcc.yaml` eller i brugerfladen.
+
+| Tjeneste                                        | Miljøvariabel             | Kommandolinjeparameter | Standardport |
+| ----------------------------------------------- | ------------------------- | ---------------------- | ------------ |
+| EEBUS                                           | `EVCC_DISABLE_EEBUS=true` | `--disable-eebus`      | 4712/tcp     |
+| OCPP-server                                     | `EVCC_DISABLE_OCPP=true`  | `--disable-ocpp`       | 8887/tcp     |
+| [SEMP](/da/integrations/sma-sunny-home-manager) | `EVCC_DISABLE_SEMP=true`  | `--disable-semp`       | 1900/udp     |
+
+Hvordan du angiver dem, afhænger af din installation; se [Linux](/da/installation/linux#environment-variables) eller [Docker](/da/installation/docker#compose).
+
+Dine gemte indstillinger bevares, mens en tjeneste er deaktiveret.
+Eksisterende EEBUS-parringer er stadig gyldige, når du aktiverer tjenesten igen.
+
+:::caution
+Enheder, der er afhængige af en deaktiveret tjeneste, fungerer ikke længere.
+Hvis en oplader i din `evcc.yaml` er afhængig af en deaktiveret tjeneste, startes ingen af dine ladepunkter.
+Hvis du deaktiverer EEBUS, kan dit netselskab heller ikke sende [eksterne grænser](/da/external-limit) via EEBUS.
+:::
 
 ### Opbygning
 

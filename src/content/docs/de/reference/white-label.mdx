@@ -1,7 +1,7 @@
 ---
 title: "White Label"
-description: "Erklärt, wie Installateure und Anbieter evcc unter eigener Marke mit eigenen Farben, Schriften, Logo und Kontaktdaten ausliefern und was die Lizenz dabei erlaubt."
-translatedFrom: "630155437fe8"
+description: "Erklärt, wie Installateure und Anbieter evcc unter eigener Marke mit eigenen Farben, eigenem Logo und zusätzlicher Weboberfläche ausliefern und was die Lizenz erlaubt."
+translatedFrom: "8f5be2b4a3f1"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -173,6 +173,82 @@ Auch die restliche Konfiguration lässt sich über `EVCC_*`-Umgebungsvariablen s
 Um ein komplettes SD-Karten-Image mit deinem Branding auszuliefern, forke das Repository [evcc-io/images](https://github.com/evcc-io/images).
 Das Skript [`userpatches/customize-image.sh`](https://github.com/evcc-io/images/blob/main/userpatches/customize-image.sh) konfiguriert evcc während des Image-Builds.
 Im Abschnitt _EVCC SETUP_ schreibt es die systemd-Override-Datei, dort gehören deine `Environment="EVCC_CUSTOM_..."`-Zeilen hin.
+
+## Zusätzliche Weboberfläche \{#ext\}
+
+Auf vielen Geräten läuft neben evcc eine kleine eigene Weboberfläche, z. B. zum Einrichten des WLANs, für Systemupdates oder zum Zurücksetzen auf Werkseinstellungen.
+Mit `EVCC_CUSTOM_EXT_PORT` stellt deine evcc-Instanz diese Weboberfläche unter `/ext/` bereit.
+Sie ist dann auch per [Remotezugriff](/de/features/remote-access) erreichbar, sodass deine Kunden keine zweite Fernverbindung brauchen.
+
+| Variable                | Wirkung                                                   |
+| ----------------------- | --------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Port der Weboberfläche auf demselben Gerät, z. B. `8090`  |
+| `EVCC_CUSTOM_EXT_TITLE` | Eintrag im Navigationsmenü, der `/ext/` öffnet (optional) |
+
+evcc startet nicht, wenn der Port ungültig ist oder ein Titel ohne Port gesetzt ist.
+
+### Funktionsumfang \{#ext-scope\}
+
+Diese Funktion ist bewusst weder als allgemeiner Reverse-Proxy noch als Plugin-Schnittstelle gedacht:
+
+- **Eine Weboberfläche:** Es gibt genau einen Zugang unter dem festen Pfad `/ext/`.
+- **Nur auf demselben Gerät:** Das Ziel ist immer `http://127.0.0.1` mit deinem Port. Andere Geräte und Onlinedienste lassen sich nicht einbinden, weil die Weboberfläche [Zugriff auf die evcc-Sitzung](#ext-login) erhält. In Docker verweist `127.0.0.1` nur bei Verwendung des [Host-Netzwerks](/de/installation/docker#network) auf das Gerät selbst.
+- **Vom Anbieter festgelegt:** Diese Einstellungen lassen sich wie die übrigen Einstellungen auf dieser Seite weder in der Oberfläche noch in `evcc.yaml` ändern.
+
+Die Funktion ist für Aufgaben gedacht, die zu deinem Gerät gehören.
+Funktionen für das Energiemanagement sind in evcc selbst besser aufgehoben, denn dort profitieren alle Nutzer davon.
+Du bist herzlich zum [Mitmachen](/de/contribute) eingeladen.
+
+### Vertrauen und Anmeldung \{#ext-login\}
+
+:::caution
+evcc schützt `/ext/` nicht durch eine Anmeldung.
+Wer die evcc-Oberfläche öffnen kann, kann auch deine Weboberfläche öffnen, daher muss sie selbst prüfen, ob der Nutzer angemeldet ist.
+Der Remotezugriff fragt zuerst eigene Zugangsdaten ab, diese gewähren aber nur Zugang zum Netz, als wäre man im lokalen Netzwerk.
+:::
+
+Die Weboberfläche hat denselben Ursprung wie evcc und gilt als vertrauenswürdiger Code.
+Sie erhält das Sitzungscookie des angemeldeten Nutzers und hat in der evcc-API dieselben Rechte wie dieser Nutzer.
+Binde nur eine Weboberfläche ein, die du selbst auslieferst und pflegst.
+
+Das Sitzungscookie wird bewusst weitergegeben, damit sich deine Nutzer nicht erneut anmelden müssen.
+Zur Prüfung sendet die Weboberfläche das Cookie `auth` an `GET /api/auth/status` der [REST-API](/integrations/rest-api).
+Nur die Antwort `true` bedeutet, dass der Nutzer angemeldet ist.
+
+Eine separate Anmeldung ist ebenfalls möglich, muss aber über ein Cookie oder ein Formular erfolgen.
+Der Header `Authorization` wird aus jeder Anfrage entfernt, weil er die Zugangsdaten für den Remotezugriff enthält.
+HTTP-Basisauthentifizierung und Bearer-Token funktionieren daher nicht.
+
+Cookies und Antwortheader der Weboberfläche gelten für den gesamten Ursprung, also auch für die evcc-Oberfläche:
+
+- Die Weboberfläche darf kein Cookie namens `auth` setzen, da es sonst die evcc-Sitzung überschreibt.
+- Sie darf keine Cookies mit `Domain=` setzen, da diese sonst auch an andere Hosts gesendet werden.
+- Sie darf keine Aufforderung zur HTTP-Basisauthentifizierung (`WWW-Authenticate`) senden, da diese mit der Anmeldung für den Remotezugriff kollidiert.
+
+Schreibende Anfragen und WebSocket-Verbindungen von anderen Websites werden wie bei evcc selbst abgewiesen.
+
+### Pfade und Weiterleitungen \{#ext-paths\}
+
+Die Weboberfläche erhält Anfragen ohne das Präfix `/ext`.
+Relative Links funktionieren unverändert.
+Für absolute Links steht das Präfix im Header `X-Forwarded-Prefix: /ext`.
+Weiterleitungen auf eigene Pfade werden automatisch unter `/ext/` verschoben.
+Der ursprüngliche Header `Host` bleibt erhalten, damit die Weboberfläche den Ursprung der Anfragen selbst prüfen kann.
+
+evcc muss unter dem Wurzelpfad seiner Adresse bereitgestellt werden.
+Ein Unterpfad, wie er etwa bei Home Assistant Ingress verwendet wird, wird nicht unterstützt.
+
+Der Menüeintrag öffnet die Weboberfläche als eigene Seite, nicht eingebettet in die evcc-Oberfläche.
+Da die evcc-App und installierte Web-Apps keine Browser-Bedienelemente haben, braucht die Weboberfläche einen eigenen Link zurück zu `/`.
+
+### Lang laufende Anfragen \{#ext-timeouts\}
+
+Für große Uploads, Server-Sent Events und WebSocket-Verbindungen gibt es kein Zeitlimit.
+Die Weboberfläche muss jedoch jede Antwort innerhalb von 30 Sekunden beginnen, weshalb Abfragen, die länger auf neue Daten warten, nicht funktionieren.
+Längere Vorgänge sollten im Hintergrund laufen und ihren Fortschritt melden.
+
+Wenn die Weboberfläche nicht läuft, antwortet `/ext/` mit `502 Bad Gateway`.
+Die Ursache wird nur auf der Protokollstufe `debug` protokolliert, sodass deine Nutzer dazu keine Benachrichtigungen sehen.
 
 ## Lizenz \{#licensing\}
 

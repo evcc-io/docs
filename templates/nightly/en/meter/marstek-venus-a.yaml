@@ -79,10 +79,10 @@ render:
       host:  # Hostname
       port: 502 # Port
       capacity: 50 # Battery capacity (kWh), Venus A 2.12 kWh, Venus D 2.56 kWh per base unit and per extension
-      maxchargepower: # Maximum charge power (W), For forced charging of the battery. Venus A 1200 W, Venus D 2200 W
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured. Venus A 1200 W, Venus D 2200 W
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
       minsoc: 11 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
     advanced: |
       type: template
       template: marstek-venus-a
@@ -107,10 +107,11 @@ render:
       host:  # Hostname
       port: 502 # Port
       capacity: 50 # Battery capacity (kWh), Venus A 2.12 kWh, Venus D 2.56 kWh per base unit and per extension
-      maxchargepower: # Maximum charge power (W), For forced charging of the battery. Venus A 1200 W, Venus D 2200 W
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured. Venus A 1200 W, Venus D 2200 W
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
       minsoc: 11 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
+      gridchargepower: # Grid charge power (W), Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power. (optional)
       work_mode_normal: 1 # Work mode for Normal state, 0=manual, 1=anti-feed, 2=trade mode. (optional)
 params:
   - name: modbus
@@ -137,7 +138,7 @@ params:
     choice: []
     unit: W
     description: Maximum charge power
-    help: For forced charging of the battery. Venus A 1200 W, Venus D 2200 W
+    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured. Venus A 1200 W, Venus D 2200 W
     advanced: false
     optional: false
   - name: maxdischargepower
@@ -146,7 +147,7 @@ params:
     choice: []
     unit: W
     description: Maximum discharge power
-    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
     advanced: false
     optional: false
   - name: minsoc
@@ -164,8 +165,17 @@ params:
     choice: []
     unit: '%'
     description: Maximum charge
-    help: Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging.
+    help: Upper limit as configured on the battery system. Used by optimizer.
     advanced: false
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Grid charge power
+    help: Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power.
+    advanced: true
     optional: true
   - name: work_mode_normal
     example:
@@ -178,6 +188,8 @@ params:
     optional: true
 modbus:
   baudrate: 115200
+  clientcert:
+  clientkey:
   comset: 8N1
   delay:
   device: /dev/ttyUSB0

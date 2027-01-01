@@ -8,17 +8,19 @@ interface Props {
   usages: string[];
   features: string[];
   protocol: string;
+  connections?: string[];
   lang: string;
 }
 
-const { usages, features, protocol, lang } = Astro.props;
+const { usages, features, protocol, connections = [], lang } = Astro.props;
+const localConnections = connections.filter((c) => c !== "cloud");
 const iconFeatures = features.filter(hasFeatureIcon);
 const otherFeatures = features.filter((f) => !hasFeatureIcon(f) && f !== "cloud" && f !== "local" && f !== "sponsorship" && f !== "sponsorfree");
 const accessFeatures = features.filter((f) => f === "cloud" || f === "local");
 const sponsorFeatures = features.filter((f) => f === "sponsorship" || f === "sponsorfree");
 ---
 
-{(usages.length > 0 || features.length > 0 || protocol) && (
+{(usages.length > 0 || features.length > 0 || protocol || connections.length > 0) && (
   <span class="tags">
     {usages.length > 0 && (
       <span class="tag tag-usages"><UsageIcons usages={usages} lang={lang} /></span>
@@ -31,6 +33,20 @@ const sponsorFeatures = features.filter((f) => f === "sponsorship" || f === "spo
       </span>
     )}
     {otherFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
+    {localConnections.length > 0 && (
+      <span class="tag tag-feature connection-kinds">
+        {localConnections.map((c, i) => (
+          <>
+            {i > 0 && <span aria-hidden="true">·</span>}
+            <span class="connection-kind">
+              <FeatureIcon feature={c} />
+              {featureLabel(c, lang)}
+            </span>
+          </>
+        ))}
+      </span>
+    )}
+    {connections.includes("cloud") && <DeviceFeatureTag feature="cloud" lang={lang} />}
     {protocol && <span class="tag tag-feature">{protocol}</span>}
     {accessFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}
     {sponsorFeatures.map((f) => <DeviceFeatureTag feature={f} lang={lang} />)}

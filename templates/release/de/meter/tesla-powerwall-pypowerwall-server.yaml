@@ -8,11 +8,15 @@ protocols: [http]
 description: |
   Nutzt [pypowerwall-server](https://github.com/jasonacox/pypowerwall-server) als Backend. Die Lesezugriffe kommen über dessen Proxy-API, die Batteriesteuerung über die authentifizierten `/control/*`-Routen. Für die Batteriesteuerung muss im Server `PW_CONTROL_SECRET` gesetzt sein; `reserve_hold` benötigt pypowerwall-server v0.10.0 oder neuer.
   Ab pypowerwall-server v0.14.0 kann der Server optional auch HTTPS auf Port 8775 anbieten. Ohne TLS-Reverse-Proxy oder aktivierten HTTPS-Listener bleibt es bei HTTP; mit `controlSecret` sollte HTTPS oder ein vertrauenswürdiges Netz verwendet werden.
+  Tesla-Cloud-Energiezähler benötigen pypowerwall-server v0.18.0 oder neuer mit `PW_CLOUD_ENERGY=yes`. Ältere Server oder Server ohne aktive Tesla-Cloud-Energiezähler liefern keine Cloud-Energiezähler; evcc integriert dann die lokale Leistung.
 
 caveats:
   - description: |
       Ohne vollständige Systemstatus-Daten, z. B. im Basic-LAN-Modus oder während der Startphase, können automatische Kapazität und Leistungsgrenzen fehlen. Setze `capacity`, `maxchargepower` und `maxdischargepower` in diesem Fall manuell.
       Die tatsächliche Backup-Reserve wird aus dem Server-Cache gelesen und kann nach einer Steuerungsaktion erst beim nächsten Poll aktualisiert sein.
+
+  - description: |
+      Netz-, Batterie- und PV-Energiezähler werden nur gelesen, wenn pypowerwall-server für den jeweiligen Abschnitt `cloud_energy_active` meldet. Ohne diesen Marker liefert das Template `ErrNotAvailable`; evcc integriert bei einem neuen Meter die lokale Leistung, ein bereits persistierter Meterstand kann dagegen bis zum Zurücksetzen der Meter-/Statistik-Historie stehen bleiben. Bei der ersten Aktivierung wird der Tesla-Cloud-Energiezähler zur neuen Basis und kann einen einmaligen Sprung erzeugen; ein Meter-/Statistik-Reset beim Wechsel wird empfohlen.
 
 render:
   - usage: grid
@@ -30,7 +34,7 @@ render:
       port: 8675 # Port, optional
       schema: http # Schema, https verwenden, wenn der Server PW_HTTPS aktiviert hat oder hinter einem TLS-Reverse-Proxy läuft. Bei aktiviertem HTTPS-Listener des Servers den HTTPS-Port setzen, üblicherweise 8775. [https, http] (optional)
       insecure: # Selbstsignierte Zertifikate akzeptieren, optional
-      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage (optional)
+      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage. (optional)
   - usage: pv
     default: |
       type: template
@@ -46,7 +50,7 @@ render:
       port: 8675 # Port, optional
       schema: http # Schema, https verwenden, wenn der Server PW_HTTPS aktiviert hat oder hinter einem TLS-Reverse-Proxy läuft. Bei aktiviertem HTTPS-Listener des Servers den HTTPS-Port setzen, üblicherweise 8775. [https, http] (optional)
       insecure: # Selbstsignierte Zertifikate akzeptieren, optional
-      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage (optional)
+      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage. (optional)
   - usage: battery
     default: |
       type: template
@@ -55,8 +59,8 @@ render:
       host: 192.0.2.2 # IP-Adresse oder Hostname
       port: 8675 # Port, optional
       capacity: 50 # Akkukapazität (kWh), optional
-      minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. (optional)
     advanced: |
       type: template
       template: tesla-powerwall-pypowerwall-server
@@ -64,13 +68,13 @@ render:
       host: 192.0.2.2 # IP-Adresse oder Hostname
       port: 8675 # Port, optional
       capacity: 50 # Akkukapazität (kWh), optional
-      minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. (optional)
       schema: http # Schema, https verwenden, wenn der Server PW_HTTPS aktiviert hat oder hinter einem TLS-Reverse-Proxy läuft. Bei aktiviertem HTTPS-Listener des Servers den HTTPS-Port setzen, üblicherweise 8775. [https, http] (optional)
       insecure: # Selbstsignierte Zertifikate akzeptieren, optional
-      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage (optional)
+      cache: 1s # Cache, Zeitintervall für erneute Datenabfrage. (optional)
       controlSecret: # Control Secret, Wert von PW_CONTROL_SECRET. Für Batteriesteuerung nötig, weglassen für reinen Lesezugriff. (optional)
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen. (optional)
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. (optional)
       maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. (optional)
 params:
   - name: host
@@ -106,7 +110,7 @@ params:
     choice: []
     unit: '%'
     description: Minimaler Ladestand
-    help: Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt.
+    help: Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät.
     advanced: false
     optional: true
   - name: maxsoc
@@ -115,7 +119,7 @@ params:
     choice: []
     unit: '%'
     description: Maximaler Ladestand
-    help: Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen.
+    help: Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät.
     advanced: false
     optional: true
   - name: schema
@@ -142,7 +146,7 @@ params:
     choice: []
     unit:
     description: Cache
-    help: Zeitintervall für erneute Datenabfrage
+    help: Zeitintervall für erneute Datenabfrage.
     advanced: true
     optional: true
   - name: controlSecret
@@ -160,7 +164,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
+    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung.
     advanced: true
     optional: true
   - name: maxdischargepower

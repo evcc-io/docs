@@ -61,7 +61,7 @@ render:
       power: sensor.house_power # Leistungsentität, Entitäts-ID für momentane Leistungsmessung in Watt. Die Entität muss nur numerische Werte liefern (z.B. "1234", nicht "1234 W").
       capacity: 50 # Akkukapazität (kWh), optional
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
     advanced: |
       type: template
       template: homeassistant
@@ -70,7 +70,7 @@ render:
       power: sensor.house_power # Leistungsentität, Entitäts-ID für momentane Leistungsmessung in Watt. Die Entität muss nur numerische Werte liefern (z.B. "1234", nicht "1234 W").
       capacity: 50 # Akkukapazität (kWh), optional
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
       energy: sensor.house_energy # Energieentität, Entitäts-ID für Gesamtenergie in kWh (z.B. Netzbezug oder Batterieentladung). Keine täglichen oder Intervallwerte. (optional)
       returnEnergy: sensor.house_return_energy # Energieentität (Gegenrichtung), Entitäts-ID für Gesamtenergie in Gegenrichtung in kWh (z.B. Netzeinspeisung oder Batterieladung). Keine täglichen oder Intervallwerte. (optional)
       currentL1: sensor.house_current_l1 # L1 Stromentität, Entitäts-ID für L1 Strommessung in Ampere (optional)
@@ -88,8 +88,10 @@ render:
       modeHoldCharge: script.battery_hold_charge # Laden sperren Skript, Optionales Skript um Laden der Heimbatterie zu verhindern, während Entladen zur Deckung des Hausverbrauchs erlaubt bleibt. (optional)
       modeDischarge: script.battery_grid_discharge # Netzentladung Skript, Optionales Skript um die Heimbatterie ins Netz zu entladen. (optional)
       insecure: # Selbstsignierte Zertifikate akzeptieren, optional
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen. (optional)
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. (optional)
       maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. (optional)
+      gridchargeexempt: # Netzladen ohne Lastmanagement, Nur aktivieren, wenn der Wechselrichter seinen Netzbezug selbst auf den Netzanschluss begrenzt. Das Lastmanagement hält erzwungenes Netzladen dieser Batterie dann nicht zurück. (optional)
+      gridchargepower: # Netzladeleistung (W), Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. (optional)
   - usage: aux
     default: |
       type: template
@@ -177,7 +179,7 @@ params:
     choice: []
     unit: '%'
     description: Maximaler Ladestand
-    help: Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen.
+    help: Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt.
     advanced: false
     optional: true
   - name: energy
@@ -348,7 +350,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
+    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -358,5 +360,23 @@ params:
     unit: W
     description: Maximale Entladeleistung
     help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+    advanced: true
+    optional: true
+  - name: gridchargeexempt
+    example:
+    default:
+    choice: []
+    unit:
+    description: Netzladen ohne Lastmanagement
+    help: Nur aktivieren, wenn der Wechselrichter seinen Netzbezug selbst auf den Netzanschluss begrenzt. Das Lastmanagement hält erzwungenes Netzladen dieser Batterie dann nicht zurück.
+    advanced: true
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Netzladeleistung
+    help: Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung.
     advanced: true
     optional: true

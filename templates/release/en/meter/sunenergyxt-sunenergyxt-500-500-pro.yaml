@@ -35,7 +35,7 @@ render:
       usage: grid
       model: # Model, `standard` for the SunEnergyXT 500, `pro` for the SunEnergyXT 500 PRO. Determines the maximum AC and discharge power (800 W resp. 2400 W). [standard, pro]
       host: 192.0.2.2 # IP address or hostname
-      cache: 2s # Cache, Time interval for data refresh (optional)
+      cache: 2s # Cache, Time interval for data refresh. (optional)
       timeout: 10s # Timeout, optional
   - usage: pv
     default: |
@@ -51,7 +51,7 @@ render:
       model: # Model, `standard` for the SunEnergyXT 500, `pro` for the SunEnergyXT 500 PRO. Determines the maximum AC and discharge power (800 W resp. 2400 W). [standard, pro]
       host: 192.0.2.2 # IP address or hostname
       maxacpower: 0 # Maximum AC power of the hybrid inverter (W), optional
-      cache: 2s # Cache, Time interval for data refresh (optional)
+      cache: 2s # Cache, Time interval for data refresh. (optional)
       timeout: 10s # Timeout, optional
   - usage: battery
     default: |
@@ -62,7 +62,7 @@ render:
       host: 192.0.2.2 # IP address or hostname
       capacity: 5 # Battery capacity (kWh), Total storage capacity: head unit 5 kWh, each extension pack adds 5 kWh. So 5 (head unit only), 10 (+1 extension) or 15 (+2 extensions). The number of detected battery packs is reported in the `ON` field of `/read`. (optional)
       minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
     advanced: |
       type: template
       template: sunenergyxt-500
@@ -71,10 +71,11 @@ render:
       host: 192.0.2.2 # IP address or hostname
       capacity: 5 # Battery capacity (kWh), Total storage capacity: head unit 5 kWh, each extension pack adds 5 kWh. So 5 (head unit only), 10 (+1 extension) or 15 (+2 extensions). The number of detected battery packs is reported in the `ON` field of `/read`. (optional)
       minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
-      maxchargepower: 2400 # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
+      maxchargepower: 2400 # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured. (optional)
       maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. (optional)
-      cache: 2s # Cache, Time interval for data refresh (optional)
+      gridchargepower: # Grid charge power (W), Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power. (optional)
+      cache: 2s # Cache, Time interval for data refresh. (optional)
       timeout: 10s # Timeout, optional
 params:
   - name: model
@@ -119,7 +120,7 @@ params:
     choice: []
     unit: '%'
     description: Maximum charge
-    help: Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging.
+    help: Upper limit as configured on the battery system. Used by optimizer.
     advanced: false
     optional: true
   - name: maxacpower
@@ -137,7 +138,7 @@ params:
     choice: []
     unit: W
     description: Maximum charge power
-    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
+    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -149,13 +150,22 @@ params:
     help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
     advanced: true
     optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Grid charge power
+    help: Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power.
+    advanced: true
+    optional: true
   - name: cache
     example: 5m
     default: 2s
     choice: []
     unit:
     description: Cache
-    help: Time interval for data refresh
+    help: Time interval for data refresh.
     advanced: true
     optional: true
   - name: timeout

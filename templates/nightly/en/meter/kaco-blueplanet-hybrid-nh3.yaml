@@ -10,6 +10,7 @@ description: |
   Battery power control uses the local `fdbg.cgi` endpoint. Maximum charge and discharge power must be configured manually. Battery charge and discharge energy are read from the local AISWEI HTTP API.
   Configure curtailment through a separate KACO NH3 curtailer device.
   The grid meter exposed through SunSpec Model 203 provides grid power, import/export energy, and per-phase measurements.
+  With two batteries, the charge and discharge limits of the inverter apply to both. The fuller battery may therefore still discharge while discharging is blocked, and the emptier one may still charge while charging is blocked.
 
 render:
   - usage: grid
@@ -68,11 +69,11 @@ render:
       port: 502 # Port
       battery: # Battery number, [1, 2]
       serial: # Inverter serial number (isn)
-      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured.
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
       capacity: 50 # Battery capacity (kWh), optional
-      minsoc: 10 # Minimum charge (%), Written to the inverter as the discharge limit and used by the optimizer. Only set a value supported by the battery. Minimum value is 5%. (optional)
-      maxsoc: 100 # Maximum charge (%), Written to the inverter as the charge limit and used by the optimizer. Only set a value supported by the battery. (optional)
+      minsoc: 10 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery. Minimum value is 5%. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery. (optional)
     advanced: |
       type: template
       template: kaco-nh3
@@ -85,11 +86,12 @@ render:
       port: 502 # Port
       battery: # Battery number, [1, 2]
       serial: # Inverter serial number (isn)
-      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured.
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
       capacity: 50 # Battery capacity (kWh), optional
-      minsoc: 10 # Minimum charge (%), Written to the inverter as the discharge limit and used by the optimizer. Only set a value supported by the battery. Minimum value is 5%. (optional)
-      maxsoc: 100 # Maximum charge (%), Written to the inverter as the charge limit and used by the optimizer. Only set a value supported by the battery. (optional)
+      minsoc: 10 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery. Minimum value is 5%. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery. (optional)
+      gridchargepower: # Grid charge power (W), Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power. (optional)
 params:
   - name: modbus
     example:
@@ -124,7 +126,7 @@ params:
     choice: []
     unit: W
     description: Maximum charge power
-    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
+    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Battery control also writes this value to the device, as charge limit or for grid charging if no grid charge power is configured.
     advanced: false
     optional: false
   - name: maxdischargepower
@@ -133,7 +135,7 @@ params:
     choice: []
     unit: W
     description: Maximum discharge power
-    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Battery control also writes this value to the device, as discharge limit or for discharging to grid.
     advanced: false
     optional: false
   - name: capacity
@@ -151,7 +153,7 @@ params:
     choice: []
     unit: '%'
     description: Minimum charge
-    help: Written to the inverter as the discharge limit and used by the optimizer. Only set a value supported by the battery. Minimum value is 5%.
+    help: Lower limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery. Minimum value is 5%.
     advanced: false
     optional: true
   - name: maxsoc
@@ -160,8 +162,17 @@ params:
     choice: []
     unit: '%'
     description: Maximum charge
-    help: Written to the inverter as the charge limit and used by the optimizer. Only set a value supported by the battery.
+    help: Upper limit as configured on the battery system. Used by optimizer. Battery control also writes this value to the device. Only set a value supported by the battery.
     advanced: false
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Grid charge power
+    help: Power that grid charging needs at the grid connection. Load management only starts grid charging if this power is available. Defaults to the maximum charge power. Battery control also writes this value to the device as grid charging power.
+    advanced: true
     optional: true
   - name: maxacpower
     example: 5000
@@ -173,6 +184,8 @@ params:
     advanced: true
     optional: true
 modbus:
+  clientcert:
+  clientkey:
   delay:
   host:
   id: 3

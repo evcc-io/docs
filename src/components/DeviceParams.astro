@@ -1,479 +1,513 @@
 ---
-import UsageIcons from "./UsageIcons.astro";
 import { modbusCategoriesFor, renderMarkdown } from "@utils/devices";
 import { templateLocale } from "@utils/locales";
-
-interface Param {
-  name?: string;
-  description?: string | Record<string, string>;
-  help?: string | Record<string, string> | null;
-  default?: string | number | boolean | null;
-  example?: string | number | boolean | null;
-  unit?: string | null;
-  choice?: (string | number)[];
-  required?: boolean;
-  advanced?: boolean;
-  deprecated?: boolean;
-  type?: string;
-  valuetype?: string;
-  usages?: string[];
-}
+import {
+  modbusDefaults,
+  paramLevel,
+  paramUsages,
+  paramValue,
+  withUnit,
+  type Param,
+} from "@utils/params";
+import { USAGE_KEYS, usageLabel } from "@utils/usages";
 
 interface Props {
   params: Param[];
   lang: string;
-  /** Suppress the section heading so the caller can render it alongside
-      other controls (e.g. the nightly-channel toggle in DeviceDetailLayout). */
-  hideTitle?: boolean;
+  /** Rendered YAML per usage; tells which usages a param applies to. */
+  renders?: { usage?: string; default: string; advanced?: string }[];
+  /** Device-specific Modbus connection defaults from the template. */
+  modbus?: Record<string, unknown>;
 }
 
-const { params, lang, hideTitle = false } = Astro.props;
+const { params, lang, renders = [], modbus } = Astro.props;
 
-const t = (key: string) => Astro.locals.t(key as any);
+const t = (key: string, options: Record<string, unknown> = {}) =>
+  Astro.locals.t(key as any, {
+    ...options,
+    interpolation: { escapeValue: false },
+  } as any) as string;
 
-function localized(
-  v: string | Record<string, string> | null | undefined,
-  l: string,
-): string {
-  if (v == null) return "";
-  if (typeof v === "string") return v;
-  return v[templateLocale(l)] ?? v.en ?? v.de ?? "";
-}
+const localized = (v: string | Record<string, string> | null | undefined) =>
+  typeof v === "string"
+    ? v
+    : (v?.[templateLocale(lang)] ?? v?.en ?? v?.de ?? "");
 
-function valueChoices(p: Param): (string | number)[] {
-  return p.choice ?? [];
-}
+const visible = params.filter((p) => p.name && !p.deprecated);
 
-function valueType(p: Param): string {
-  return p.valuetype ?? p.type ?? "";
-}
+// `modbus` is a virtual param. We replace it with the connection fields and
+// collapse its variants into "serial" (USB-RS485 adapter) and "network" (native
+// Modbus TCP or RS485 to Ethernet adapter, both use host and port).
+const modbusChoices = visible.find((p) => p.name === "modbus")?.choice ?? [];
+const hasModbusTcp = modbusChoices.includes("tcpip");
+// Same preselection as the evcc UI: network, unless the device is RS485 only.
+const modbusCategories = modbusCategoriesFor(visible).sort((a, b) =>
+  hasModbusTcp ? a.localeCompare(b) : b.localeCompare(a),
+);
+const connections = modbusCategories.map((category) => ({
+  id: category,
+  label: t(
+    category === "network" && !hasModbusTcp
+      ? "params.networkAdapter"
+      : `params.${category}`,
+  ),
+  yaml: `modbus: ${category === "serial" ? "rs485serial" : hasModbusTcp ? "tcpip" : "rs485tcpip"}`,
+}));
 
-const visible = (params ?? []).filter((p) => p.name && !p.deprecated);
-
-// Modbus is a virtual meta-param. When a device exposes the `modbus` param,
-// each choice (a "group") expands to one or more concrete connection types,
-// each using a different set of fields. We render a radio selector for the
-// concrete types and toggle the dependent rows via CSS :has().
-// We collapse the underlying modbus types into two categories for the
-// params table: "serial" (USB-RS485 adapter) and "network" (RS485 via
-// Ethernet bridge or native Modbus TCP — both use host/port).
-type ConnectionField = {
-  name: string;
-  description: string;
-  help?: string;
-  defaultValue?: string | number;
-  example?: string | number;
-  type?: string;
-  unit?: string;
-  choices?: (string | number)[];
-  categories: string[];
-};
-const MODBUS_CONNECTION_FIELDS: ConnectionField[] = [
+const defaults = modbusDefaults(modbus);
+const modbusFields: (Param & { connection?: string })[] = [
   {
-    name: "id",
-    description: t("params.modbus.id"),
-    type: "int",
-    defaultValue: 1,
-    categories: ["serial", "network"],
+    name: "host",
+    description: t("params.modbus.host"),
+    example: "192.0.2.2",
+    required: true,
+    connection: "network",
   },
   {
     name: "device",
     description: t("params.modbus.device"),
     help: t("params.modbus.deviceHelp"),
     example: "/dev/ttyUSB0",
-    categories: ["serial"],
+    required: true,
+    connection: "serial",
   },
+  {
+    name: "port",
+    description: t("params.modbus.port"),
+    default: defaults.port,
+    connection: "network",
+  },
+  { name: "id", description: t("params.modbus.id"), default: defaults.id },
   {
     name: "baudrate",
     description: t("params.modbus.baudrate"),
-    defaultValue: 9600,
-    choices: [1200, 9600, 19200, 38400, 57600, 115200],
-    categories: ["serial"],
+    default: defaults.baudrate,
+    choice: [1200, 9600, 19200, 38400, 57600, 115200],
+    connection: "serial",
   },
   {
     name: "comset",
     description: t("params.modbus.comset"),
     help: t("params.modbus.comsetHelp"),
-    defaultValue: "8N1",
-    choices: ["8N1", "8E1", "8N2"],
-    categories: ["serial"],
-  },
-  {
-    name: "host",
-    description: t("params.modbus.host"),
-    example: "192.0.2.2",
-    categories: ["network"],
-  },
-  {
-    name: "port",
-    description: t("params.modbus.port"),
-    defaultValue: 502,
-    type: "int",
-    categories: ["network"],
+    default: defaults.comset,
+    choice: ["8N1", "8E1", "8N2"],
+    connection: "serial",
   },
 ];
-
-const modbusCategories = modbusCategoriesFor(visible);
-const hasModbus = modbusCategories.length > 0;
-const hasModbusFilter = modbusCategories.length > 1;
-const filterGroupId = `modbus-filter-${Math.random().toString(36).slice(2, 8)}`;
-
-const synthesizedConnectionParams: Param[] = hasModbus
-  ? MODBUS_CONNECTION_FIELDS.filter((f) =>
-      f.categories.some((c) => modbusCategories.includes(c)),
-    ).map((f) => ({
-      name: f.name,
-      description: f.description,
-      help: f.help ?? null,
-      default: f.defaultValue ?? null,
-      example: f.example ?? null,
-      unit: f.unit ?? null,
-      type: f.type,
-      choice: f.choices,
-      required: true,
-      usages: undefined,
-    }))
-  : [];
-
-function paramModbusCategories(name: string): string[] | null {
-  const def = MODBUS_CONNECTION_FIELDS.find((f) => f.name === name);
-  if (!def) return null;
-  const applicable = def.categories.filter((c) => modbusCategories.includes(c));
-  if (applicable.length === 0) return null;
-  if (applicable.length === modbusCategories.length) return null; // shown for every choice
-  return applicable;
-}
-
-// Drop the placeholder `modbus` row — its choices live in the radio group
-// above (and the synthesized connection rows replace it).
-const rowParams: Param[] = hasModbus
+const rowParams: (Param & { connection?: string })[] = connections.length
   ? [
-      ...synthesizedConnectionParams,
+      ...modbusFields.filter(
+        (f) => !f.connection || modbusCategories.includes(f.connection),
+      ),
       ...visible.filter(
         (p) =>
-          p.name !== "modbus" &&
-          !MODBUS_CONNECTION_FIELDS.some((f) => f.name === p.name),
+          p.name !== "modbus" && !modbusFields.some((f) => f.name === p.name),
       ),
     ]
   : visible;
 
-const labels = {
-  title: t("detail.params"),
-  name: t("params.name"),
-  desc: t("params.description"),
-  value: t("params.value"),
-  level: t("params.level"),
-  levelRequired: t("params.required"),
-  levelOptional: t("params.optional"),
-  levelAdvanced: t("params.advanced"),
-  usages: t("params.usages"),
-  defaultLbl: t("params.default"),
-  exampleLbl: t("params.example"),
-};
+const MAX_INLINE_OPTIONS = 6;
 
-function paramLevel(p: Param): { order: number; label: string; key: "required" | "optional" | "advanced" } {
-  if (p.required) return { order: 0, label: labels.levelRequired, key: "required" };
-  if (p.advanced) return { order: 2, label: labels.levelAdvanced, key: "advanced" };
-  return { order: 1, label: labels.levelOptional, key: "optional" };
-}
-
-const rows = rowParams
-  .map((p, i) => ({
-    p,
-    i,
+const rows = rowParams.map((p) => {
+  const { def, options, example } = paramValue(p);
+  const collapsed = options.length > MAX_INLINE_OPTIONS;
+  const note = [
+    def !== undefined && t("params.defaultValue"),
+    example === undefined &&
+      p.unit &&
+      t("params.unitValue", { unit: p.unit }),
+    def !== undefined &&
+      options.length > 0 &&
+      !collapsed &&
+      t("params.orOptions", { options: options.join(", ") }),
+  ].filter(Boolean);
+  return {
+    name: p.name!,
     level: paramLevel(p),
-  }))
-  .sort((a, b) => a.level.order - b.level.order || a.i - b.i)
-  .map(({ p, level }) => ({
-    name: p.name ?? "",
-    unit: p.unit ?? "",
-    description: localized(p.description, lang),
-    help: localized(p.help ?? null, lang),
-    choices: valueChoices(p),
-    valueType: valueType(p),
-    levelLabel: level.label,
-    levelKey: level.key,
-    hasDefault: p.default != null && p.default !== "",
-    defaultStr: p.default != null ? String(p.default) : "",
-    hasExample: p.example != null && p.example !== "",
-    exampleStr: p.example != null ? String(p.example) : "",
-    usages: p.usages ?? [],
-    modbusCategories: hasModbusFilter ? paramModbusCategories(p.name ?? "") : null,
-  }));
+    description: localized(p.description),
+    help: localized(p.help),
+    codes: def !== undefined ? [def] : collapsed ? [] : options,
+    note: note.join(", "),
+    example:
+      example &&
+      t("params.exampleValue", { example: withUnit(example, p.unit) }),
+    collapsedOptions: collapsed ? options : [],
+    usages: paramUsages(p.name!, renders),
+    // Only tag rows when there is a connection to switch.
+    connection: connections.length > 1 ? p.connection : undefined,
+  };
+});
 
-const showUsagesCol = rows.some((r) => r.usages.length > 0);
+// A switch that changes nothing would only confuse, so leave it out.
+const usages = rows.some((r) => r.usages)
+  ? renders
+      .map((r) => r.usage ?? "")
+      .sort((a, b) => USAGE_KEYS.indexOf(a) - USAGE_KEYS.indexOf(b))
+  : [];
+
+const sections = (["required", "optional", "advanced"] as const)
+  .map((level) => {
+    const own = rows.filter((r) => r.level === level);
+    return {
+      level,
+      rows: own,
+      // Hide the section when none of its rows applies to the chosen usage.
+      usages: own.every((r) => r.usages)
+        ? [...new Set(own.flatMap((r) => r.usages!))].join(" ")
+        : undefined,
+    };
+  })
+  .filter((s) => s.rows.length > 0);
+
+/** Row count of a section, per usage because the switch changes it. */
+const counts = (own: typeof rows) =>
+  (usages.length ? usages : [undefined]).map((usage) => ({
+    usage,
+    count: own.filter((r) => !usage || !r.usages || r.usages.includes(usage))
+      .length,
+  }));
 ---
 
 {
   rows.length > 0 && (
-    <section class={`device-params${hasModbusFilter ? " device-params-modbus" : ""}`}>
-      {!hideTitle && <h2>{labels.title}</h2>}
-      {hasModbus && (
-        <div class="modbus-filter">
-          <span class="modbus-filter-legend">Modbus:</span>
-          {hasModbusFilter && (
-            <div class="modbus-filter-options" role="radiogroup" aria-label="Modbus">
-              {modbusCategories.map((cat, i) => (
-                <>
-                  <input
-                    type="radio"
-                    class="modbus-filter-input"
-                    name={filterGroupId}
-                    id={`${filterGroupId}-${cat}`}
-                    value={cat}
-                    checked={i === 0}
-                  />
-                  <label class="modbus-filter-label" for={`${filterGroupId}-${cat}`}>
-                    {t(`params.${cat}`)}
+    <section class="device-params not-content">
+      {(usages.length > 0 || connections.length > 0) && (
+        <div class="switches">
+          {usages.length > 0 && (
+            <div class="switch">
+              <span id="params-usage">{t("params.usage")}</span>
+              <div class="options" role="radiogroup" aria-labelledby="params-usage">
+                {usages.map((usage, i) => (
+                  <label>
+                    <input type="radio" name="params-usage" value={usage} checked={i === 0} />
+                    <span>{usageLabel(usage, lang)}</span>
                   </label>
-                </>
+                ))}
+              </div>
+              {usages.map((usage) => (
+                <code class="key" data-usages={usage}>{`usage: ${usage}`}</code>
               ))}
             </div>
           )}
-          {!hasModbusFilter && <span>{t(`params.${modbusCategories[0]}`)}</span>}
-          <span>(<a href={`/${lang}/reference/modbus`} aria-label={`${t("detail.moreInfo")}: Modbus`}>{t("detail.moreInfo")}</a>)</span>
+          {connections.length > 0 && (
+            <div class="switch">
+              <span id="params-connection">{t("params.modbus.connection")}</span>
+              <div
+                class="options"
+                role={connections.length > 1 ? "radiogroup" : undefined}
+                aria-labelledby={connections.length > 1 ? "params-connection" : undefined}
+              >
+                {connections.length > 1
+                  ? connections.map((c, i) => (
+                      <label>
+                        <input type="radio" name="params-connection" value={c.id} checked={i === 0} />
+                        <span>{c.label}</span>
+                      </label>
+                    ))
+                  : connections[0].label}
+                <a class="info" href={`/${lang}/reference/modbus`}>{t("detail.modbusInfo")}</a>
+              </div>
+              {connections.map((c) => (
+                <code class="key" data-connection={connections.length > 1 ? c.id : undefined}>{c.yaml}</code>
+              ))}
+            </div>
+          )}
         </div>
       )}
-      <div class="device-params-scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>{labels.name}</th>
-            <th>{labels.desc}</th>
-            <th>{labels.value}</th>
-            <th>{labels.level}</th>
-            {showUsagesCol && <th>{labels.usages}</th>}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr data-mb={r.modbusCategories ? r.modbusCategories.join(" ") : "all"}>
-              <td class="param-name-cell">
-                <code>{r.name}</code>
-                {r.unit ? <span class="param-unit">&nbsp;[{r.unit}]</span> : null}
-              </td>
-              <td>
-                {r.description}
-                {r.help ? <div class="param-help" set:html={renderMarkdown(r.help)} /> : null}
-                {r.hasDefault ? (
-                  <div class="param-meta">
-                    {labels.defaultLbl}: <code>{r.defaultStr}</code>
-                  </div>
-                ) : null}
-                {r.hasExample ? (
-                  <div class="param-meta">
-                    {labels.exampleLbl}: <code>{r.exampleStr}</code>
-                  </div>
-                ) : null}
-              </td>
-              <td class="param-value">
-                {r.choices.length > 0 ? (
-                  <select class="select param-choices-select" aria-label={r.name}>
-                    {r.choices.map((c) => (
-                      <option selected={r.hasDefault && String(c) === r.defaultStr}>
-                        {String(c)}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  r.valueType
-                )}
-              </td>
-              <td><span class={`param-level param-level-${r.levelKey}`}>{r.levelLabel}</span></td>
-              {showUsagesCol && (
-                <td>
-                  {r.usages.length > 0 ? (
-                    <UsageIcons usages={r.usages} lang={lang} />
-                  ) : null}
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      </div>
+
+      {sections.map((section) => {
+        const advanced = section.level === "advanced";
+        const Wrapper = advanced ? "details" : "div";
+        return (
+          <Wrapper class="group" data-usages={section.usages}>
+            {advanced && (
+              <summary>
+                <span class="show">{t("params.showAdvanced")}</span>
+                <span class="hide">{t("params.hideAdvanced")}</span>
+                {counts(section.rows).map(({ usage, count }) => (
+                  <span data-usages={usage}>({count})</span>
+                ))}
+              </summary>
+            )}
+            <table>
+              <thead class:list={{ "label-only": advanced }}>
+                <tr>
+                  {[section.level, "value", "key"].map((key) => (
+                    <th scope="col">
+                      <span class:list={{ "sr-only": advanced }}>{t(`params.${key}`)}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {section.rows.map((r) => (
+                  <tr data-usages={r.usages?.join(" ")} data-connection={r.connection}>
+                    <th scope="row">
+                      {r.description}
+                      {r.help && <div class="help" set:html={renderMarkdown(r.help)} />}
+                    </th>
+                    <td class="value">
+                      {r.codes.map((code) => <><code>{code}</code>{" "}</>)}
+                      {r.note}
+                      {r.example && <div>{r.example.split(/(?<=,)/).map((part) => <>{part}<wbr /></>)}</div>}
+                      {r.collapsedOptions.length > 0 && (
+                        <details class="more">
+                          <summary>{t("params.optionCount", { number: r.collapsedOptions.length })}</summary>
+                          {r.collapsedOptions.join(", ")}
+                        </details>
+                      )}
+                    </td>
+                    <td class="key">{r.name}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Wrapper>
+        );
+      })}
     </section>
   )
 }
 
 <style>
   .device-params {
-    margin: 2rem 0;
-  }
-  .device-params h2 {
-    margin-bottom: 0.75rem;
-    font-size: 1.25rem;
-  }
-  /* Horizontal scroll container — kicks in on narrow viewports so the
-     table can keep its natural column widths instead of cramping. */
-  .device-params-scroll {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .device-params table {
-    display: table !important;
-    width: 100% !important;
-    min-width: 600px;
-    table-layout: auto;
-    border-collapse: collapse;
-    font-size: 0.9rem;
-  }
-  .device-params thead {
-    display: table-header-group !important;
-  }
-  .device-params tbody {
-    display: table-row-group !important;
-    width: 100%;
-  }
-  .device-params tr {
-    display: table-row !important;
-  }
-  .device-params td,
-  .device-params th {
-    display: table-cell !important;
-  }
-  /* Param name column: enforce a minimum so short names stay readable. */
-  .device-params td:nth-child(1),
-  .device-params th:nth-child(1) {
-    min-width: 100px;
-  }
-  /* Description column absorbs extra horizontal space. */
-  .device-params td:nth-child(2),
-  .device-params th:nth-child(2) {
-    width: 100%;
-  }
-  .device-params th,
-  .device-params td {
-    text-align: left;
-    padding: 0.5rem 0.75rem;
-    border-bottom: 1px solid var(--sl-color-gray-5);
-    vertical-align: top;
-  }
-  .device-params th {
-    font-weight: 600;
-    color: var(--sl-color-gray-3);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  .device-params code {
-    font-size: 0.85em;
-  }
-  .param-name-cell {
-    white-space: nowrap;
-  }
-  /* Modbus filter — CSS-only radio toggle, depends on :has() support. */
-  /* Sits above the table; left edge aligns with the NAME column. */
-  .modbus-filter {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-    margin: 0 0 0.75rem;
-    padding-left: 0.75rem;
-    font-size: 0.85rem;
-  }
-  .modbus-filter-legend {
-    font-weight: 600;
-  }
-  .modbus-filter-options {
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.4rem;
-  }
-  .modbus-filter-input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
+    container-type: inline-size;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
     overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
+    line-height: 1.5;
+    --band: var(--sl-color-gray-6);
+    --muted: var(--sl-color-gray-3);
+    --row-line: 1px solid var(--sl-color-hairline-light);
   }
-  .modbus-filter-label {
-    display: inline-block;
-    font-size: 0.85rem;
-    padding: 0.25rem 0.65rem;
+  /* gray-6 is the page background in dark mode. */
+  :global(:root:not([data-theme="light"])) .device-params {
+    --band: var(--sl-color-gray-5);
+    --muted: var(--sl-color-gray-2);
+  }
+
+  /* Usage and connection switch: CSS only, see the rules at the end. */
+  .switches {
+    display: grid;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  .switch {
+    display: grid;
+    grid-template-columns: 9.5rem 1fr auto;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .options label {
+    position: relative;
+    cursor: pointer;
+  }
+  .options input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .options label span {
+    display: block;
+    padding: 0.3rem 0.75rem;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.4rem;
-    cursor: pointer;
-    color: var(--sl-color-gray-3);
-    transition: color 0.15s, border-color 0.15s, background 0.15s;
+    font-size: 0.9rem;
   }
-  .modbus-filter-label:hover {
-    color: var(--sl-color-white);
+  .options label:hover span {
     border-color: var(--sl-color-gray-3);
   }
-  .modbus-filter-input:checked + .modbus-filter-label {
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-text);
-    border-color: var(--sl-color-gray-3);
-    font-weight: 600;
+  .options input:checked + span {
+    background: var(--sl-color-white);
+    border-color: var(--sl-color-white);
+    color: var(--sl-color-black);
+    font-weight: 700;
   }
-  .modbus-filter-input:focus-visible + .modbus-filter-label {
+  .options input:focus-visible + span {
     outline: 2px solid var(--sl-color-text-accent);
     outline-offset: 2px;
   }
-  /* Hide modbus-specific rows by default; show the ones matching the
-     currently checked filter. Rows with data-mb="all" are always visible.
-     `!important` is needed to beat the table-row override above. */
-  .device-params-modbus tbody tr[data-mb]:not([data-mb="all"]) {
-    display: none !important;
+  .info {
+    margin-inline-start: 0.4rem;
+    font-size: 0.85rem;
   }
-  .device-params-modbus:has(.modbus-filter-input[value="serial"]:checked) tbody tr[data-mb~="serial"],
-  .device-params-modbus:has(.modbus-filter-input[value="network"]:checked) tbody tr[data-mb~="network"] {
-    display: table-row !important;
+
+  .switches + .group,
+  .group + .group {
+    border-top: 1px solid var(--sl-color-gray-5);
   }
-  .param-choices-select {
-    font-family: var(--__sl-font-mono, ui-monospace, monospace);
-    font-size: 0.85em;
-    padding: 0.15rem 0.4rem;
+  table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
   }
-  .param-unit {
-    color: var(--sl-color-gray-3);
-    font-size: 0.85em;
-    white-space: nowrap;
+  th,
+  td {
+    padding: 0.75rem 1rem;
+    text-align: start;
+    vertical-align: top;
+    font-weight: normal;
+    overflow-wrap: anywhere;
   }
-  .param-help,
-  .param-meta {
-    font-size: 0.85em;
-    color: var(--sl-color-gray-3);
-    margin-top: 0.25rem;
+  thead th,
+  .group > summary {
+    padding-block: 0.5rem;
+    background: var(--band);
+    font-size: 0.875rem;
   }
-  .param-help :global(p) {
-    margin: 0;
+  thead th:first-child,
+  .group > summary {
+    color: var(--sl-color-white);
+    font-size: 0.95rem;
+    font-weight: 700;
   }
-  .param-help :global(p + p) {
+  /* The summary already names the section. Hiding the whole thead would also
+     drop the column widths. */
+  thead.label-only th {
+    padding-block: 0;
+    line-height: 0;
+  }
+  tr > :nth-child(2) {
+    width: 25%;
+  }
+  tr > :nth-child(3) {
+    width: 28%;
+  }
+  tbody tr + tr > * {
+    border-top: var(--row-line);
+  }
+  tbody th {
+    color: var(--sl-color-white);
+  }
+  .help,
+  .value,
+  .key {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .value,
+  td.key {
+    line-height: 1.5rem;
+  }
+  .key {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.8125rem;
+  }
+  .value code {
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    background: var(--band);
+    color: var(--sl-color-white);
+    font-family: var(--__sl-font-mono);
+  }
+  .more summary {
+    cursor: pointer;
+  }
+  .help :global(:is(p, pre, details) + *) {
     margin-top: 0.35rem;
   }
-  .param-help :global(a) {
+  .help :global(a),
+  .info {
     color: var(--sl-color-text-accent);
   }
-  .param-help :global(code) {
-    font-size: 0.85em;
+  .help :global(code) {
+    font-family: var(--__sl-font-mono);
+    font-size: 0.8125rem;
   }
-  /* Long unbroken example strings (e.g. comma-separated identifiers without
-     spaces) must wrap so they don't blow the table column out. */
-  .device-params td :global(code) {
-    overflow-wrap: anywhere;
-    word-break: break-word;
+  .help :global(pre) {
+    overflow-x: auto;
   }
-  .param-level {
-    font-size: 0.8rem;
-    white-space: nowrap;
+
+  .group > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    min-height: 2.75rem;
+    padding-inline: 1rem;
+    list-style: none;
+    cursor: pointer;
   }
-  .device-params :global(.usage-icons) {
-    color: var(--sl-color-gray-3);
+  .group > summary::-webkit-details-marker {
+    display: none;
   }
-  .param-level-required {
-    color: var(--sl-color-text);
-    font-weight: 600;
+  .group > summary::after {
+    content: "";
+    width: 0.45rem;
+    height: 0.45rem;
+    margin-inline-start: 0.25rem;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-25%) rotate(45deg);
   }
-  .param-level-optional {
-    color: var(--sl-color-gray-3);
+  .group[open] > summary::after {
+    transform: translateY(25%) rotate(225deg);
   }
-  .param-level-advanced {
-    color: var(--sl-color-gray-3);
-    font-style: italic;
+  .group[open] > summary .show,
+  .group:not([open]) > summary .hide {
+    display: none;
+  }
+
+  /* Narrow: label on top, value and key share the line below. */
+  @container (max-width: 34rem) {
+    .switch {
+      grid-template-columns: 1fr auto;
+      gap: 0.4rem 0.75rem;
+    }
+    .switch .options {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
+    .options label span {
+      padding: 0.6rem 0.7rem;
+    }
+    table,
+    thead,
+    tbody {
+      display: block;
+    }
+    tr {
+      display: flex;
+      flex-wrap: wrap;
+    }
+    thead th:not(:first-child) {
+      display: none;
+    }
+    tr > th:first-child {
+      width: 100%;
+    }
+    tbody th {
+      padding-bottom: 0.25rem;
+    }
+    tbody td {
+      padding-top: 0;
+      border-top: 0 !important;
+    }
+    .value {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+    tr > td.key {
+      width: auto;
+      max-width: 60%;
+      text-align: end;
+    }
+  }
+
+  /* Hide what doesn't belong to the chosen usage or connection. */
+  .device-params:has(input[value="grid"]:checked) [data-usages]:not([data-usages~="grid"]),
+  .device-params:has(input[value="pv"]:checked) [data-usages]:not([data-usages~="pv"]),
+  .device-params:has(input[value="battery"]:checked) [data-usages]:not([data-usages~="battery"]),
+  .device-params:has(input[value="charge"]:checked) [data-usages]:not([data-usages~="charge"]),
+  .device-params:has(input[value="aux"]:checked) [data-usages]:not([data-usages~="aux"]),
+  .device-params:has(input[value="network"]:checked) [data-connection="serial"],
+  .device-params:has(input[value="serial"]:checked) [data-connection="network"] {
+    display: none;
   }
 </style>

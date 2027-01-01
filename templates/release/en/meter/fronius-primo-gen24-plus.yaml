@@ -3,7 +3,7 @@ product:
   identifier: fronius-primo-gen24-plus
   brand: Fronius
   description: Primo GEN24 Plus
-capabilities: ["battery-control", "curtail"]
+capabilities: ["battery-control"]
 protocols: [modbus]
 description: |
   To use active charge control, the Energy Cost Assistant (ECA) must not be activated in Fronius Solar.web. (Fronius Solar.web -> Settings -> Operating Mode -> Self-Consumption)
@@ -31,6 +31,7 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
+      watchdog: 60s # Watchdog, optional
   - usage: pv
     default: |
       type: template
@@ -52,6 +53,8 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
+      maxacpower: 0 # Maximum AC power of the hybrid inverter (W), optional
+      watchdog: 60s # Watchdog, optional
   - usage: battery
     default: |
       type: template
@@ -63,9 +66,9 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
-      capacity: 50 # Battery capacity (kWh), optional
+      capacity: 50 # Battery capacity (kWh), Read from the device if available. Only set if the device does not report a value. (optional)
       minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
     advanced: |
       type: template
       template: fronius-gen24
@@ -76,12 +79,13 @@ render:
       id: 200
       host:  # Hostname
       port: 502 # Port
-      capacity: 50 # Battery capacity (kWh), optional
+      capacity: 50 # Battery capacity (kWh), Read from the device if available. Only set if the device does not report a value. (optional)
       minsoc: 0 # Minimum charge (%), Lower limit as configured on the battery system. Used by optimizer. (optional)
-      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging. (optional)
-      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power. (optional)
-      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. (optional)
+      maxsoc: 100 # Maximum charge (%), Upper limit as configured on the battery system. Used by optimizer. (optional)
+      maxchargepower: # Maximum charge power (W), Highest power the battery system can charge with. The optimizer plans with charging up to this power. Read from the device if available. Only set if the device does not report a value. (optional)
+      maxdischargepower: # Maximum discharge power (W), Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Read from the device if available. Only set if the device does not report a value. (optional)
       maxchargerate: 100 # Maximum charge rate (%), For forced charging of the battery in percent in relation to the maximum charge power of the battery inverter. (optional)
+      watchdog: 60s # Watchdog, optional
 params:
   - name: modbus
     example:
@@ -98,7 +102,7 @@ params:
     choice: []
     unit: kWh
     description: Battery capacity
-    help:
+    help: Read from the device if available. Only set if the device does not report a value.
     advanced: false
     optional: true
   - name: minsoc
@@ -116,8 +120,17 @@ params:
     choice: []
     unit: '%'
     description: Maximum charge
-    help: Upper limit as configured on the battery system. Used by optimizer and, on some devices, for grid charging.
+    help: Upper limit as configured on the battery system. Used by optimizer.
     advanced: false
+    optional: true
+  - name: maxacpower
+    example: 5000
+    default: 0
+    choice: []
+    unit: W
+    description: Maximum AC power of the hybrid inverter
+    help:
+    advanced: true
     optional: true
   - name: maxchargepower
     example:
@@ -125,7 +138,7 @@ params:
     choice: []
     unit: W
     description: Maximum charge power
-    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Some devices also use it as grid charging power.
+    help: Highest power the battery system can charge with. The optimizer plans with charging up to this power. Read from the device if available. Only set if the device does not report a value.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -134,7 +147,7 @@ params:
     choice: []
     unit: W
     description: Maximum discharge power
-    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging.
+    help: Highest power the battery system can discharge with. The optimizer plans with discharging up to this power. Smart mode assumes the battery supplies at most this power to vehicle charging. Read from the device if available. Only set if the device does not report a value.
     advanced: true
     optional: true
   - name: maxchargerate
@@ -146,11 +159,24 @@ params:
     help: For forced charging of the battery in percent in relation to the maximum charge power of the battery inverter.
     advanced: true
     optional: true
+  - name: watchdog
+    example:
+    default: 60s
+    choice: []
+    unit:
+    description: Watchdog
+    help:
+    advanced: true
+    optional: true
 modbus:
+  clientcert:
+  clientkey:
   delay:
   host:
   id: 200
+  insecure:
   modbus: tcpip
   port: 502
   tcpip: true
   timeout:
+  tls:

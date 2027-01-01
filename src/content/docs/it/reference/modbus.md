@@ -3,7 +3,7 @@ title: "Modbus"
 description: "Spiega come evcc comunica con contatori e caricabatterie tramite Modbus, in seriale via RS485, via TCP o con un convertitore RTU-TCP, e come configurare ogni variante."
 sidebar:
   order: 4
-translatedFrom: "01c339d6465c"
+translatedFrom: "e9817d4fde06"
 ---
 
 Alcuni dispositivi, come i contatori ([`meters`](/it/reference/configuration/meters#modbus)) o i caricabatterie ([`chargers`](/it/reference/configuration/chargers)), sono collegati e indirizzati tramite il protocollo Modbus.
@@ -25,7 +25,7 @@ Se usi un convertitore di interfaccia, i parametri del bus seriale si impostano 
 
 ## Collegamento fisico
 
-### Collegamento seriale (RS485)
+### Collegamento seriale (RS485) {#serial}
 
 Se il dispositivo è collegato direttamente tramite un adattatore RS485 (Modbus RTU), occorre indicare `device` e i parametri di comunicazione seriale `baudrate` e `comset` in base alla configurazione del dispositivo. Consulta il relativo manuale d’uso, le schede tecniche o le impostazioni del sistema.
 
@@ -47,7 +47,7 @@ baudrate: 38400
 comset: "8E1"
 ```
 
-### Collegamento di rete diretto
+### Collegamento di rete diretto {#network}
 
 Se il dispositivo è collegato direttamente tramite una connessione di rete nativa (Modbus TCP), occorre indicare un `uri` composto da HOSTNAME:PORTA o IP:PORTA:
 

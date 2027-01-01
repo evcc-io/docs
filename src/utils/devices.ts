@@ -3,6 +3,7 @@ import { marked } from "marked";
 import countries from "i18n-iso-countries";
 import { useTranslations } from "@astrojs/starlight/internal";
 import { LOCALES, templateLocale } from "@utils/locales";
+import { paramLevel, paramUsages, paramValue, withUnit } from "@utils/params";
 
 // Country names for every locale (tariff country chips).
 const countryLangs = import.meta.glob<any>(
@@ -131,6 +132,7 @@ export interface DeviceEntry {
       tcpip?: boolean;
       udp?: boolean;
     };
+    params?: Array<{ name?: string }> | null;
   };
 }
 
@@ -363,6 +365,25 @@ export function protocolSummary(d: DeviceEntry, lang: string): string {
     .join(" · ");
 }
 
+/** How evcc can reach the device: network, serial or both, or cloud. */
+export function connectionsFor({ data }: DeviceEntry): string[] {
+  if (data.cloud) return ["cloud"];
+  const { modbus, params, protocols } = data;
+  // A baud rate without a modbus block is a proprietary RS485 protocol.
+  const serial =
+    modbus?.rs485serial || params?.some((p) => p.name === "baudrate");
+  // rs485tcpip is no network interface of the device, it needs an RS485 adapter.
+  const network =
+    modbus?.tcpip || modbus?.udp || (!serial && protocols?.length);
+  return [network && "network", serial && "serial"].filter(Boolean) as string[];
+}
+
+/** Connection values used in a category, for its filter. */
+export function availableConnections(devices: DeviceEntry[]): string[] {
+  const seen = new Set(devices.flatMap(connectionsFor));
+  return ["network", "serial", "cloud"].filter((c) => seen.has(c));
+}
+
 export type Access = "cloud" | "local";
 
 /** Templates mark cloud services with `cloud: true`; everything else is local. */
@@ -392,7 +413,8 @@ export function modbusCategoriesFor(
 }
 
 /**
- * Same interface labels as the parameter list: Serial / Network.
+ * Same interface labels as the parameter list: Serial / Network. Devices with
+ * RS485 only need an adapter for the network (`rs485tcpip`).
  * Dedicated Modbus templates omit the generated `modbus` block and only
  * expose `host`; those devices are reached over the network.
  */
@@ -401,7 +423,9 @@ function modbusInterfaceDetail(entry: DeviceEntry, lang: string): string {
   const modbus = entry.data.modbus;
   const labels = [
     modbus?.rs485serial && t("params.serial"),
-    (modbus?.rs485tcpip || modbus?.tcpip || modbus?.udp) && t("params.network"),
+    modbus?.tcpip || modbus?.udp
+      ? t("params.network")
+      : modbus?.rs485tcpip && t("params.networkAdapter"),
   ].filter(Boolean) as string[];
   if (labels.length === 0) {
     const params = ((entry.data as any).params ?? []) as Array<{
@@ -790,20 +814,33 @@ export function deviceMarkdown(
   if (params.length) {
     out.push(`## ${t("detail.params")}`, "");
     out.push(
-      `| ${t("params.name")} | ${t("params.description")} | ${t("md.defaultExample")} | |`,
+      `| ${t("params.name")} | ${t("params.description")} | ${t("params.value")} | |`,
       "| --- | --- | --- | --- |",
     );
     for (const p of params) {
-      const value = p.default ?? p.example ?? "";
-      const choices = p.choice?.length ? ` (${p.choice.join(", ")})` : "";
-      const flag = p.required
-        ? t("params.required")
-        : p.advanced
-          ? t("params.advanced")
-          : "";
-      const desc = `${localized(p.description, lang)}${localized(p.help, lang) ? ` ${localized(p.help, lang)}` : ""}${choices}`;
+      const { def, options, example } = paramValue(p);
+      const value = [
+        def !== undefined &&
+          `${withUnit(def, p.unit)} (${t("params.defaultValue")})`,
+        options.length > 0 && options.join(", "),
+        example !== undefined &&
+          t("params.exampleValue", {
+            example: withUnit(example, p.unit),
+            interpolation: { escapeValue: false },
+          }),
+      ].filter(Boolean);
+      if (value.length === 0 && p.unit)
+        value.push(t("params.unitValue", { unit: p.unit }));
+      const usages = paramUsages(p.name, (entry.data.render as any[]) ?? []);
+      const level = t(`params.${paramLevel(p)}`);
+      const flag = usages
+        ? `${level} (${usages.map((u) => usageLabel(u, lang)).join(", ")})`
+        : level;
+      const desc = [localized(p.description, lang), localized(p.help, lang)]
+        .filter(Boolean)
+        .join(" ");
       out.push(
-        `| ${cell(p.name)} | ${cell(desc)} | ${cell(value)}${p.unit ? ` ${cell(p.unit)}` : ""} | ${flag} |`,
+        `| ${cell(p.name)} | ${cell(desc)} | ${cell(value.join("; "))} | ${flag} |`,
       );
     }
     out.push("");

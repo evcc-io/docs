@@ -1,7 +1,7 @@
 ---
 title: "White label"
-description: "Hier leest u hoe installateurs en leveranciers evcc onder hun eigen merk leveren met eigen kleuren, lettertypen, logo en contactgegevens, en wat de licentie toestaat."
-translatedFrom: "630155437fe8"
+description: "Lees hoe installateurs en leveranciers evcc onder eigen merk kunnen leveren met eigen kleuren, een eigen logo en een extra webinterface, en wat de licentie toestaat."
+translatedFrom: "8f5be2b4a3f1"
 ---
 
 import Screenshot from "@components/Screenshot.astro";
@@ -173,6 +173,82 @@ Alle overige instellingen kunnen ook via `EVCC_*`-omgevingsvariabelen worden opg
 Om een complete SD-kaartimage met uw branding te leveren, maakt u een fork van de repository [evcc-io/images](https://github.com/evcc-io/images).
 Het script [`userpatches/customize-image.sh`](https://github.com/evcc-io/images/blob/main/userpatches/customize-image.sh) configureert evcc tijdens het bouwen van de image.
 In de sectie _EVCC SETUP_ maakt het script het systemd-overridebestand aan, dus daar horen uw regels `Environment="EVCC_CUSTOM_..."` thuis.
+
+## Extra webinterface \{#ext\}
+
+Veel apparaten hebben naast evcc een eigen kleine webinterface, bijv. om wifi in te stellen, het systeem bij te werken of de fabrieksinstellingen te herstellen.
+Met `EVCC_CUSTOM_EXT_PORT` stelt uw evcc-installatie die webinterface beschikbaar onder `/ext/`.
+De webinterface is dan ook bereikbaar via [Toegang op afstand](/nl/features/remote-access), zodat uw klanten geen tweede externe verbinding nodig hebben.
+
+| Variabele               | Effect                                                        |
+| ----------------------- | ------------------------------------------------------------- |
+| `EVCC_CUSTOM_EXT_PORT`  | Poort van de webinterface op hetzelfde apparaat, bijv. `8090` |
+| `EVCC_CUSTOM_EXT_TITLE` | Item in het navigatiemenu dat `/ext/` opent (optioneel)       |
+
+evcc start niet als de poort ongeldig is of als er een titel zonder poort is ingesteld.
+
+### Afbakening \{#ext-scope\}
+
+Dit is bewust geen algemene reverse proxy of plugininterface:
+
+- **Eén webinterface:** Er is precies één toegangspunt, op het vaste pad `/ext/`.
+- **Alleen op hetzelfde apparaat:** Het doeladres is altijd `http://127.0.0.1` met de poort die u instelt. Andere apparaten en onlinediensten kunnen niet worden geïntegreerd, omdat de webinterface [toegang tot de evcc-sessie](#ext-login) krijgt. In Docker verwijst `127.0.0.1` alleen naar het apparaat zelf als u de [hostnetwerkmodus](/nl/installation/docker#network) gebruikt.
+- **Ingesteld door de leverancier:** Net als de andere instellingen op deze pagina kunt u dit niet wijzigen in de gebruikersinterface of in `evcc.yaml`.
+
+De webinterface is bedoeld voor taken die bij uw apparaat horen.
+Functies voor energiebeheer kunnen beter in evcc zelf worden opgenomen, zodat alle gebruikers er baat bij hebben.
+[Bijdragen](/nl/contribute) zijn van harte welkom.
+
+### Vertrouwen en aanmelden \{#ext-login\}
+
+:::caution
+evcc vereist geen aanmelding voor `/ext/`.
+Iedereen die de evcc-interface kan openen, kan ook uw webinterface openen, dus uw webinterface moet zelf controleren of de gebruiker is aangemeld.
+Bij toegang op afstand zijn eerst aparte inloggegevens nodig, maar die geven alleen toegang tot het netwerk, alsof de gebruiker zich op het lokale netwerk bevindt.
+:::
+
+De webinterface heeft dezelfde oorsprong als evcc en wordt behandeld als vertrouwde code.
+De webinterface ontvangt de sessiecookie van de aangemelde gebruiker en kan in de evcc-API alles doen wat die gebruiker kan.
+Integreer alleen een webinterface die u zelf levert en onderhoudt.
+
+De sessiecookie wordt bewust doorgegeven, zodat uw gebruikers zich niet opnieuw hoeven aan te melden.
+Om de sessie te controleren, stuurt de webinterface de `auth`-cookie naar `GET /api/auth/status` van de [REST-API](/integrations/rest-api).
+Alleen het antwoord `true` betekent dat de gebruiker is aangemeld.
+
+Een aparte aanmelding is ook mogelijk, maar die moet via een cookie of een formulier verlopen.
+De `Authorization`-header wordt uit elk verzoek verwijderd, omdat die de inloggegevens voor toegang op afstand bevat.
+Basisauthenticatie en bearer-tokens werken daarom niet.
+
+Cookies en responsheaders van de webinterface gelden voor de hele oorsprong, inclusief de evcc-interface:
+
+- De webinterface mag geen cookie met de naam `auth` instellen, omdat die de evcc-sessie zou overschrijven.
+- De webinterface mag geen cookies met `Domain=` instellen, omdat die dan ook naar andere hosts worden gestuurd.
+- De webinterface mag geen verzoek om basisauthenticatie (`WWW-Authenticate`) sturen, omdat dit conflicteert met de aanmelding voor toegang op afstand.
+
+Schrijfverzoeken en websocketverbindingen van andere websites worden geweigerd, net als bij evcc zelf.
+
+### Paden en omleidingen \{#ext-paths\}
+
+De webinterface ontvangt verzoeken zonder het voorvoegsel `/ext`.
+Relatieve links werken zonder aanpassingen.
+Voor absolute links staat het voorvoegsel in de header `X-Forwarded-Prefix: /ext`.
+Omleidingen naar paden van de webinterface zelf worden automatisch onder `/ext/` geplaatst.
+De oorspronkelijke `Host`-header blijft behouden, zodat de webinterface zelf de oorsprong van verzoeken kan controleren.
+
+evcc moet direct op het basispad van zijn adres beschikbaar zijn.
+Een subpad, zoals bij Home Assistant Ingress, wordt niet ondersteund.
+
+Het menu-item opent de webinterface als een aparte pagina, niet binnen de evcc-interface.
+De evcc-app en geïnstalleerde webapps hebben geen bedieningselementen van de browser, dus de webinterface moet een eigen link terug naar `/` bevatten.
+
+### Langlopende verzoeken \{#ext-timeouts\}
+
+Grote uploads, server-sent events en websockets werken zonder tijdslimiet.
+De webinterface moet wel binnen 30 seconden beginnen met het versturen van elk antwoord, dus long polling met een langere wachttijd werkt niet.
+Langere bewerkingen kunnen beter op de achtergrond draaien en hun voortgang melden.
+
+Als de webinterface niet actief is, antwoordt `/ext/` met `502 Bad Gateway`.
+De oorzaak wordt alleen op logniveau `debug` vastgelegd, dus uw gebruikers krijgen hierover geen melding.
 
 ## Licenties \{#licensing\}
 

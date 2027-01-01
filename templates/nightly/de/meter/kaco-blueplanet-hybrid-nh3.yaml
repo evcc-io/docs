@@ -10,6 +10,7 @@ description: |
   Die Batterie-Leistungsregelung verwendet die lokale Schnittstelle `fdbg.cgi`. Maximale Lade- und Entladeleistung müssen manuell angegeben werden. Batterie-Lade- und Entladeenergie werden über die lokale AISWEI-HTTP-API ausgelesen.
   Die Abregelung wird über ein separates KACO NH3 Abregelungsgerät konfiguriert.
   Der im SunSpec-Modell 203 bereitgestellte Netzzähler liefert Netzleistung, Import-/Export-Energie und phasenbezogene Messwerte.
+  Bei zwei Batteriespeichern gelten die Lade- und Entladegrenzen des Wechselrichters für beide. Bei gesperrter Entladung kann sich der vollere Speicher daher weiter entladen, bei gesperrter Ladung der leerere weiter laden.
 
 render:
   - usage: grid
@@ -68,11 +69,11 @@ render:
       port: 502 # Port
       battery: # Batteriespeichernummer, [1, 2]
       serial: # Seriennummer des Wechselrichters (isn)
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
-      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät, als Ladelimit oder für Netzladen, wenn keine Netzladeleistung konfiguriert ist.
+      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. Die Batteriesteuerung schreibt diesen Wert auch als Entladelimit oder für Netzentladen in das Gerät.
       capacity: 50 # Akkukapazität (kWh), optional
-      minsoc: 10 # Minimaler Ladestand (%), Wird als Entladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Wird als Ladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. (optional)
+      minsoc: 10 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. (optional)
     advanced: |
       type: template
       template: kaco-nh3
@@ -85,11 +86,12 @@ render:
       port: 502 # Port
       battery: # Batteriespeichernummer, [1, 2]
       serial: # Seriennummer des Wechselrichters (isn)
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
-      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät, als Ladelimit oder für Netzladen, wenn keine Netzladeleistung konfiguriert ist.
+      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. Die Batteriesteuerung schreibt diesen Wert auch als Entladelimit oder für Netzentladen in das Gerät.
       capacity: 50 # Akkukapazität (kWh), optional
-      minsoc: 10 # Minimaler Ladestand (%), Wird als Entladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Wird als Ladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. (optional)
+      minsoc: 10 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. (optional)
+      gridchargepower: # Netzladeleistung (W), Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. Die Batteriesteuerung schreibt diesen Wert auch als Leistung für Netzladen in das Gerät. (optional)
 params:
   - name: modbus
     example:
@@ -124,7 +126,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
+    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät, als Ladelimit oder für Netzladen, wenn keine Netzladeleistung konfiguriert ist.
     advanced: false
     optional: false
   - name: maxdischargepower
@@ -133,7 +135,7 @@ params:
     choice: []
     unit: W
     description: Maximale Entladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. Die Batteriesteuerung schreibt diesen Wert auch als Entladelimit oder für Netzentladen in das Gerät.
     advanced: false
     optional: false
   - name: capacity
@@ -151,7 +153,7 @@ params:
     choice: []
     unit: '%'
     description: Minimaler Ladestand
-    help: Wird als Entladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %.
+    help: Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird. Mindestwert 5 %.
     advanced: false
     optional: true
   - name: maxsoc
@@ -160,8 +162,17 @@ params:
     choice: []
     unit: '%'
     description: Maximaler Ladestand
-    help: Wird als Ladegrenze an den Wechselrichter geschrieben und vom Optimizer verwendet. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird.
+    help: Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät. Nur einen Wert einstellen, der vom Batteriespeicher unterstützt wird.
     advanced: false
+    optional: true
+  - name: gridchargepower
+    example:
+    default:
+    choice: []
+    unit: W
+    description: Netzladeleistung
+    help: Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. Die Batteriesteuerung schreibt diesen Wert auch als Leistung für Netzladen in das Gerät.
+    advanced: true
     optional: true
   - name: maxacpower
     example: 5000
@@ -173,6 +184,8 @@ params:
     advanced: true
     optional: true
 modbus:
+  clientcert:
+  clientkey:
   delay:
   host:
   id: 3

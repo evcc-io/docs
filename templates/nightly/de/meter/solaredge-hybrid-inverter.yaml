@@ -133,7 +133,7 @@ render:
       host:  # Hostname
       port: 1502 # Port
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
     advanced: |
       type: template
       template: solaredge-hybrid
@@ -158,12 +158,12 @@ render:
       host:  # Hostname
       port: 1502 # Port
       minsoc: 0 # Minimaler Ladestand (%), Untere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
-      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen. (optional)
+      maxsoc: 100 # Maximaler Ladestand (%), Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt. (optional)
       storageunit: 1 # Nummer des Batteriespeichers, Bei zwei Batterien für jede ein eigenes Gerät anlegen. Die Batteriesteuerung läuft für beide über Batterie 1. [1, 2] (optional)
       capacity: 50 # Akkukapazität (kWh), optional
-      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen. (optional)
-      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. (optional)
-      gridchargepower: # Netzladeleistung (W), Begrenzt die Ladeleistung beim Netzladen, einschließlich PV. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. (optional)
+      maxchargepower: # Maximale Ladeleistung (W), Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät, als Ladelimit oder für Netzladen, wenn keine Netzladeleistung konfiguriert ist. (optional)
+      maxdischargepower: # Maximale Entladeleistung (W), Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. Die Batteriesteuerung schreibt diesen Wert auch als Entladelimit oder für Netzentladen in das Gerät. (optional)
+      gridchargepower: # Netzladeleistung (W), Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. Die Batteriesteuerung schreibt diesen Wert auch als Leistung für Netzladen in das Gerät. Begrenzt die Ladeleistung beim Netzladen, einschließlich PV. (optional)
       watchdog: 60s # Watchdog, optional
 params:
   - name: modbus
@@ -190,7 +190,7 @@ params:
     choice: []
     unit: '%'
     description: Maximaler Ladestand
-    help: Obere Grenze wie am Batteriesystem eingestellt. Genutzt vom Optimizer und, bei manchen Geräten, für Netzladen.
+    help: Obere Grenze wie am Batteriesystem eingestellt. Wird vom Optimizer genutzt.
     advanced: false
     optional: true
   - name: maxacpower
@@ -235,7 +235,7 @@ params:
     choice: []
     unit: W
     description: Maximale Ladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Manche Geräte nutzen diesen Wert auch als Leistung für Netzladen.
+    help: Höchste Leistung, mit der das Batteriesystem laden kann. Der Optimizer plant mit Laden bis zu dieser Leistung. Die Batteriesteuerung schreibt diesen Wert auch in das Gerät, als Ladelimit oder für Netzladen, wenn keine Netzladeleistung konfiguriert ist.
     advanced: true
     optional: true
   - name: maxdischargepower
@@ -244,7 +244,7 @@ params:
     choice: []
     unit: W
     description: Maximale Entladeleistung
-    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert.
+    help: Höchste Leistung, mit der das Batteriesystem entladen kann. Der Optimizer plant mit Entladen bis zu dieser Leistung. Der Smart-Modus geht davon aus, dass die Batterie höchstens diese Leistung zum Fahrzeugladen beisteuert. Die Batteriesteuerung schreibt diesen Wert auch als Entladelimit oder für Netzentladen in das Gerät.
     advanced: true
     optional: true
   - name: gridchargepower
@@ -253,7 +253,7 @@ params:
     choice: []
     unit: W
     description: Netzladeleistung
-    help: Begrenzt die Ladeleistung beim Netzladen, einschließlich PV. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung.
+    help: Leistung, die Netzladen am Netzanschluss benötigt. Das Lastmanagement startet Netzladen nur, wenn diese Leistung verfügbar ist. Standard ist die maximale Ladeleistung. Die Batteriesteuerung schreibt diesen Wert auch als Leistung für Netzladen in das Gerät. Begrenzt die Ladeleistung beim Netzladen, einschließlich PV.
     advanced: true
     optional: true
   - name: watchdog
@@ -267,6 +267,8 @@ params:
     optional: true
 modbus:
   baudrate: 9600
+  clientcert:
+  clientkey:
   comset: 8N1
   delay:
   device: /dev/ttyUSB0
